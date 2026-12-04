@@ -1,0 +1,783 @@
+{
+  "_comment": "Free Unsplash License photos (https://unsplash.com/license). key -> [CDN photo token, Unsplash photo page id]. Used by scripts/install-stock-photos.mjs.",
+  "photos": {
+    "f1": [
+      "1582053628662-c65b0e0544e9",
+      "3sota8eWAv8"
+    ],
+    "f2": [
+      "1626846116799-ad61f874f99d",
+      "gx6NxtpgHqY"
+    ],
+    "f3": [
+      "1634630563477-cff9c433c608",
+      "a5F6Z7Yi1Jk"
+    ],
+    "f4": [
+      "1611651525502-68b5e15c9195",
+      "xjZWnoy0lkU"
+    ],
+    "f5": [
+      "1599652521984-8bebed0580b7",
+      "5ABow0uVv_k"
+    ],
+    "f6": [
+      "1595981235363-6cf7a4a34c76",
+      "p_swqcXUc1k"
+    ],
+    "f7": [
+      "1771287490579-afd6e8d3c09a",
+      "cyDw-D0Fu0Y"
+    ],
+    "f8": [
+      "1560828343-a0b3d8864d1b",
+      "gzb4RKX-pdc"
+    ],
+    "g1": [
+      "1771287490586-356754be24dc",
+      "jbDOyAd-lMc"
+    ],
+    "g2": [
+      "1778225242712-26889373ea6e",
+      "Mfc3L2pRqGM"
+    ],
+    "g3": [
+      "1763690792486-812722ffb455",
+      "m6uTxjfODYc"
+    ],
+    "g4": [
+      "1638430323177-8cb2d1febb0c",
+      "SQfhbT3JMzg"
+    ],
+    "c1": [
+      "1583766432613-4e668f167f3f",
+      "40dpU4ULfFw"
+    ],
+    "c2": [
+      "1558882224-dda166733046",
+      "17NCG_wOkMY"
+    ],
+    "k1": [
+      "1765261221622-a39b437de77b",
+      "pgabiC_XWEM"
+    ],
+    "k2": [
+      "1774647002651-edb40c0c4785",
+      "OAtNOI6otd4"
+    ],
+    "k3": [
+      "1563861826100-9cb868fdbe1c",
+      "L0xOtAnv94Y"
+    ],
+    "l1": [
+      "1769255119650-f658d3dbc397",
+      "VdrwI_63-Po"
+    ],
+    "l2": [
+      "1773895314378-61929a946fcc",
+      "L3dZoRESfmM"
+    ],
+    "l3": [
+      "1517991104123-1d56a6e81ed9",
+      "pdIwPL3HU2s"
+    ],
+    "cal1": [
+      "1769596722510-b92780d03424",
+      "rjEyCqESNTk"
+    ],
+    "cal2": [
+      "1631972756622-b2d9164c0e53",
+      "1RAcSEKpVRw"
+    ],
+    "cal3": [
+      "1611988615248-5d4f0b9ac31e",
+      "jqxB3C0YNG0"
+    ],
+    "o1": [
+      "1751107807635-a2ac6035e8dd",
+      "2vrbec8atp0"
+    ],
+    "o2": [
+      "1777917845221-f92884c1b61b",
+      "V-OCHNjTLAU"
+    ],
+    "o3": [
+      "1771478298847-fa6b929478cd",
+      "bZqWrQCXr2Q"
+    ],
+    "a1": [
+      "1528569937393-ee892b976859",
+      "73OJLcahQHg"
+    ],
+    "a2": [
+      "1646645733353-55c8bfb60a70",
+      "ZNJEt_YXjJo"
+    ],
+    "a3": [
+      "1646645732912-380a54b73484",
+      "joVw83c01-s"
+    ],
+    "a5": [
+      "1766366622533-7f12737f6af8",
+      "r8TBj0sEhIE"
+    ],
+    "a6": [
+      "1769021488255-c58d0b4748f0",
+      "e2rq-DTNW-M"
+    ],
+    "p1": [
+      "1500051638674-ff996a0ec29e",
+      "aV5xrpB0bwQ"
+    ],
+    "p2": [
+      "1595981234058-a9302fb97229",
+      "z4KhbVhPP7s"
+    ],
+    "p3": [
+      "1771681617105-745758eae89b",
+      "AyxdxCUhJN0"
+    ],
+    "p4": [
+      "1764072363099-01c9145a5371",
+      "eJCp-FnGfBY"
+    ],
+    "m1": [
+      "1514228742587-6b1558fcca3d",
+      "nDd3dIkkOLo"
+    ],
+    "m2": [
+      "1650959858546-d09833d5317b",
+      "xf38DdLyBvI"
+    ],
+    "m3": [
+      "1643946404043-178456b0e3f8",
+      "6TjDbd5PNTU"
+    ],
+    "m4": [
+      "1727803633591-011b7ca44591",
+      "bg-AIMGbwfg"
+    ],
+    "m5": [
+      "1516390118834-21602d501886",
+      "JnymxncvrrY"
+    ],
+    "cu1": [
+      "1629949009765-40fc74c9ec21",
+      "zTY9OwAfOrg"
+    ],
+    "cu2": [
+      "1629949008265-af1bcaf59786",
+      "UR_eZMMmVn4"
+    ],
+    "cu3": [
+      "1691256676366-370303d55b61",
+      "UC2M_SdOUUA"
+    ],
+    "cu4": [
+      "1763694333990-aa6860e6da63",
+      "qo_6MwyzpaA"
+    ],
+    "mg1": [
+      "1487770931682-b80013ed9cc9",
+      "uYtyhKO3ygU"
+    ],
+    "mg2": [
+      "1686644823172-e9b24140af3a",
+      "JimBC40rYag"
+    ],
+    "mg3": [
+      "1767023027889-c83690f75905",
+      "ZGJlJhD-tfQ"
+    ],
+    "co1": [
+      "1780241626535-9787b7b1a842",
+      "ZvqzP7mTJ_Q"
+    ],
+    "co2": [
+      "1784901391087-cf971397acdc",
+      "j_YzL2es1zI"
+    ],
+    "b1": [
+      "1787355469488-4748112ed65b",
+      "z1Gb-rdwbqQ"
+    ],
+    "b2": [
+      "1674475760738-8c7af859f821",
+      "VSRjzIj0148"
+    ],
+    "b3": [
+      "1589832656712-9ff45a0db738",
+      "yL9ruXs5I9c"
+    ],
+    "kc1": [
+      "1676276550349-580c49631496",
+      "f43Ubfx3ooo"
+    ],
+    "kc2": [
+      "1675582090584-4ae9400f7326",
+      "6wQTt7tI_Qw"
+    ],
+    "kc3": [
+      "1604445415362-2a9840bd5ff6",
+      "9iDicEWzyRs"
+    ],
+    "car1": [
+      "1768853143263-72d7e744bbc2",
+      "3MYLsv07nXo"
+    ],
+    "car2": [
+      "1761040100341-6aeeda55d58c",
+      "kL4OJRQLcz4"
+    ],
+    "car3": [
+      "1785154912212-f1ac90923597",
+      "6MaRfcjmTNA"
+    ],
+    "car4": [
+      "1547731269-e4073e054f12",
+      "YJQCsA0lXKQ"
+    ],
+    "t1": [
+      "1581655353564-df123a1eb820",
+      "acn5ERAeSb4"
+    ],
+    "tb2": [
+      "1544816155-12df9643f363",
+      "1Pgq9ZpIatI"
+    ],
+    "tb3": [
+      "1574365569389-a10d488ca3fb",
+      "smTDI-z1rlY"
+    ],
+    "w1": [
+      "1624538000860-24716b9050f2",
+      "LBKDJI8Ernw"
+    ],
+    "w2": [
+      "1579014134953-1580d7f123f3",
+      "8WO2s6Yr0Ok"
+    ],
+    "w3": [
+      "1620109176813-e91290f6c795",
+      "Xbjf9nnEQ4s"
+    ],
+    "h1": [
+      "1620799140188-3b2a02fd9a77",
+      "kJXGTOY1wLQ"
+    ],
+    "h2": [
+      "1556821840-3a63f95609a7",
+      "a_KC8ocB650"
+    ],
+    "cp1": [
+      "1588850561407-ed78c282e89b",
+      "t8HiP3e5abg"
+    ],
+    "cp2": [
+      "1521369909029-2afed882baee",
+      "2loKxdi6Hmo"
+    ],
+    "cp3": [
+      "1691256676359-20e5c6d4bc92",
+      "ozdzzeBu4Go"
+    ],
+    "s1": [
+      "1777795530497-205664bbd965",
+      "XJJRjzkYTiY"
+    ],
+    "s2": [
+      "1761369332487-777e59fa4bcf",
+      "KMWZux5hRt8"
+    ],
+    "s3": [
+      "1606259458027-54d2a728b6ab",
+      "PyjLCMReMns"
+    ],
+    "pz1": [
+      "1611329857570-f02f340e7378",
+      "B-x4VaIriRc"
+    ],
+    "pz2": [
+      "1586527155314-1d25428324ff",
+      "aYPtEknQmXE"
+    ],
+    "pz3": [
+      "1612611741189-a9b9eb01d515",
+      "SqjhKY9877M"
+    ],
+    "st2": [
+      "1633533452206-8ab246b00e30",
+      "zzHJ3VSKrZg"
+    ],
+    "bt1": [
+      "1625708458528-802ec79b1ed8",
+      "6gLya_-tnP8"
+    ],
+    "bt2": [
+      "1602143407151-7111542de6e8",
+      "reEySFadyJQ"
+    ],
+    "bt3": [
+      "1544003484-3cd181d17917",
+      "dGIEMeN2MV8"
+    ],
+    "lb1": [
+      "1784979472083-dd3c4c109345",
+      "eZRNJ0eUqtc"
+    ],
+    "lb2": [
+      "1543352632-5a4b24e4d2a6",
+      "lMcRyBx4G50"
+    ],
+    "kr1": [
+      "1721395288477-b546804ce392",
+      "or8te0rje5g"
+    ],
+    "kr2": [
+      "1723359724788-677dca927b8d",
+      "QUazjRfnhdQ"
+    ],
+    "kr3": [
+      "1687946803051-51da173a9f55",
+      "3mtds3PygEw"
+    ],
+    "kb1": [
+      "1782150924537-7a4fe94d837f",
+      "ha-0ijjtDyg"
+    ],
+    "kb2": [
+      "1631977807492-75bf1dd900b2",
+      "72w6SOF3sLM"
+    ],
+    "kb3": [
+      "1714646793149-189cc073b387",
+      "44Nf2vzIhQ8"
+    ],
+    "ph1": [
+      "1623393884989-cb3663e431c5",
+      "f-scc2htKNQ"
+    ],
+    "ph2": [
+      "1769596722403-91bebde5becf",
+      "ppJysUkCfoI"
+    ],
+    "ph3": [
+      "1620786963525-4a74f1697a46",
+      "A_kja7lqrGM"
+    ],
+    "ph4": [
+      "1547658718-f4311ad64746",
+      "qEoKzD2zJjE"
+    ],
+    "ap1": [
+      "1600375104627-c94c416deefa",
+      "GuDLzQ7UoF0"
+    ],
+    "ap2": [
+      "1639546196487-972721434b13",
+      "w5bh67zHnLc"
+    ],
+    "ap3": [
+      "1605464315542-bda3e2f4e605",
+      "2QJV2xF3VSo"
+    ],
+    "mp1": [
+      "1650566301820-ded93a1bb635",
+      "_g0SLFllfBY"
+    ],
+    "mp2": [
+      "1530308041326-e6969d6000f7",
+      "PL6ClUWwDEw"
+    ],
+    "mp3": [
+      "1587749091716-f7b291a87f87",
+      "Lxcn2wrM6UY"
+    ],
+    "bc1": [
+      "1718670013921-2f144aba173a",
+      "6nEQKmu0tFo"
+    ],
+    "bc2": [
+      "1718670013988-c6e3edb92345",
+      "fxsiR2Zrwy4"
+    ],
+    "bc3": [
+      "1777652918753-d66882b15391",
+      "pi77LFX18d0"
+    ],
+    "bc4": [
+      "1758887248912-03a0c34a2f41",
+      "L5jmo4rZNkM"
+    ],
+    "nb1": [
+      "1612367980327-7454a7276aa7",
+      "2q_frVRXWfQ"
+    ],
+    "nb2": [
+      "1772588627475-fd08b4e4d7ce",
+      "XH0VCNKhEkM"
+    ],
+    "nb3": [
+      "1761322572550-967ea8c0bfd9",
+      "n9AaeihA9HI"
+    ],
+    "sn1": [
+      "1631173716529-fd1696a807b0",
+      "c-KRSHct7Ho"
+    ],
+    "sn2": [
+      "1510070009289-b5bc34383727",
+      "bF2vsubyHcQ"
+    ],
+    "gb1": [
+      "1549465220-1a8b9238cd48",
+      "ZLTlHeKbh04"
+    ],
+    "gb2": [
+      "1707944145479-12755f0434d8",
+      "LumWaD-gTLQ"
+    ],
+    "gb3": [
+      "1513201099705-a9746e1e201f",
+      "f94JPVrDbnY"
+    ],
+    "gb4": [
+      "1774451853657-a45138796465",
+      "o0wb7fpyvRo"
+    ],
+    "hz1": [
+      "1618472974895-3a66db8f3bbb",
+      "6bJoklRw4kE"
+    ],
+    "hz2": [
+      "1644248422980-8e0eb75a1557",
+      "hY6mzHREM8I"
+    ],
+    "hz3": [
+      "1622200337081-bf0ffb3fa4cb",
+      "b__D6IoYqGY"
+    ]
+  },
+  "products": {
+    "gallery-wrap-canvas": [
+      "c1",
+      "g4",
+      "c2"
+    ],
+    "acrylic-glow-print": [
+      "g3",
+      "f7",
+      "g2"
+    ],
+    "photo-wall-clock": [
+      "k1",
+      "k2",
+      "k3"
+    ],
+    "stick-on-photo-tiles": [
+      "g2",
+      "g1",
+      "g4"
+    ],
+    "triptych-canvas-set": [
+      "g1",
+      "c1",
+      "c2"
+    ],
+    "acrylic-wall-name-plate": [
+      "f2",
+      "f1",
+      "g3"
+    ],
+    "classic-wood-photo-frame": [
+      "f1",
+      "f4",
+      "f5"
+    ],
+    "four-photo-collage-frame": [
+      "g2",
+      "f2",
+      "g1"
+    ],
+    "nine-photo-memory-grid": [
+      "g4",
+      "g2",
+      "f2"
+    ],
+    "gallery-wall-set-of-5": [
+      "g1",
+      "g2",
+      "g3"
+    ],
+    "floating-glass-frame": [
+      "f6",
+      "f3",
+      "f7"
+    ],
+    "heart-collage-frame": [
+      "f3",
+      "p1",
+      "f6"
+    ],
+    "wooden-desk-photo-stand": [
+      "f5",
+      "f6",
+      "f3"
+    ],
+    "moon-photo-lamp": [
+      "l1",
+      "l2",
+      "l3"
+    ],
+    "desk-calendar-2027": [
+      "cal2",
+      "cal1",
+      "cal3"
+    ],
+    "acrylic-desk-block": [
+      "f6",
+      "f7",
+      "f5"
+    ],
+    "mini-easel-canvas": [
+      "c1",
+      "f8",
+      "f2"
+    ],
+    "photo-pen-stand": [
+      "o1",
+      "o2",
+      "o3"
+    ],
+    "hardcover-photo-book": [
+      "a2",
+      "a3",
+      "a1"
+    ],
+    "classic-photo-prints": [
+      "p1",
+      "p2",
+      "a5"
+    ],
+    "instant-style-prints": [
+      "p3",
+      "p4",
+      "p2"
+    ],
+    "baby-milestone-album": [
+      "a3",
+      "a6",
+      "a1"
+    ],
+    "photo-strip-bookmarks": [
+      "p2",
+      "nb1",
+      "p1"
+    ],
+    "softcover-travel-journal": [
+      "a6",
+      "a5",
+      "a2"
+    ],
+    "magic-colour-change-mug": [
+      "m2",
+      "m1",
+      "m3"
+    ],
+    "classic-white-photo-mug": [
+      "m1",
+      "m4",
+      "m5"
+    ],
+    "photo-cushion-with-filler": [
+      "cu1",
+      "cu4",
+      "cu3"
+    ],
+    "photo-fridge-magnets": [
+      "mg1",
+      "mg2",
+      "mg3"
+    ],
+    "photo-coasters-set": [
+      "co1",
+      "co2",
+      "m5"
+    ],
+    "photo-bedsheet-set": [
+      "b1",
+      "b2",
+      "b3"
+    ],
+    "car-hanging-photo-charm": [
+      "car1",
+      "kc1",
+      "car2"
+    ],
+    "dashboard-photo-frame": [
+      "car2",
+      "f5",
+      "car1"
+    ],
+    "metal-photo-keychain": [
+      "kc1",
+      "kc2",
+      "kc3"
+    ],
+    "wooden-photo-keychain": [
+      "kc2",
+      "kc3",
+      "kc1"
+    ],
+    "car-seat-neck-pillow": [
+      "car3",
+      "cu2",
+      "car4"
+    ],
+    "car-sun-shade-photo": [
+      "car4",
+      "car1",
+      "car3"
+    ],
+    "photo-print-t-shirt": [
+      "t1",
+      "h1",
+      "h2"
+    ],
+    "canvas-tote-bag": [
+      "tb2",
+      "tb3",
+      "t1"
+    ],
+    "leather-photo-wallet": [
+      "w1",
+      "w2",
+      "w3"
+    ],
+    "photo-printed-cap": [
+      "cp1",
+      "cp2",
+      "cp3"
+    ],
+    "couple-hoodie": [
+      "h1",
+      "h2",
+      "t1"
+    ],
+    "printed-silk-scarf": [
+      "s1",
+      "s2",
+      "s3"
+    ],
+    "photo-jigsaw-puzzle": [
+      "pz1",
+      "pz2",
+      "pz3"
+    ],
+    "school-name-labels": [
+      "st2",
+      "nb1",
+      "sn2"
+    ],
+    "kids-steel-bottle": [
+      "bt1",
+      "bt2",
+      "bt3"
+    ],
+    "kids-tiffin-box": [
+      "lb1",
+      "lb2",
+      "bt1"
+    ],
+    "kids-growth-chart": [
+      "kr1",
+      "kr2",
+      "kr3"
+    ],
+    "story-book-starring-you": [
+      "kb1",
+      "kb2",
+      "kb3"
+    ],
+    "hard-shell-photo-phone-case": [
+      "ph1",
+      "ph2",
+      "ph3"
+    ],
+    "glass-photo-phone-case": [
+      "ph4",
+      "ph2",
+      "ph1"
+    ],
+    "photo-phone-grip": [
+      "ph3",
+      "ph1",
+      "ph2"
+    ],
+    "leather-flip-phone-case": [
+      "ph3",
+      "w3",
+      "ph4"
+    ],
+    "photo-airpods-case": [
+      "ap1",
+      "ap2",
+      "ap3"
+    ],
+    "photo-mouse-pad": [
+      "mp1",
+      "mp2",
+      "mp3"
+    ],
+    "premium-visiting-cards": [
+      "bc1",
+      "bc2",
+      "bc3"
+    ],
+    "custom-logo-stickers": [
+      "st2",
+      "bc1",
+      "sn2"
+    ],
+    "branded-notebook": [
+      "nb2",
+      "nb1",
+      "nb3"
+    ],
+    "corporate-welcome-kit": [
+      "gb4",
+      "gb1",
+      "nb3"
+    ],
+    "letterheads-pack": [
+      "sn1",
+      "bc4",
+      "sn2"
+    ],
+    "branded-steel-bottle": [
+      "bt3",
+      "bt1",
+      "bt2"
+    ]
+  },
+  "categories": {
+    "popular-products": "g2",
+    "new-in": "l1",
+    "wall-decoratives": "g1",
+    "wall-photo-frames": "f1",
+    "desk-decoratives": "f5",
+    "photo-albums-prints": "a2",
+    "home-decoratives": "cu1",
+    "car-accessories": "car2",
+    "fashion-accessories": "tb2",
+    "kids-zone": "kr2",
+    "mobile-accessories": "ph2",
+    "business-needs": "bc1",
+    "gifting": "gb2"
+  },
+  "hero": [
+    "hz1",
+    "hz2",
+    "hz3"
+  ]
+}

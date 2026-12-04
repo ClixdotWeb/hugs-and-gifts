@@ -1,0 +1,488 @@
+import type { PhotoSlot, PrintShape } from "@/data/types";
+import type { DesignState, EditorPhoto, PrintSpec, SlotState } from "./types";
+
+/* ───────────── geometry ───────────── */
+
+/** Width/height of the print area in inches, taking shape and orientation into account. */
+export function printDims(spec: PrintSpec, landscape: boolean) {
+  let w = spec.widthIn;
+  let h = spec.heightIn;
+  if (spec.shape !== "rectangle") w = h = Math.min(w, h);
+  if (landscape && spec.shape === "rectangle") [w, h] = [Math.max(w, h), Math.min(w, h)];
+  return { w, h };
+}
+
+export function shapePath(ctx: CanvasRenderingContext2D, shape: PrintShape, x: number, y: number, w: number, h: number) {
+  ctx.beginPath();
+  if (shape === "circle") {
+    ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  } else if (shape === "heart") {
+    const cx = x + w / 2;
+    const top = y + h * 0.28;
+    ctx.moveTo(cx, y + h);
+    ctx.bezierCurveTo(x + w * 0.1, y + h * 0.72, x - w * 0.02, y + h * 0.38, x + w * 0.12, y + h * 0.16);
+    ctx.bezierCurveTo(x + w * 0.26, y - h * 0.02, x + w * 0.46, y + h * 0.04, cx, top);
+    ctx.bezierCurveTo(x + w * 0.54, y + h * 0.04, x + w * 0.74, y - h * 0.02, x + w * 0.88, y + h * 0.16);
+    ctx.bezierCurveTo(x + w * 1.02, y + h * 0.38, x + w * 0.9, y + h * 0.72, cx, y + h);
+    ctx.closePath();
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+}
+
+export function slotRect(slot: PhotoSlot, W: number, H: number) {
+  return { x: slot.x * W, y: slot.y * H, w: slot.w * W, h: slot.h * H };
+}
+
+/** Effective print resolution of a photo in a slot (pixels per inch). */
+export function slotDpi(photo: EditorPhoto | undefined, slot: PhotoSlot, state: SlotState, printW: number, printH: number) {
+  if (!photo) return undefined;
+  const slotWIn = slot.w * printW;
+  const slotHIn = slot.h * printH;
+  // scale (slot inches per source px) needed to just cover the slot
+  const cover = Math.max(slotWIn / photo.width, slotHIn / photo.height);
+  return Math.round(1 / (cover * state.zoom));
+}
+
+export type Quality = "good" | "ok" | "low";
+export const qualityOf = (dpi?: number): Quality | undefined =>
+  dpi === undefined ? undefined : dpi >= 150 ? "good" : dpi >= 100 ? "ok" : "low";
+
+/* ───────────── design rendering ───────────── */
+
+export interface FontInfo {
+  id: string;
+  label: string;
+  family: string; // CSS font-family string usable by canvas
+  weight: number;
+}
+
+export interface RenderOptions {
+  guides?: boolean;
+  activeSlot?: number;
+  activeText?: string;
+  fonts: FontInfo[];
+  background?: string;
+}
+
+export function renderDesign(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  spec: PrintSpec,
+  design: DesignState,
+  photos: Map<string, EditorPhoto>,
+  opts: RenderOptions,
+) {
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+
+  // clip everything to the product's print shape
+  shapePath(ctx, design.shape, 0, 0, W, H);
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = opts.background ?? "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  spec.slots.forEach((slot, i) => {
+    const r = slotRect(slot, W, H);
+    const st = design.slots[i];
+    const photo = st?.photoId ? photos.get(st.photoId) : undefined;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.clip();
+    if (photo && st) {
+      const cover = Math.max(r.w / photo.width, r.h / photo.height) * st.zoom;
+      ctx.translate(r.x + r.w / 2 + st.offsetX * r.w, r.y + r.h / 2 + st.offsetY * r.h);
+      ctx.rotate((st.rotation * Math.PI) / 180);
+      ctx.drawImage(photo.img, (-photo.width * cover) / 2, (-photo.height * cover) / 2, photo.width * cover, photo.height * cover);
+    } else if (opts.guides) {
+      ctx.fillStyle = "#eef2f4";
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = "#7b8790";
+      ctx.font = `600 ${Math.max(11, Math.min(r.w, r.h) * 0.09)}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(spec.slots.length > 1 ? `Photo ${i + 1}` : "Add your photo", r.x + r.w / 2, r.y + r.h / 2);
+    }
+    ctx.restore();
+  });
+
+  // text layers
+  for (const t of design.texts) {
+    const f = opts.fonts.find((x) => x.id === t.fontId) ?? opts.fonts[0];
+    const px = t.size * H;
+    ctx.font = `${f.weight} ${px}px ${f.family}`;
+    ctx.fillStyle = t.color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const lines = t.text.split("\n");
+    lines.forEach((line, li) => {
+      ctx.fillText(line, t.x * W, t.y * H + (li - (lines.length - 1) / 2) * px * 1.15);
+    });
+  }
+  ctx.restore(); // end shape clip
+
+  if (opts.guides) {
+    // safe-area guide + slot outlines
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 1.5;
+    spec.slots.forEach((slot, i) => {
+      const r = slotRect(slot, W, H);
+      ctx.strokeStyle = i === opts.activeSlot ? "#f5b041" : "rgba(156,42,79,.35)";
+      ctx.lineWidth = i === opts.activeSlot ? 3 : 1.5;
+      ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    });
+    ctx.strokeStyle = "rgba(156,42,79,.6)";
+    ctx.lineWidth = 1.5;
+    shapePath(ctx, design.shape, 1, 1, W - 2, H - 2);
+    ctx.stroke();
+    // active text box
+    const t = design.texts.find((x) => x.id === opts.activeText);
+    if (t) {
+      const b = textBounds(ctx, t, W, H, opts.fonts);
+      ctx.strokeStyle = "#f5b041";
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+export function textBounds(ctx: CanvasRenderingContext2D, t: DesignState["texts"][number], W: number, H: number, fonts: FontInfo[]) {
+  const f = fonts.find((x) => x.id === t.fontId) ?? fonts[0];
+  const px = t.size * H;
+  ctx.save();
+  ctx.font = `${f.weight} ${px}px ${f.family}`;
+  const lines = t.text.split("\n");
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width), px);
+  ctx.restore();
+  const h = px * 1.15 * lines.length;
+  return { x: t.x * W - w / 2 - 6, y: t.y * H - h / 2 - 4, w: w + 12, h: h + 8 };
+}
+
+/* ───────────── mockups ───────────── */
+
+function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+/**
+ * Draws the product around the design. `art` is a canvas holding the rendered design.
+ * Returns nothing — draws into ctx (W x H, square).
+ */
+export function drawMockup(ctx: CanvasRenderingContext2D, S: number, kind: PrintSpec["mockup"], art: HTMLCanvasElement, shape: PrintShape) {
+  ctx.save();
+  ctx.clearRect(0, 0, S, S);
+  const bg = ctx.createLinearGradient(0, 0, 0, S);
+  bg.addColorStop(0, "#f4f1ec");
+  bg.addColorStop(1, "#e7e2da");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, S, S);
+
+  const ar = art.width / art.height;
+  const fit = (maxW: number, maxH: number) => {
+    let w = maxW;
+    let h = w / ar;
+    if (h > maxH) {
+      h = maxH;
+      w = h * ar;
+    }
+    return { w, h };
+  };
+  const shadow = (blur = S * 0.04, y = S * 0.02, a = 0.28) => {
+    ctx.shadowColor = `rgba(0,0,0,${a})`;
+    ctx.shadowBlur = blur;
+    ctx.shadowOffsetY = y;
+  };
+  const noShadow = () => {
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+  };
+  const drawClipped = (x: number, y: number, w: number, h: number) => {
+    ctx.save();
+    shapePath(ctx, shape, x, y, w, h);
+    ctx.clip();
+    ctx.drawImage(art, x, y, w, h);
+    ctx.restore();
+  };
+
+  switch (kind) {
+    case "frame": {
+      const { w, h } = fit(S * 0.62, S * 0.72);
+      const b = S * 0.045;
+      const m = S * 0.04;
+      const x = (S - w) / 2;
+      const y = (S - h) / 2;
+      shadow();
+      ctx.fillStyle = "#5b3b25";
+      if (shape === "circle") {
+        ctx.beginPath();
+        ctx.ellipse(S / 2, S / 2, w / 2 + b + m, h / 2 + b + m, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else ctx.fillRect(x - b - m, y - b - m, w + 2 * (b + m), h + 2 * (b + m));
+      noShadow();
+      ctx.fillStyle = "#faf8f4";
+      if (shape === "circle") {
+        ctx.beginPath();
+        ctx.ellipse(S / 2, S / 2, w / 2 + m, h / 2 + m, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else ctx.fillRect(x - m, y - m, w + 2 * m, h + 2 * m);
+      drawClipped(x, y, w, h);
+      break;
+    }
+    case "canvas":
+    case "acrylic":
+    case "plain": {
+      const { w, h } = fit(S * 0.74, S * 0.74);
+      const x = (S - w) / 2;
+      const y = (S - h) / 2;
+      ctx.save();
+      shadow(S * 0.05, S * 0.025, 0.32);
+      shapePath(ctx, shape, x, y, w, h);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.restore();
+      noShadow();
+      drawClipped(x, y, w, h);
+      if (kind === "canvas" && shape === "rectangle") {
+        ctx.fillStyle = "rgba(0,0,0,.18)";
+        ctx.fillRect(x + w - S * 0.012, y, S * 0.012, h);
+      }
+      if (kind === "acrylic") {
+        ctx.save();
+        shapePath(ctx, shape, x, y, w, h);
+        ctx.clip();
+        const g = ctx.createLinearGradient(x, y, x + w, y + h);
+        g.addColorStop(0, "rgba(255,255,255,.45)");
+        g.addColorStop(0.45, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(x, y, w, h);
+        ctx.restore();
+        if (shape !== "heart") {
+          ctx.fillStyle = "#c9c9c9";
+          const d = S * 0.022;
+          for (const [px, py] of [
+            [x + d, y + d],
+            [x + w - d, y + d],
+            [x + d, y + h - d],
+            [x + w - d, y + h - d],
+          ])
+            if (shape !== "circle") {
+              ctx.beginPath();
+              ctx.arc(px, py, S * 0.009, 0, Math.PI * 2);
+              ctx.fill();
+            }
+        }
+      }
+      break;
+    }
+    case "mug": {
+      const bodyW = S * 0.5;
+      const bodyH = S * 0.56;
+      const x = S * 0.2;
+      const y = (S - bodyH) / 2;
+      ctx.lineWidth = S * 0.05;
+      ctx.strokeStyle = "#e9e9e9";
+      ctx.beginPath();
+      ctx.ellipse(x + bodyW, S / 2, S * 0.12, S * 0.14, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+      shadow();
+      rr(ctx, x, y, bodyW, bodyH, S * 0.03);
+      ctx.fillStyle = "#fbfbfb";
+      ctx.fill();
+      noShadow();
+      // wrap the art across the visible front with a cylindrical squeeze
+      const artW = bodyW * 0.86;
+      const artH = Math.min(bodyH * 0.86, artW / (ar * 0.6));
+      const ax = x + (bodyW - artW) / 2;
+      const ay = y + (bodyH - artH) / 2;
+      const slices = 60;
+      for (let i = 0; i < slices; i++) {
+        const t0 = i / slices;
+        const t1 = (i + 1) / slices;
+        const f = (t: number) => (1 - Math.cos(t * Math.PI)) / 2;
+        const dx0 = ax + f(t0) * artW;
+        const dx1 = ax + f(t1) * artW;
+        // only the front ~60% of the wrap is visible from the front
+        const sx = (0.2 + 0.6 * t0) * art.width;
+        ctx.drawImage(art, sx, 0, (0.6 * art.width) / slices + 1, art.height, dx0, ay, dx1 - dx0 + 0.6, artH);
+      }
+      const g = ctx.createLinearGradient(x, 0, x + bodyW, 0);
+      g.addColorStop(0, "rgba(0,0,0,.18)");
+      g.addColorStop(0.25, "rgba(255,255,255,.12)");
+      g.addColorStop(0.7, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(0,0,0,.22)");
+      ctx.fillStyle = g;
+      rr(ctx, x, y, bodyW, bodyH, S * 0.03);
+      ctx.fill();
+      break;
+    }
+    case "tshirt": {
+      ctx.save();
+      shadow(S * 0.03, S * 0.01, 0.18);
+      ctx.fillStyle = "#fdfdfd";
+      ctx.beginPath();
+      const p = (a: number, b: number) => [a * S, b * S] as const;
+      ctx.moveTo(...p(0.32, 0.12));
+      ctx.quadraticCurveTo(...p(0.5, 0.2), ...p(0.68, 0.12));
+      ctx.lineTo(...p(0.9, 0.24));
+      ctx.lineTo(...p(0.82, 0.4));
+      ctx.lineTo(...p(0.73, 0.36));
+      ctx.lineTo(...p(0.73, 0.92));
+      ctx.lineTo(...p(0.27, 0.92));
+      ctx.lineTo(...p(0.27, 0.36));
+      ctx.lineTo(...p(0.18, 0.4));
+      ctx.lineTo(...p(0.1, 0.24));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      const { w, h } = fit(S * 0.3, S * 0.36);
+      drawClipped((S - w) / 2, S * 0.28, w, h);
+      break;
+    }
+    case "phone": {
+      const h = S * 0.84;
+      const w = h * 0.49;
+      const x = (S - w) / 2;
+      const y = (S - h) / 2;
+      shadow();
+      rr(ctx, x - S * 0.012, y - S * 0.012, w + S * 0.024, h + S * 0.024, S * 0.08);
+      ctx.fillStyle = "#1d1d1f";
+      ctx.fill();
+      noShadow();
+      ctx.save();
+      rr(ctx, x, y, w, h, S * 0.07);
+      ctx.clip();
+      const sc = Math.max(w / art.width, h / art.height);
+      ctx.drawImage(art, x + (w - art.width * sc) / 2, y + (h - art.height * sc) / 2, art.width * sc, art.height * sc);
+      ctx.restore();
+      rr(ctx, x + S * 0.025, y + S * 0.025, w * 0.4, w * 0.44, S * 0.04);
+      ctx.fillStyle = "rgba(20,20,22,.9)";
+      ctx.fill();
+      ctx.fillStyle = "#333";
+      for (const [cx, cy] of [
+        [0.11, 0.1],
+        [0.11, 0.22],
+        [0.26, 0.16],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(x + S * 0.025 + w * cx * 1.6, y + S * 0.025 + w * cy * 1.6, w * 0.065, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case "cushion": {
+      const s = S * 0.72;
+      const x = (S - s) / 2;
+      const y = (S - s) / 2;
+      ctx.save();
+      shadow(S * 0.05, S * 0.025, 0.25);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(S / 2, y + s * 0.06, x + s, y);
+      ctx.quadraticCurveTo(x + s - s * 0.06, S / 2, x + s, y + s);
+      ctx.quadraticCurveTo(S / 2, y + s - s * 0.06, x, y + s);
+      ctx.quadraticCurveTo(x + s * 0.06, S / 2, x, y);
+      ctx.closePath();
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.clip();
+      const { w, h } = fit(s * 0.84, s * 0.84);
+      drawClipped((S - w) / 2, (S - h) / 2, w, h);
+      const g = ctx.createRadialGradient(S / 2, S / 2, s * 0.1, S / 2, S / 2, s * 0.75);
+      g.addColorStop(0, "rgba(255,255,255,.1)");
+      g.addColorStop(1, "rgba(0,0,0,.25)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, s, s);
+      ctx.restore();
+      break;
+    }
+    case "keychain": {
+      ctx.strokeStyle = "#aaa";
+      ctx.lineWidth = S * 0.02;
+      ctx.beginPath();
+      ctx.arc(S / 2, S * 0.14, S * 0.06, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(S / 2, S * 0.2);
+      ctx.lineTo(S / 2, S * 0.28);
+      ctx.stroke();
+      const s = S * 0.56;
+      const x = (S - s) / 2;
+      const y = S * 0.3;
+      ctx.save();
+      shadow();
+      shapePath(ctx, shape === "rectangle" ? "square" : shape, x - S * 0.015, y - S * 0.015, s + S * 0.03, s + S * 0.03);
+      ctx.fillStyle = "#d7d7d7";
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      shapePath(ctx, shape === "rectangle" ? "square" : shape, x, y, s, s);
+      ctx.clip();
+      const sc = Math.max(s / art.width, s / art.height);
+      ctx.drawImage(art, x + (s - art.width * sc) / 2, y + (s - art.height * sc) / 2, art.width * sc, art.height * sc);
+      ctx.restore();
+      break;
+    }
+    case "album": {
+      const { w, h } = fit(S * 0.62, S * 0.7);
+      const x = (S - w) / 2 + S * 0.02;
+      const y = (S - h) / 2;
+      shadow();
+      ctx.fillStyle = "#2f3e46";
+      ctx.fillRect(x - S * 0.06, y - S * 0.03, w + S * 0.09, h + S * 0.06);
+      noShadow();
+      ctx.fillStyle = "#24313a";
+      ctx.fillRect(x - S * 0.06, y - S * 0.03, S * 0.03, h + S * 0.06);
+      ctx.drawImage(art, x, y, w, h);
+      break;
+    }
+    case "lamp": {
+      const { w, h } = fit(S * 0.46, S * 0.58);
+      const x = (S - w) / 2;
+      const y = S * 0.1;
+      ctx.fillStyle = "#8a5a33";
+      rr(ctx, S * 0.25, y + h + S * 0.01, S * 0.5, S * 0.1, S * 0.02);
+      ctx.fill();
+      ctx.save();
+      ctx.shadowColor = "rgba(255,190,90,.8)";
+      ctx.shadowBlur = S * 0.08;
+      drawClipped(x, y, w, h);
+      ctx.restore();
+      ctx.save();
+      shapePath(ctx, shape, x, y, w, h);
+      ctx.clip();
+      ctx.fillStyle = "rgba(255,196,110,.28)";
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+      break;
+    }
+    case "card":
+    default: {
+      const { w, h } = fit(S * 0.7, S * 0.7);
+      const x = (S - w) / 2;
+      const y = (S - h) / 2;
+      ctx.save();
+      ctx.translate(S / 2, S / 2);
+      ctx.rotate(-0.05);
+      ctx.fillStyle = "#fff";
+      shadow(S * 0.03, S * 0.012, 0.2);
+      ctx.fillRect(-w / 2 + S * 0.03, -h / 2 + S * 0.02, w, h);
+      ctx.restore();
+      shadow(S * 0.03, S * 0.012, 0.22);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x, y, w, h);
+      noShadow();
+      drawClipped(x, y, w, h);
+    }
+  }
+  ctx.restore();
+}
