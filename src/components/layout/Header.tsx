@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { brand } from "@/config/brand";
 import { useAuth } from "@/lib/auth";
 import { useCartCount } from "@/lib/cart";
@@ -32,6 +32,36 @@ export function Header({ menu }: { menu: MenuItem[] }) {
   const { user } = useAuth();
   const pathname = usePathname();
   const closeDrawer = useCallback(() => setDrawer(false), []);
+  const searchPanelRef = useRef<HTMLDivElement>(null);
+  const searchBtnRef = useRef<HTMLButtonElement>(null);
+
+  // close the search when the page changes (e.g. after picking a result)
+  const [searchPath, setSearchPath] = useState(pathname);
+  if (searchPath !== pathname) {
+    setSearchPath(pathname);
+    setSearchOpen(false);
+  }
+
+  // close the search on a click/tap outside it, or on Escape
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (searchPanelRef.current?.contains(t) || searchBtnRef.current?.contains(t)) return;
+      setSearchOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setSearchOpen(false);
+      searchBtnRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [searchOpen]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -84,6 +114,7 @@ export function Header({ menu }: { menu: MenuItem[] }) {
 
             <div className="ml-auto flex items-center gap-1.5 lg:ml-0 lg:justify-self-end">
               <button
+                ref={searchBtnRef}
                 type="button"
                 onClick={() => setSearchOpen((o) => !o)}
                 aria-expanded={searchOpen}
@@ -117,9 +148,10 @@ export function Header({ menu }: { menu: MenuItem[] }) {
             </div>
           </div>
 
-          {/* Search drops down under the pill */}
-          <div id="nav-search" hidden={!searchOpen} className="absolute inset-x-4 top-full z-40 pt-3 sm:inset-x-6 lg:inset-x-8">
-            <div className="mx-auto max-w-2xl animate-fade-in rounded-[1.75rem] bg-white p-3 shadow-lift ring-1 ring-line">
+          {/* Search drops down under the pill. Only the white box counts as "inside": the full-width
+              strip around it lets clicks through, so a click anywhere beside the box closes it. */}
+          <div id="nav-search" hidden={!searchOpen} className="pointer-events-none absolute inset-x-4 top-full z-40 pt-3 sm:inset-x-6 lg:inset-x-8">
+            <div ref={searchPanelRef} className="pointer-events-auto mx-auto max-w-2xl animate-fade-in rounded-[1.75rem] bg-white p-3 shadow-lift ring-1 ring-line">
               {searchOpen && <SearchBox autoFocus />}
             </div>
           </div>

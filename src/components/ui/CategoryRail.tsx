@@ -32,17 +32,20 @@ export function CategoryRail({
     <section aria-labelledby={headingId} className="container-x section-y">
       {/* "View all" sits on the heading's line (centred with it); the subtitle runs full width below */}
       <div className="section-head">
-        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <div className="flex items-center justify-between gap-4">
+        {eyebrow && <p className="eyebrow mb-1.5 sm:mb-2">{eyebrow}</p>}
+        <div className="flex items-center justify-between gap-3 sm:gap-4">
           <h2 id={headingId} className="section-title min-w-0">
             {title}
           </h2>
-          <Link href={href} className="btn-primary h-10 shrink-0 px-4 text-[13px] sm:h-11 sm:px-5 sm:text-sm">
+          <Link
+            href={href}
+            className="btn-primary h-9 shrink-0 gap-1.5 px-3.5 text-xs sm:h-11 sm:gap-2 sm:px-5 sm:text-sm"
+          >
             View all <span className="sr-only">{title}</span>
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ArrowRight className="size-3.5 sm:size-4" aria-hidden="true" />
           </Link>
         </div>
-        {subtitle && <p className="mt-2 max-w-2xl text-[15px] text-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-muted sm:mt-2 sm:text-[15px]">{subtitle}</p>}
       </div>
       {layout === "carousel" ? (
         <Carousel label={title}>

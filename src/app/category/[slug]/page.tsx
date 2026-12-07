@@ -91,7 +91,7 @@ async function CategoryContent({ params }: Pick<PageProps<"/category/[slug]">, "
 
           <div className="relative flex flex-col justify-center px-5 pb-6 pt-1 sm:px-8 sm:pb-8 md:py-10 md:pl-10 lg:pl-12">
             <p className="eyebrow">{category.kind === "collection" ? "Collection" : "Category"}</p>
-            <h1 className="mt-2 font-heading text-[34px] font-bold leading-[1.05] sm:text-[46px]">{category.name}</h1>
+            <h1 className="mt-2 font-heading text-[26px] font-bold leading-[1.1] sm:text-[36px] lg:text-[46px]">{category.name}</h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">
               {category.blurb}{" "}
               <span className="whitespace-nowrap font-semibold text-brand-900">

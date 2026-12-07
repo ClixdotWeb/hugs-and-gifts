@@ -15,7 +15,7 @@ export default function ContactPage() {
   return (
     <div className="container-x pb-12">
       <Breadcrumbs items={[{ name: "Contact Us" }]} />
-      <h1 className="text-3xl sm:text-4xl">Contact us</h1>
+      <h1 className="text-2xl sm:text-[32px] lg:text-4xl">Contact us</h1>
       <p className="mt-2 text-muted">We usually reply within a few hours, Monday to Saturday.</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
         <ContactForm />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { EnvelopeReveal } from "@/components/home/EnvelopeReveal";
 import { Hero } from "@/components/home/Hero";
+import { RibbonDivider } from "@/components/home/RibbonDivider";
 import { getCarouselData } from "@/data/category-carousel";
 import {
   BrandStory,
@@ -40,6 +41,8 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      {/* faint pink ribbon along the bottom of the hero, then breathing room before the categories */}
+      <RibbonDivider />
       <section aria-labelledby="shop-by-category" className="container-x section-y">
         <CategoryCarousel {...carousel} />
       </section>

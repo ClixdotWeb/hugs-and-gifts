@@ -32,7 +32,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
   return (
     <>
       <div className="container-x py-6">
-        <h1 className="text-3xl sm:text-4xl">{q ? <>Results for “{q}”</> : "Search"}</h1>
+        <h1 className="text-2xl sm:text-[32px] lg:text-4xl">{q ? <>Results for “{q}”</> : "Search"}</h1>
         <p className="mt-1 text-sm text-muted" aria-live="polite">
           {q ? `${results.length} ${results.length === 1 ? "product" : "products"} found` : "Type in the search bar above to find products."}
         </p>

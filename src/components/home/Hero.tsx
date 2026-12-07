@@ -34,7 +34,7 @@ export function Hero() {
         />
 
         {/* Copy */}
-        <div className="relative mx-auto flex w-full max-w-[1040px] flex-col items-center px-5 pb-16 pt-[7.5rem] text-center sm:gap-7 sm:self-auto sm:px-10 sm:pb-[3.75rem] sm:pt-32">
+        <div className="relative mx-auto flex w-full max-w-[1040px] flex-col items-center px-5 pb-8 pt-28 text-center sm:gap-7 sm:self-auto sm:px-10 sm:pb-[3.75rem] sm:pt-32">
           <p className="rise flex items-center justify-center gap-2 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-700 min-[400px]:gap-2.5 min-[400px]:text-[11px] sm:gap-3 sm:text-[12px] sm:tracking-[0.3em]" style={{ animationDelay: "60ms" }}>
             <span className="-mr-[0.14em] sm:-mr-[0.3em]">Personalised gifts</span>
             <Heart className="size-[1.1em] shrink-0 fill-current text-brand-500" aria-hidden="true" />
@@ -42,7 +42,7 @@ export function Hero() {
           </p>
 
           {/* headline, copy, buttons and rating: one evenly spaced group */}
-          <div className="mt-[4.5rem] flex flex-col items-center gap-5 sm:mt-0 sm:gap-7">
+          <div className="mt-6 flex flex-col items-center gap-6 sm:mt-0 sm:gap-7">
 
           <h1
             id="hero-title"

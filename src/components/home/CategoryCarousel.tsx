@@ -2,38 +2,32 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, LayoutGroup, MotionConfig, motion, useReducedMotion, type Transition } from "framer-motion";
+import { AnimatePresence, LayoutGroup, MotionConfig, motion, type Transition } from "framer-motion";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CarouselCategory, CarouselProduct } from "@/data/category-carousel";
 import { cn, formatINR } from "@/lib/format";
 import { useQueryString } from "@/lib/use-query";
 
-/** Soft rose accent used for dots and arrow buttons (decorative, non-text). */
-const ACCENT = "#E8637A";
 const SPRING: Transition = { type: "spring", stiffness: 260, damping: 26 };
 const PANEL_SPRING: Transition = { type: "spring", stiffness: 230, damping: 28, mass: 0.9 };
 
 /**
  * "Shop by Category" carousel.
- * - Grid: all categories in one static frame (wrapping, centred rows).
- * - Hover/focus: tile lifts, scales, tilts; neighbours step aside; count + → appear.
- * - Select: tile flies up and grows into a category panel (shared layout via layoutId),
- *   other tiles fade/slide down (staggered). Esc, "← All categories" or browser Back reverse it.
+ * - All categories as small circles in one row (scrolls sideways on phones and small tablets).
+ * - Hover/focus draws a ring around a circle. On tablet/desktop a click goes straight to the category page;
+ *   on phones it opens the category in a sheet sliding up (the chosen circle keeps its ring).
  * - URL: ?category=<slug> (shallow; works with Back and is shareable).
  * - Mobile: opened category is a full-screen sheet sliding up.
  */
 export function CategoryCarousel({ categories, products }: { categories: CarouselCategory[]; products: Record<string, CarouselProduct[]> }) {
-  const reduce = useReducedMotion();
   const qs = useQueryString();
   const selectedSlug = new URLSearchParams(qs).get("category");
   const selected = categories.find((c) => c.slug === selectedSlug) ?? null;
-  const selectedIndex = selected ? categories.indexOf(selected) : -1;
 
-  const [hovered, setHovered] = useState<number | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const pushedRef = useRef(false);
-  const tileRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const tileRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const lastSelected = useRef<string | null>(null);
 
   useEffect(() => {
@@ -47,10 +41,15 @@ export function CategoryCarousel({ categories, products }: { categories: Carouse
   /* ── open / close (URL is the source of truth) ── */
   const open = useCallback((slug: string) => {
     const params = new URLSearchParams(window.location.search);
+    const already = params.has("category");
     params.set("category", slug);
-    window.history.pushState(window.history.state, "", `${window.location.pathname}?${params.toString()}`);
-    pushedRef.current = true;
-    setHovered(null);
+    const url = `${window.location.pathname}?${params.toString()}`;
+    if (already) {
+      window.history.replaceState(window.history.state, "", url);
+    } else {
+      window.history.pushState(window.history.state, "", url);
+      pushedRef.current = true;
+    }
   }, []);
 
   const close = useCallback(() => {
@@ -102,32 +101,8 @@ export function CategoryCarousel({ categories, products }: { categories: Carouse
             <p className="mt-2 max-w-2xl text-[15px] text-muted">Find the perfect hug in a box.</p>
           </div>
 
-          <div className="grid grid-cols-[minmax(0,1fr)]">
-            {/* Row — always rendered so tiles can animate back to their exact spot */}
-            <div className="min-w-0 [grid-area:1/1]">
-              <Row
-                categories={categories}
-                selectedIndex={selectedIndex}
-                hovered={hovered}
-                setHovered={setHovered}
-                onOpen={open}
-                tileRefs={tileRefs}
-                reduce={!!reduce}
-                sharedLayout={!isMobile}
-              />
-            </div>
-
-            {/* Desktop/tablet: panel grows out of the tile, in place of the row */}
-            {!isMobile && (
-              <AnimatePresence>
-                {selected && (
-                  <div className="min-w-0 [grid-area:1/1]" key={selected.slug}>
-                    <CategoryPanel category={selected} products={products[selected.slug] ?? []} onClose={close} variant="inline" />
-                  </div>
-                )}
-              </AnimatePresence>
-            )}
-          </div>
+          {/* one row of circles: desktop/tablet go straight to the category page, phones open the sheet below */}
+          <Row categories={categories} selectedSlug={isMobile ? (selected?.slug ?? null) : null} onOpen={open} tileRefs={tileRefs} />
         </div>
 
         {/* Mobile: full-screen sheet sliding up from the bottom */}
@@ -155,134 +130,125 @@ export function CategoryCarousel({ categories, products }: { categories: Carouse
   );
 }
 
-/* ───────────────────────── Static grid of tiles ───────────────────────── */
+/* ───────────────────────── Row of circles ───────────────────────── */
 
 function Row({
   categories,
-  selectedIndex,
-  hovered,
-  setHovered,
+  selectedSlug,
   onOpen,
   tileRefs,
-  sharedLayout,
 }: {
   categories: CarouselCategory[];
-  selectedIndex: number;
-  hovered: number | null;
-  setHovered: (i: number | null) => void;
+  selectedSlug: string | null;
   onOpen: (slug: string) => void;
-  tileRefs: React.RefObject<Record<string, HTMLButtonElement | null>>;
-  reduce: boolean;
-  sharedLayout: boolean;
+  tileRefs: React.RefObject<Record<string, HTMLAnchorElement | null>>;
 }) {
-  const isOpen = selectedIndex >= 0;
-
   return (
-    <div aria-hidden={isOpen} className={cn(isOpen && "pointer-events-none")}>
-      {/* All categories in one frame: centred, wrapping rows (3 / 4 / 5 / 7 per row). */}
-      <ul
-        aria-label="Categories"
-        onMouseLeave={() => setHovered(null)}
-        className="flex flex-wrap justify-center gap-x-4 gap-y-6 px-1 pb-2 pt-3 sm:gap-x-5 sm:gap-y-8"
-      >
-        {categories.map((c, i) => {
-          // neighbours on either side step aside a little while a tile is hovered
-          let shift = 0;
-          if (hovered !== null && !isOpen) {
-            if (i === hovered - 1) shift = -10;
-            else if (i === hovered + 1) shift = 10;
-          }
-          const isSel = i === selectedIndex;
-          const away = isOpen && !isSel;
-          return (
-            <motion.li
-              key={c.slug}
-              className="relative w-[calc((100%-2rem)/3)] sm:w-[calc((100%-3.75rem)/4)] md:w-[calc((100%-5rem)/5)] lg:w-[calc((100%-7.5rem)/7)]"
-              style={{ zIndex: hovered === i ? 20 : 1 }}
-              animate={{ x: shift, opacity: away ? 0 : 1, y: away ? 28 : 0 }}
-              transition={{ ...SPRING, delay: away ? 0.04 * Math.abs(i - selectedIndex) : 0 }}
-            >
-              {isSel && sharedLayout ? (
-                // keeps the gap while the tile lives inside the open panel
-                <div className="aspect-square w-full" aria-hidden="true" />
-              ) : (
-                <Tile
-                  category={c}
-                  hovered={hovered === i}
-                  sharedLayout={sharedLayout}
-                  setRef={(el) => {
-                    tileRefs.current[c.slug] = el;
-                  }}
-                  onHover={(on) => setHovered(on ? i : null)}
-                  onSelect={() => onOpen(c.slug)}
-                />
-              )}
-            </motion.li>
-          );
-        })}
-      </ul>
-    </div>
+    // phones / small tablets: one row that scrolls sideways; from lg every circle fits in one row
+    <ul
+      aria-label="Categories"
+      className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 pt-2 sm:-mx-6 sm:gap-4 sm:px-6 lg:mx-0 lg:grid lg:gap-x-2 lg:overflow-visible lg:px-0 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] xl:gap-x-4"
+      style={{ "--n": categories.length } as React.CSSProperties}
+    >
+      {categories.map((c) => (
+        <li key={c.slug} className="w-[76px] shrink-0 sm:w-[88px] lg:w-auto">
+          <CircleTile
+            category={c}
+            selected={c.slug === selectedSlug}
+            setRef={(el) => {
+              tileRefs.current[c.slug] = el;
+            }}
+            onSelect={() => onOpen(c.slug)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-/* ───────────────────────── Tile ───────────────────────── */
+/* ───────────────────────── Circle ───────────────────────── */
 
-function Tile({
+function CircleTile({
   category,
-  hovered,
-  sharedLayout,
+  selected,
   setRef,
-  onHover,
   onSelect,
 }: {
   category: CarouselCategory;
-  hovered: boolean;
-  sharedLayout: boolean;
-  setRef: (el: HTMLButtonElement | null) => void;
-  onHover: (on: boolean) => void;
+  selected: boolean;
+  setRef: (el: HTMLAnchorElement | null) => void;
   onSelect: () => void;
 }) {
+  const gradId = `ring-${category.slug}`;
   return (
-    <motion.button
+    <Link
       ref={setRef}
-      type="button"
-      layoutId={sharedLayout ? `cat-${category.slug}` : undefined}
-      onClick={onSelect}
-      onHoverStart={() => onHover(true)}
-      onHoverEnd={() => onHover(false)}
-      onFocus={() => onHover(true)}
-      onBlur={() => onHover(false)}
-      aria-label={`Open ${category.name}, ${category.itemCount} gifts`}
-      animate={hovered ? { scale: 1.15, y: -12, rotate: -4 } : { scale: 1, y: 0, rotate: 0 }}
-      className={cn(
-        "relative block aspect-square w-full overflow-hidden rounded-[20px] bg-white outline-offset-4 transition-shadow duration-300",
-        hovered ? "shadow-[0_22px_40px_-12px_rgba(91,26,46,0.45)]" : "shadow-[0_6px_16px_-8px_rgba(91,26,46,0.25)]",
-      )}
-      style={{ borderRadius: 20 }}
+      href={`/category/${category.slug}`}
+      onClick={(e) => {
+        // phones: open the quick sheet instead of leaving the page
+        if (window.matchMedia("(max-width: 639px)").matches) {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      aria-current={selected ? "true" : undefined}
+      aria-label={`${category.name}, ${category.itemCount} gifts`}
+      className="group flex w-full flex-col items-center gap-2.5 rounded-2xl text-center outline-none"
     >
-      <motion.div layout className="absolute inset-0">
-        <Image src={category.image} alt="" fill sizes="(min-width: 1024px) 200px, (min-width: 640px) 25vw, 33vw" draggable={false} className="object-cover" />
-      </motion.div>
-      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-2 pb-2.5 pt-8 text-center">
-        <span className="block text-[12px] font-medium leading-tight text-white sm:text-[14px]">{category.name}</span>
-        <AnimatePresence initial={false}>
-          {hovered && (
-            <motion.span
-              className="mt-1.5 flex items-center justify-center gap-1.5 overflow-hidden"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <span className="text-[11px] text-white/90">{category.itemCount} gifts</span>
-              <span className="flex size-5 items-center justify-center rounded-full text-white" style={{ background: ACCENT }} aria-hidden="true">
-                <ArrowRight className="size-3" />
-              </span>
-            </motion.span>
+      <span className="relative block aspect-square w-full max-w-[96px]">
+        {/* the ring that draws itself around the circle (starts at the top, runs clockwise) */}
+        <svg viewBox="0 0 100 100" className="pointer-events-none absolute -inset-[7%] size-[114%] -rotate-90 overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#cf3a79" />
+              <stop offset="1" stopColor="#f4afc6" />
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="48" fill="none" stroke="#f9ccda" strokeWidth="1" opacity="0.6" />
+          <circle
+            cx="50"
+            cy="50"
+            r="48"
+            fill="none"
+            stroke={`url(#${gradId})`}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            pathLength={1}
+            strokeDasharray="1"
+            className={cn(
+              "transition-[stroke-dashoffset] duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none",
+              selected ? "[stroke-dashoffset:0]" : "[stroke-dashoffset:1] group-hover:[stroke-dashoffset:0] group-focus-visible:[stroke-dashoffset:0]",
+            )}
+          />
+        </svg>
+        <span
+          className={cn(
+            "absolute inset-0 overflow-hidden rounded-full bg-brand-100 transition-shadow duration-500",
+            selected ? "shadow-[0_12px_24px_-10px_rgba(207,58,121,0.55)]" : "shadow-[0_6px_14px_-8px_rgba(91,26,46,0.35)]",
           )}
-        </AnimatePresence>
+        >
+          <Image
+            src={category.image}
+            alt=""
+            fill
+            sizes="96px"
+            draggable={false}
+            className={cn(
+              "object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 motion-reduce:transition-none",
+              selected && "scale-110",
+            )}
+          />
+        </span>
       </span>
-    </motion.button>
+      <span
+        className={cn(
+          "text-[11.5px] leading-tight transition-colors duration-300 sm:text-[12.5px]",
+          selected ? "font-bold text-brand-500" : "font-semibold text-brand-900 group-hover:text-brand-500",
+        )}
+      >
+        {category.name}
+      </span>
+    </Link>
   );
 }
 
@@ -308,12 +274,12 @@ function CategoryPanel({
   const headingId = `cat-panel-${category.slug}`;
   const hero = (
     <>
-      <motion.div layout className="absolute inset-0">
+      <div className="absolute inset-0">
         <Image src={category.image} alt="" fill sizes="(min-width: 1280px) 1200px, 100vw" className="object-cover" />
-      </motion.div>
+      </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-black/10" />
       <motion.div className="absolute inset-x-0 bottom-0 p-5 sm:p-8" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: 0.2, ...SPRING }}>
-        <h3 ref={headingRef} id={headingId} tabIndex={-1} className="font-display text-4xl font-semibold text-white outline-none sm:text-5xl">
+        <h3 ref={headingRef} id={headingId} tabIndex={-1} className="font-display text-[28px] font-semibold leading-tight text-white outline-none sm:text-4xl lg:text-5xl">
           {category.name}
         </h3>
         <p className="mt-1 text-sm font-medium text-white/85">{category.itemCount} gifts to personalise</p>
@@ -330,7 +296,13 @@ function CategoryPanel({
     >
       <div className="relative">
         {variant === "inline" ? (
-          <motion.div layoutId={`cat-${category.slug}`} className="relative h-[240px] overflow-hidden bg-white sm:h-[300px]" style={{ borderRadius: 24 }} transition={PANEL_SPRING}>
+          <motion.div
+            className="relative h-[240px] overflow-hidden rounded-[24px] bg-white sm:h-[300px]"
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.98 }}
+            transition={PANEL_SPRING}
+          >
             {hero}
           </motion.div>
         ) : (

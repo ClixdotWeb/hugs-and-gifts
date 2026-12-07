@@ -62,7 +62,8 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
               aria-current={i === index}
               className={cn("relative block size-16 overflow-hidden rounded-xl border-2 sm:size-20", i === index ? "border-brand" : "border-transparent")}
             >
-              <Image src={src} alt="" fill sizes="80px" className="object-cover" />
+              {/* thumbnails sit right under the main photo, so load them straight away */}
+              <Image src={src} alt="" fill sizes="80px" loading="eager" className="object-cover" />
             </button>
           </li>
         ))}

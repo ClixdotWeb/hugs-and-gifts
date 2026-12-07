@@ -61,7 +61,7 @@ export default function FaqsPage() {
   return (
     <div className="container-x max-w-3xl pb-12">
       <Breadcrumbs items={[{ name: "FAQs" }]} />
-      <h1 className="text-3xl sm:text-4xl">Frequently asked questions</h1>
+      <h1 className="text-2xl sm:text-[32px] lg:text-4xl">Frequently asked questions</h1>
       <nav aria-label="FAQ sections" className="my-6 flex flex-wrap gap-2">
         {sections.map((s) => (
           <a key={s.id} href={`#${s.id}`} className="rounded-full border border-line px-3 py-1.5 text-sm font-medium hover:border-brand hover:text-brand">

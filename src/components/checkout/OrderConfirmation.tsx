@@ -28,7 +28,7 @@ export function OrderConfirmation() {
     <div>
       <div className="rounded-3xl bg-brand-50 p-6 text-center sm:p-8">
         <CheckCircle2 className="mx-auto size-14 text-success" aria-hidden="true" />
-        <h1 className="mt-3 text-3xl sm:text-4xl">Thank you — your order is in!</h1>
+        <h1 className="mt-3 text-2xl sm:text-[32px] lg:text-4xl">Thank you — your order is in!</h1>
         <p className="mt-2 text-muted">
           Order <strong className="text-ink">{order.id}</strong> · confirmation sent to {order.email}
         </p>

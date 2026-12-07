@@ -82,7 +82,7 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
                 {product.newIn && <Badge tone="new">New</Badge>}
                 {fromMrp(product) && <Badge tone="sale">Sale</Badge>}
               </div>
-              <h1 className="text-[28px] leading-tight sm:text-4xl">{product.name}</h1>
+              <h1 className="text-2xl leading-tight sm:text-[30px] lg:text-4xl">{product.name}</h1>
               <a href="#reviews" className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-brand">
                 <Stars rating={product.rating} />
                 <span>

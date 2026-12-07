@@ -30,7 +30,7 @@ export function FinderBanner({
 
       <div className="relative flex flex-col justify-center px-5 py-5 sm:px-8 sm:py-7 md:pl-10">
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-1.5 font-heading text-[28px] font-bold leading-[1.1] sm:text-[34px]">{title}</h1>
+        <h1 className="mt-1.5 font-heading text-2xl font-bold leading-[1.15] sm:text-[28px] lg:text-[34px]">{title}</h1>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
           <p className="text-[14px] leading-relaxed text-muted sm:text-[15px]">{blurb}</p>
           <p className="inline-flex h-8 w-fit shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-3 text-[13px] font-semibold text-brand-900 ring-1 ring-brand-200">

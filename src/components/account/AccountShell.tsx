@@ -65,7 +65,7 @@ export function AccountShell({ title, children, requireAuth = true }: { title: s
           </ul>
         </nav>
         <div>
-          <h1 className="mb-4 text-3xl">{title}</h1>
+          <h1 className="mb-4 text-2xl sm:text-3xl">{title}</h1>
           {body}
         </div>
       </div>

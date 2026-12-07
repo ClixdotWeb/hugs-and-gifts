@@ -123,7 +123,7 @@
 }
 
 @utility section-title {
-  @apply font-heading text-[30px] font-bold leading-tight tracking-tight text-brand-900 sm:text-[42px];
+  @apply font-heading text-2xl font-bold leading-tight tracking-tight text-brand-900 sm:text-[32px] lg:text-[42px];
 }
 
 /* ── Spacing system: one set of values used by every section ── */
@@ -132,7 +132,7 @@
 }
 
 @utility section-head {
-  @apply mb-6 sm:mb-8;
+  @apply mb-5 sm:mb-8;
 }
 
 @utility grid-gap {
@@ -148,7 +148,7 @@
 }
 
 @utility eyebrow {
-  @apply text-xs font-bold uppercase tracking-[0.18em] text-brand;
+  @apply text-[11px] font-bold uppercase tracking-[0.14em] text-brand sm:text-xs sm:tracking-[0.18em];
 }
 
 @utility no-scrollbar {
@@ -246,6 +246,53 @@
 .hero-spin {
   animation: hero-spin 120s linear infinite;
 }
+/* ---------- Hero stickers (src/components/home/HeroStickers.tsx) ---------- */
+/* die-cut look: a thick white border traced round any shape, then a soft shadow */
+.sticker {
+  filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
+    drop-shadow(0 6px 8px rgba(91, 26, 46, 0.22));
+}
+/* slapped on: a quick squash-and-bounce once */
+@keyframes sticker-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  75% {
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.sticker-pop {
+  animation: sticker-pop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+/* then a slow, gentle wiggle */
+@keyframes sticker-wiggle {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-3px);
+  }
+}
+.sticker-wiggle {
+  animation: sticker-wiggle 4.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticker-pop,
+  .sticker-wiggle {
+    animation: none;
+  }
+}
+
 /* pointer parallax (vars set by HeroParallax): the rings drift against the pointer */
 .hero-depth-back {
   transform: translate(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -12px));

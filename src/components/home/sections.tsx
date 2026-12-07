@@ -154,8 +154,8 @@ export function BrandStory() {
   return (
     <section className="container-x section-y" aria-labelledby="story-heading">
       <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
-        {/* photo collage */}
-        <div className="relative mx-auto grid w-full max-w-md grid-cols-2 gap-3 sm:gap-4 lg:max-w-[560px]">
+        {/* photo collage (below the story text until the two sit side by side on desktop) */}
+        <div className="relative order-2 mx-auto grid w-full lg:order-1 max-w-md grid-cols-2 gap-3 sm:gap-4 lg:max-w-[560px]">
           {["wall-photo-frames", "home-decoratives", "photo-albums-prints", "desk-decoratives"].map((slug) => (
             <div key={slug} className="relative aspect-square overflow-hidden rounded-3xl bg-brand-100 shadow-soft">
               <Image src={`/placeholders/category-${slug}.webp`} alt="" fill sizes="(min-width: 1024px) 280px, 45vw" className="object-cover" />
@@ -167,13 +167,13 @@ export function BrandStory() {
         </div>
 
         {/* story */}
-        <div className="mx-auto max-w-md lg:mx-0 lg:max-w-[520px]">
+        <div className="order-1 mx-auto max-w-md lg:order-2 lg:mx-0 lg:max-w-[520px]">
           <p className="eyebrow">Homegrown</p>
-          <h2 id="story-heading" className="mt-3 font-heading text-[34px] font-bold leading-[1.1] text-brand-900 sm:text-[46px]">
+          <h2 id="story-heading" className="mt-2.5 font-heading text-2xl font-bold leading-[1.15] text-brand-900 sm:mt-3 sm:text-[34px] lg:text-[46px]">
             Made in our own studio, by people who love a good photo.
           </h2>
-          <span className="mt-6 block h-px w-16 bg-brand-500/50" aria-hidden="true" />
-          <p className="mt-6 text-[16px] leading-[1.75] text-muted sm:text-[17px]">
+          <span className="mt-5 block h-px w-16 bg-brand-500/50 sm:mt-6" aria-hidden="true" />
+          <p className="mt-5 text-[15px] leading-[1.7] text-muted sm:mt-6 sm:text-[17px] sm:leading-[1.75]">
             We started in <span className="font-semibold text-brand-900">{brand.foundedYear}</span> with one printer and a simple idea: the photos on your phone deserve a life outside it. Today our
             team prints, cuts, frames and packs every order in-house, so we can stand behind each one.
           </p>
@@ -212,7 +212,7 @@ export function Vision() {
         <h2 id="vision-heading" className="eyebrow mt-6 font-sans">
           Our vision
         </h2>
-        <p className="mx-auto mt-5 max-w-3xl text-balance font-heading text-[26px] font-medium leading-[1.3] text-brand-900 sm:text-[34px]">
+        <p className="mx-auto mt-4 max-w-3xl text-balance font-heading text-xl font-medium leading-[1.4] text-brand-900 sm:mt-5 sm:text-[26px] sm:leading-[1.3] lg:text-[34px]">
           To make beautifully printed, personal things easy for everyone, so the moments that matter get a place in your home, not just your
           camera roll.
         </p>
@@ -240,8 +240,8 @@ export function BulkOrders() {
         </div>
 
         <div className="relative px-6 pb-10 pt-2 sm:px-12 sm:pb-14 lg:py-16 lg:pl-16 lg:pr-6">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-brand-200">Corporate &amp; bulk orders</p>
-          <h2 id="bulk-heading" className="mt-3 font-heading text-[36px] font-bold leading-[1.05] text-white sm:text-[52px]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-200 sm:text-xs sm:tracking-[0.24em]">Corporate &amp; bulk orders</p>
+          <h2 id="bulk-heading" className="mt-2.5 font-heading text-[26px] font-bold leading-[1.1] text-white sm:mt-3 sm:text-[38px] lg:text-[52px]">
             Need bulk quantities?
           </h2>
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/75">

@@ -67,7 +67,7 @@ export function Wizard({
       {!done ? (
         <section aria-labelledby="wizard-q">
           <div className="mb-5 flex items-end justify-between gap-4 sm:mb-6">
-            <h2 id="wizard-q" ref={headingRef} tabIndex={-1} className="font-heading text-[26px] font-bold leading-tight outline-none sm:text-[32px]">
+            <h2 id="wizard-q" ref={headingRef} tabIndex={-1} className="font-heading text-[22px] font-bold leading-tight outline-none sm:text-[28px] lg:text-[32px]">
               <span className="sr-only">Question {current + 1} of {steps.length}: </span>
               {steps[current].question}
             </h2>
@@ -106,7 +106,7 @@ export function Wizard({
         <section aria-labelledby="wizard-results">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 id="wizard-results" ref={headingRef} tabIndex={-1} className="font-heading text-[26px] font-bold leading-tight outline-none sm:text-[32px]">
+              <h2 id="wizard-results" ref={headingRef} tabIndex={-1} className="font-heading text-[22px] font-bold leading-tight outline-none sm:text-[28px] lg:text-[32px]">
                 {resultsTitle} <span className="tabular-nums text-muted">({results.length})</span>
               </h2>
               <p className="mt-1 text-sm text-muted">
