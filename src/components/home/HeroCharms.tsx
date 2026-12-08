@@ -30,38 +30,38 @@ function Charm({ className, delay, floatDelay = 0, depth = 1, children }: CharmP
 
 function Polaroid() {
   return (
-    <svg viewBox="0 0 100 120" className="size-full overflow-visible drop-shadow-[0_10px_18px_rgba(91,26,46,0.16)]">
+    <svg viewBox="0 0 100 120" className="size-full overflow-visible drop-shadow-[0_10px_18px_rgba(29,53,87,0.16)]">
       <defs>
         <linearGradient id="charm-photo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fde5ec" />
+          <stop offset="0" stopColor="#e3eff9" />
           <stop offset="1" stopColor="#f9d6c4" />
         </linearGradient>
       </defs>
       <rect x="2" y="2" width="96" height="116" rx="5" fill="#fff" />
       <rect x="9" y="9" width="82" height="76" rx="2" fill="url(#charm-photo)" />
       <circle cx="68" cy="30" r="9" fill="#fff" opacity="0.9" />
-      <path d="M9 85 L9 66 L32 46 L52 64 L64 54 L91 78 L91 85 Z" fill="#f4afc6" />
-      <path d="M9 85 L9 74 L28 62 L50 78 L70 68 L91 82 L91 85 Z" fill="#cf3a79" opacity="0.85" />
-      <path d="M26 101 c6 -5 10 3 16 -1 s9 -4 14 0 s8 2 12 -1" fill="none" stroke="#f4afc6" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M9 85 L9 66 L32 46 L52 64 L64 54 L91 78 L91 85 Z" fill="#a8cdee" />
+      <path d="M9 85 L9 74 L28 62 L50 78 L70 68 L91 82 L91 85 Z" fill="#3d7bbf" opacity="0.85" />
+      <path d="M26 101 c6 -5 10 3 16 -1 s9 -4 14 0 s8 2 12 -1" fill="none" stroke="#a8cdee" strokeWidth="2.4" strokeLinecap="round" />
       {/* washi tape */}
-      <rect x="34" y="-6" width="32" height="13" rx="1.5" fill="#f9ccda" opacity="0.85" transform="rotate(-4 50 0)" />
+      <rect x="34" y="-6" width="32" height="13" rx="1.5" fill="#cae0f3" opacity="0.85" transform="rotate(-4 50 0)" />
     </svg>
   );
 }
 
 function GiftBox() {
   return (
-    <svg viewBox="0 0 100 100" className="size-full overflow-visible drop-shadow-[0_10px_18px_rgba(91,26,46,0.18)]">
+    <svg viewBox="0 0 100 100" className="size-full overflow-visible drop-shadow-[0_10px_18px_rgba(29,53,87,0.18)]">
       {/* bow */}
-      <path d="M50 33 C 38 12, 18 16, 24 28 C 28 35, 42 35, 50 33 Z" fill="#f4afc6" stroke="#e27ba3" strokeWidth="1.5" />
-      <path d="M50 33 C 62 12, 82 16, 76 28 C 72 35, 58 35, 50 33 Z" fill="#f4afc6" stroke="#e27ba3" strokeWidth="1.5" />
+      <path d="M50 33 C 38 12, 18 16, 24 28 C 28 35, 42 35, 50 33 Z" fill="#a8cdee" stroke="#6fa3d6" strokeWidth="1.5" />
+      <path d="M50 33 C 62 12, 82 16, 76 28 C 72 35, 58 35, 50 33 Z" fill="#a8cdee" stroke="#6fa3d6" strokeWidth="1.5" />
       {/* body + lid */}
-      <rect x="15" y="44" width="70" height="48" rx="6" fill="#cf3a79" />
-      <rect x="9" y="31" width="82" height="17" rx="5" fill="#a82d62" />
+      <rect x="15" y="44" width="70" height="48" rx="6" fill="#3d7bbf" />
+      <rect x="9" y="31" width="82" height="17" rx="5" fill="#2e67a5" />
       {/* ribbon */}
-      <rect x="45" y="31" width="10" height="61" fill="#fde5ec" />
-      <rect x="15" y="44" width="70" height="4" fill="#5b1a2e" opacity="0.12" />
-      <circle cx="50" cy="32" r="6" fill="#fde5ec" stroke="#e27ba3" strokeWidth="1.5" />
+      <rect x="45" y="31" width="10" height="61" fill="#e3eff9" />
+      <rect x="15" y="44" width="70" height="4" fill="#1d3557" opacity="0.12" />
+      <circle cx="50" cy="32" r="6" fill="#e3eff9" stroke="#6fa3d6" strokeWidth="1.5" />
       {/* polka dots */}
       <circle cx="27" cy="62" r="2.6" fill="#fff" opacity="0.35" />
       <circle cx="35" cy="78" r="2.6" fill="#fff" opacity="0.35" />
@@ -73,12 +73,12 @@ function GiftBox() {
 
 function Envelope() {
   return (
-    <svg viewBox="0 0 100 72" className="size-full overflow-visible drop-shadow-[0_10px_18px_rgba(91,26,46,0.14)]">
+    <svg viewBox="0 0 100 72" className="size-full overflow-visible drop-shadow-[0_10px_18px_rgba(29,53,87,0.14)]">
       <rect x="2" y="2" width="96" height="68" rx="6" fill="#fff" />
-      <path d="M4 8 L50 40 L96 8" fill="none" stroke="#f4afc6" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-      <path d="M4 66 L36 38 M96 66 L64 38" stroke="#fde5ec" strokeWidth="3" strokeLinecap="round" />
+      <path d="M4 8 L50 40 L96 8" fill="none" stroke="#a8cdee" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+      <path d="M4 66 L36 38 M96 66 L64 38" stroke="#e3eff9" strokeWidth="3" strokeLinecap="round" />
       {/* heart wax seal */}
-      <path d="M50 52 C 38 43, 40 32, 47 33 C 49 33.4, 50 35, 50 36 C 50 35, 51 33.4, 53 33 C 60 32, 62 43, 50 52 Z" fill="#cf3a79" />
+      <path d="M50 52 C 38 43, 40 32, 47 33 C 49 33.4, 50 35, 50 36 C 50 35, 51 33.4, 53 33 C 60 32, 62 43, 50 52 Z" fill="#3d7bbf" />
     </svg>
   );
 }

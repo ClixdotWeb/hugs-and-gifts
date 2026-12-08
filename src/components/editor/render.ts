@@ -131,11 +131,11 @@ export function renderDesign(
     ctx.lineWidth = 1.5;
     spec.slots.forEach((slot, i) => {
       const r = slotRect(slot, W, H);
-      ctx.strokeStyle = i === opts.activeSlot ? "#f5b041" : "rgba(156,42,79,.35)";
+      ctx.strokeStyle = i === opts.activeSlot ? "#f5b041" : "rgba(46,103,165,.35)";
       ctx.lineWidth = i === opts.activeSlot ? 3 : 1.5;
       ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
     });
-    ctx.strokeStyle = "rgba(156,42,79,.6)";
+    ctx.strokeStyle = "rgba(46,103,165,.6)";
     ctx.lineWidth = 1.5;
     shapePath(ctx, design.shape, 1, 1, W - 2, H - 2);
     ctx.stroke();

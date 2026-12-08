@@ -14,11 +14,11 @@ import Image from "next/image";
 export function RibbonDivider() {
   return (
     <div
-      className="pointer-events-none relative z-10 mb-2 flex h-[52px] items-center opacity-30 mix-blend-multiply sm:-mt-20 sm:mb-10 sm:h-[92px] lg:h-[112px]"
+      className="pointer-events-none relative z-10 mb-2 mt-4 flex h-[52px] items-center opacity-30 mix-blend-multiply sm:mb-8 sm:mt-6 sm:h-[92px] lg:h-[112px]"
       aria-hidden="true"
     >
-      <Image src="/pictures/rbbn.jpg" alt="" width={733} height={221} sizes="400px" loading="eager" className="h-full w-auto shrink-0" />
-      <div className="-ml-px h-full flex-1 bg-[url(/pictures/rbbn-band.jpg)] bg-[length:auto_100%] bg-repeat-x" />
+      <Image src="/pictures/rbbn-blue.jpg" alt="" width={733} height={221} sizes="400px" loading="eager" className="h-full w-auto shrink-0" />
+      <div className="-ml-px h-full flex-1 bg-[url(/pictures/rbbn-band-blue.jpg)] bg-[length:auto_100%] bg-repeat-x" />
     </div>
   );
 }

@@ -14,7 +14,7 @@ function Art({ name }: { name: StickerName }) {
     case "love":
       return (
         <svg viewBox="0 0 120 70" className="size-full overflow-visible">
-          <text x="60" y="50" textAnchor="middle" fontFamily={F} fontWeight="900" fontSize="46" fill="#ef4f7f" stroke="#8a2350" strokeWidth="3" paintOrder="stroke" letterSpacing="-1">
+          <text x="60" y="50" textAnchor="middle" fontFamily={F} fontWeight="900" fontSize="46" fill="#3d7bbf" stroke="#24538a" strokeWidth="3" paintOrder="stroke" letterSpacing="-1">
             LOVE
           </text>
         </svg>
@@ -24,7 +24,7 @@ function Art({ name }: { name: StickerName }) {
         <svg viewBox="0 0 100 90" className="size-full overflow-visible">
           <path d="M8 74 L92 14" stroke="#c9b9a3" strokeWidth="4" strokeLinecap="round" />
           <path d="M92 14 l-14 2 l6 8 Z" fill="#c9b9a3" />
-          <path d="M14 70 l-8 10 M18 74 l-6 11" stroke="#f4afc6" strokeWidth="4" strokeLinecap="round" />
+          <path d="M14 70 l-8 10 M18 74 l-6 11" stroke="#a8cdee" strokeWidth="4" strokeLinecap="round" />
           <path d="M50 78 C 18 58, 8 40, 14 26 C 20 12, 40 12, 50 28 C 60 12, 80 12, 86 26 C 92 40, 82 58, 50 78 Z" fill="#f2545b" />
           <ellipse cx="30" cy="30" rx="7" ry="4" fill="#fff" opacity="0.5" transform="rotate(-35 30 30)" />
         </svg>
@@ -34,8 +34,8 @@ function Art({ name }: { name: StickerName }) {
         <svg viewBox="0 0 80 100" className="size-full overflow-visible">
           <path d="M40 8 L72 88 L8 88 Z" fill="#5b8fd6" />
           <path d="M28 38 L52 38 M20 58 L60 58 M13 76 L67 76" stroke="#ffd54f" strokeWidth="7" strokeLinecap="round" />
-          <circle cx="40" cy="8" r="8" fill="#ef4f7f" />
-          <path d="M6 90 Q 40 98 74 90" stroke="#f4afc6" strokeWidth="6" fill="none" strokeLinecap="round" />
+          <circle cx="40" cy="8" r="8" fill="#3d7bbf" />
+          <path d="M6 90 Q 40 98 74 90" stroke="#a8cdee" strokeWidth="6" fill="none" strokeLinecap="round" />
         </svg>
       );
     case "birthday":
@@ -57,8 +57,8 @@ function Art({ name }: { name: StickerName }) {
           <circle cx="28" cy="33" r="4.5" fill="#3b2a1a" />
           <circle cx="52" cy="33" r="4.5" fill="#3b2a1a" />
           <path d="M24 47 Q 40 62 56 47" stroke="#3b2a1a" strokeWidth="4.5" fill="none" strokeLinecap="round" />
-          <circle cx="20" cy="46" r="5" fill="#f7a4b5" opacity="0.7" />
-          <circle cx="60" cy="46" r="5" fill="#f7a4b5" opacity="0.7" />
+          <circle cx="20" cy="46" r="5" fill="#a8cdee" opacity="0.7" />
+          <circle cx="60" cy="46" r="5" fill="#a8cdee" opacity="0.7" />
         </svg>
       );
     case "cake":
@@ -67,17 +67,17 @@ function Art({ name }: { name: StickerName }) {
           <rect x="37" y="10" width="6" height="22" rx="2" fill="#5b8fd6" />
           <path d="M40 0 C 46 6, 45 11, 40 12 C 35 11, 34 6, 40 0 Z" fill="#ffb02e" />
           <rect x="8" y="34" width="64" height="58" rx="10" fill="#ffd54f" />
-          <path d="M8 46 Q 18 56 24 46 Q 32 56 40 46 Q 48 56 56 46 Q 64 56 72 46 L72 40 Q 72 34 66 34 L14 34 Q 8 34 8 40 Z" fill="#fff4f7" />
-          <circle cx="22" cy="72" r="3" fill="#ef4f7f" />
+          <path d="M8 46 Q 18 56 24 46 Q 32 56 40 46 Q 48 56 56 46 Q 64 56 72 46 L72 40 Q 72 34 66 34 L14 34 Q 8 34 8 40 Z" fill="#f2f8fd" />
+          <circle cx="22" cy="72" r="3" fill="#3d7bbf" />
           <circle cx="40" cy="80" r="3" fill="#5b8fd6" />
-          <circle cx="58" cy="70" r="3" fill="#ef4f7f" />
+          <circle cx="58" cy="70" r="3" fill="#3d7bbf" />
         </svg>
       );
     case "daisy":
       return (
         <svg viewBox="0 0 90 90" className="size-full overflow-visible">
           {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-            <ellipse key={a} cx="45" cy="20" rx="11" ry="19" fill="#ffb3c7" transform={`rotate(${a} 45 45)`} />
+            <ellipse key={a} cx="45" cy="20" rx="11" ry="19" fill="#b9d8f3" transform={`rotate(${a} 45 45)`} />
           ))}
           <circle cx="45" cy="45" r="13" fill="#ffc83d" />
         </svg>
@@ -85,14 +85,14 @@ function Art({ name }: { name: StickerName }) {
     case "sparkle":
       return (
         <svg viewBox="0 0 60 60" className="size-full overflow-visible">
-          <path d="M30 2 C 33 20, 40 27, 58 30 C 40 33, 33 40, 30 58 C 27 40, 20 33, 2 30 C 20 27, 27 20, 30 2 Z" fill="#ff6f91" />
+          <path d="M30 2 C 33 20, 40 27, 58 30 C 40 33, 33 40, 30 58 C 27 40, 20 33, 2 30 C 20 27, 27 20, 30 2 Z" fill="#6fa3d6" />
         </svg>
       );
     case "gift":
       return (
         <svg viewBox="0 0 90 90" className="size-full overflow-visible">
-          <rect x="12" y="38" width="66" height="46" rx="6" fill="#cf3a79" />
-          <rect x="7" y="26" width="76" height="16" rx="5" fill="#a82d62" />
+          <rect x="12" y="38" width="66" height="46" rx="6" fill="#3d7bbf" />
+          <rect x="7" y="26" width="76" height="16" rx="5" fill="#2e67a5" />
           <rect x="40" y="26" width="10" height="58" fill="#ffd54f" />
           <path d="M45 27 C 34 6, 14 12, 22 24 C 26 30, 38 29, 45 27 Z M45 27 C 56 6, 76 12, 68 24 C 64 30, 52 29, 45 27 Z" fill="#ffd54f" />
         </svg>

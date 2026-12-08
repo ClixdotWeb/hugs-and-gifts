@@ -104,7 +104,7 @@ export function HeroCarousel({
 
         {top}
 
-        <h1 className="text-center font-heading text-[13vw] font-bold uppercase leading-[0.9] tracking-tight text-white drop-shadow-[0_4px_24px_rgba(91,26,46,0.35)] sm:text-[10vw] lg:text-[128px]">
+        <h1 className="text-center font-heading text-[13vw] font-bold uppercase leading-[0.9] tracking-tight text-white drop-shadow-[0_4px_24px_rgba(29,53,87,0.35)] sm:text-[10vw] lg:text-[128px]">
           {title}
         </h1>
 

@@ -200,11 +200,11 @@ function CircleTile({
         <svg viewBox="0 0 100 100" className="pointer-events-none absolute -inset-[7%] size-[114%] -rotate-90 overflow-visible" aria-hidden="true">
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#cf3a79" />
-              <stop offset="1" stopColor="#f4afc6" />
+              <stop offset="0" stopColor="#3d7bbf" />
+              <stop offset="1" stopColor="#a8cdee" />
             </linearGradient>
           </defs>
-          <circle cx="50" cy="50" r="48" fill="none" stroke="#f9ccda" strokeWidth="1" opacity="0.6" />
+          <circle cx="50" cy="50" r="48" fill="none" stroke="#cae0f3" strokeWidth="1" opacity="0.6" />
           <circle
             cx="50"
             cy="50"
@@ -224,7 +224,7 @@ function CircleTile({
         <span
           className={cn(
             "absolute inset-0 overflow-hidden rounded-full bg-brand-100 transition-shadow duration-500",
-            selected ? "shadow-[0_12px_24px_-10px_rgba(207,58,121,0.55)]" : "shadow-[0_6px_14px_-8px_rgba(91,26,46,0.35)]",
+            selected ? "shadow-[0_12px_24px_-10px_rgba(61,123,191,0.55)]" : "shadow-[0_6px_14px_-8px_rgba(29,53,87,0.35)]",
           )}
         >
           <Image
@@ -333,7 +333,7 @@ function CategoryPanel({
           <motion.li
             key={p.slug}
             variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0 } }}
-            className="group flex flex-col rounded-[20px] bg-white p-2 shadow-[0_6px_18px_-10px_rgba(91,26,46,0.3)] ring-1 ring-black/5"
+            className="group flex flex-col rounded-[20px] bg-white p-2 shadow-[0_6px_18px_-10px_rgba(29,53,87,0.3)] ring-1 ring-black/5"
           >
             <Link href={`/product/${p.slug}`} className="relative block aspect-square overflow-hidden rounded-[14px] bg-[#F7F7F5]">
               <Image src={p.image} alt="" fill sizes="(min-width: 1024px) 260px, 45vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />

@@ -1,99 +1,102 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Heart, Star } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import { brand } from "@/config/brand";
-import { HeroParallax } from "./HeroParallax";
 
 const reviews = brand.stats.find((s) => s.label.toLowerCase().includes("review"));
 const fmt = (n: number) => new Intl.NumberFormat("en-IN").format(n);
 
 /**
- * Homepage hero: the copy sits dead centre of a full-height section over a soft blush glow,
- * framed by fine concentric rings. Text rises in (`.rise`), the underline under "hug" draws
- * itself, and on desktop the rings drift a little with the pointer (HeroParallax).
- * The floating nav pill overlaps the top of this section (negative top margin).
+ * Homepage hero, cinematic editorial style: one full-bleed photo — a gift wrapped in blue tissue,
+ * tied with navy satin ribbon, in soft window light (public/pictures/hero-blue-gift.jpg, from
+ * Pexels, free licence: pexels.com/photo/1178562).
+ * - The photo settles in on load (.hero-photo), then drifts in a very slow zoom (.hero-kenburns).
+ * - Copy is centred over the clean blue paper in the lower half; the bow frames it from above.
+ *   Large light white headline (one line on desktop), one short line, one white pill button.
+ * - An editorial detail bar runs along the bottom: craft line (left), scroll cue (centre),
+ *   rating (right) on desktop.
+ * Navy shading from the bottom keeps the white type crisp. The floating nav pill overlaps the top.
  */
 export function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="-mt-[4.75rem] sm:-mt-[5.25rem]">
-      <HeroParallax className="relative isolate flex items-center justify-center overflow-hidden bg-[radial-gradient(90%_75%_at_50%_42%,#f8d9e4_0%,#fcecf1_45%,#fff_88%)] sm:min-h-[max(680px,100svh)]">
-        {/* ambient light: two soft glows drifting slowly */}
-        <div className="hero-glow pointer-events-none absolute -left-32 top-24 -z-10 size-[30rem] rounded-full bg-[#fbd0de]/60 blur-3xl" aria-hidden="true" />
-        <div className="hero-glow-2 pointer-events-none absolute -right-40 top-10 -z-10 size-[34rem] rounded-full bg-[#f6e3d6]/70 blur-3xl" aria-hidden="true" />
-
-        {/* fine concentric rings behind the headline, one dashed ring turning very slowly */}
-        <div className="hero-depth-back pointer-events-none absolute left-1/2 top-[52%] -z-10 -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
-          <div className="size-[36rem] rounded-full border border-brand-200/50 sm:size-[54rem]" />
-          <div className="absolute inset-[12%] rounded-full border border-brand-200/40" />
-          <div className="hero-spin absolute inset-[-9%] rounded-full border border-dashed border-brand-300/35" />
+    <section aria-labelledby="hero-title" className="-mt-[4.75rem] px-2 pt-2 sm:-mt-[5.25rem] sm:px-3 sm:pt-3">
+      <div className="relative isolate flex min-h-[max(560px,82svh)] flex-col overflow-hidden rounded-[24px] bg-[#3f6f8f] sm:min-h-[max(680px,calc(100svh-0.75rem))] sm:rounded-[32px]">
+        {/* the photo: settles in, then drifts in a very slow zoom */}
+        <div className="hero-photo absolute inset-0 -z-20" aria-hidden="true">
+          <div className="hero-kenburns absolute inset-0">
+            <Image
+              src="/pictures/hero-blue-gift.jpg"
+              alt=""
+              fill
+              preload
+              sizes="100vw"
+              className="object-cover object-[64%_32%] sm:object-[60%_40%] lg:object-[50%_45%]"
+            />
+          </div>
         </div>
 
-        {/* melt the glow and rings into the white page, so there is no edge where the hero ends */}
+        {/* navy shading: light at the top (behind the nav), deeper from the bottom (behind the copy) */}
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[45%] bg-[linear-gradient(to_bottom,rgba(255,255,255,0)_0%,rgba(255,255,255,0.6)_40%,rgba(255,255,255,0.92)_72%,#fff_100%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(10,22,40,0.18)_0%,rgba(10,22,40,0)_20%,rgba(10,22,40,0)_38%,rgba(10,22,40,0.42)_68%,rgba(10,22,40,0.7)_100%)]"
           aria-hidden="true"
         />
 
-        {/* Copy */}
-        <div className="relative mx-auto flex w-full max-w-[1040px] flex-col items-center px-5 pb-8 pt-28 text-center sm:gap-7 sm:self-auto sm:px-10 sm:pb-[3.75rem] sm:pt-32">
-          <p className="rise flex items-center justify-center gap-2 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-700 min-[400px]:gap-2.5 min-[400px]:text-[11px] sm:gap-3 sm:text-[12px] sm:tracking-[0.3em]" style={{ animationDelay: "60ms" }}>
-            <span className="-mr-[0.14em] sm:-mr-[0.3em]">Personalised gifts</span>
-            <Heart className="size-[1.1em] shrink-0 fill-current text-brand-500" aria-hidden="true" />
-            <span className="-mr-[0.14em] sm:-mr-[0.3em]">Made in our studio</span>
+        {/* Copy: centred, in the lower half over the clean blue paper */}
+        <div className="relative flex flex-1 flex-col items-center justify-end px-6 pb-9 pt-28 text-center text-white sm:px-10 sm:pb-16 lg:pb-32">
+          <p className="rise text-[10.5px] font-semibold uppercase tracking-[0.3em] text-white/80 sm:text-[11px] sm:tracking-[0.42em]" style={{ animationDelay: "60ms" }}>
+            Est. {brand.foundedYear}<span className="max-sm:hidden"> · Personalised gifts</span>
           </p>
-
-          {/* headline, copy, buttons and rating: one evenly spaced group */}
-          <div className="mt-6 flex flex-col items-center gap-6 sm:mt-0 sm:gap-7">
 
           <h1
             id="hero-title"
-            className="rise font-display text-[38px] font-bold leading-[1.06] min-[400px]:text-[42px] min-[480px]:text-[48px] tracking-[-0.02em] text-brand-900 sm:text-[66px] xl:text-[80px]"
+            className="rise mt-3 font-display text-[38px] font-light leading-[1.02] tracking-[-0.025em] text-white [text-shadow:0_2px_30px_rgba(10,22,40,0.35)] min-[400px]:text-[42px] min-[480px]:text-[46px] sm:mt-5 sm:leading-[0.96] sm:text-[76px] lg:whitespace-nowrap lg:text-[64px] xl:text-[80px] 2xl:text-[96px]"
             style={{ animationDelay: "160ms" }}
           >
-            Gifts that feel <br className="xl:hidden" />
+            Gifts that feel <br className="lg:hidden" />
             like a{" "}
             <span className="relative inline-block">
-              <em className="italic text-brand-500">hug.</em>
+              <em className="font-normal italic text-[#cfe6fa]">hug.</em>
               {/* hand-drawn underline that draws itself in */}
-              <svg viewBox="0 0 200 24" preserveAspectRatio="none" className="absolute -bottom-[0.12em] left-[2%] h-[0.22em] w-[92%] overflow-visible text-brand-300" aria-hidden="true">
-                <path className="hero-draw" pathLength={1} d="M3 15 C 45 5, 95 4, 140 9 S 190 16, 197 8" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+              <svg viewBox="0 0 200 24" preserveAspectRatio="none" className="absolute -bottom-[0.1em] left-[2%] h-[0.14em] w-[92%] overflow-visible text-[#cfe6fa]/80" aria-hidden="true">
+                <path className="hero-draw" pathLength={1} d="M3 15 C 45 5, 95 4, 140 9 S 190 16, 197 8" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
               </svg>
             </span>
           </h1>
 
-          <p className="rise max-w-[22rem] text-balance text-[14.5px] leading-[1.65] text-[#5e3a46] min-[480px]:max-w-[26rem] min-[480px]:text-[15.5px] sm:max-w-[30rem] sm:text-[18px] sm:leading-[1.7]" style={{ animationDelay: "280ms" }}>
-            Your photos, printed, framed and packed by hand in our studio, and on their way to you in days.
+          <p className="rise mt-4 max-w-[19rem] text-balance text-[14.5px] leading-relaxed text-white/85 sm:mt-6 sm:max-w-[30rem] sm:text-[17px]" style={{ animationDelay: "280ms" }}>
+            Your photos, printed, framed and wrapped by hand in our studio.
           </p>
 
-          <div className="rise flex justify-center gap-2.5 sm:gap-4" style={{ animationDelay: "400ms" }}>
-            <Link href="/category/popular-products" className="btn-primary h-11 whitespace-nowrap px-5 text-[14px] sm:h-14 sm:min-w-[13rem] sm:px-8 sm:text-[15px]">
-              Start personalising
-            </Link>
-            <Link
-              href="/gift-finder"
-              className="btn h-11 whitespace-nowrap bg-white/70 px-5 text-[14px] text-brand-900 ring-1 ring-brand-900/20 backdrop-blur hover:bg-white hover:ring-brand-900/35 sm:h-14 sm:min-w-[13rem] sm:px-8 sm:text-[15px]"
-            >
-              Find a gift
-            </Link>
-          </div>
-
-          {/* quiet trust line instead of floating cards */}
-          <p className="rise flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-[12.5px] text-[#5e3a46] sm:text-sm" style={{ animationDelay: "520ms" }}>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="flex" aria-hidden="true">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <Star key={i} className="size-3.5 fill-brand-500 text-brand-500" />
-                ))}
-              </span>
-              <span>
-                <b className="font-bold text-brand-900">4.8</b> from {reviews ? `${fmt(reviews.value)}${reviews.suffix}` : "thousands of"} reviews
-              </span>
+          <Link
+            href="/category/popular-products"
+            className="rise group mt-7 inline-flex h-12 items-center gap-3 rounded-full bg-white pl-6 pr-1.5 text-[14.5px] font-semibold text-brand-900 shadow-[0_14px_40px_-14px_rgba(10,22,40,0.6)] transition-colors hover:bg-brand-50 sm:mt-9 sm:h-14 sm:pl-8 sm:text-[15px]"
+            style={{ animationDelay: "400ms" }}
+          >
+            Start personalising
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-900 text-white transition-transform duration-300 group-hover:translate-x-0.5 sm:size-10" aria-hidden="true">
+              <ArrowRight className="size-4" />
             </span>
-            <span className="hidden size-1 rounded-full bg-brand-300 min-[480px]:block" aria-hidden="true" />
-            <span>Free delivery over ₹{brand.freeShippingThreshold}</span>
-          </p>
-          </div>
+          </Link>
         </div>
-      </HeroParallax>
+
+        {/* editorial detail bar along the bottom (desktop): craft line · scroll cue · rating */}
+        <div
+          className="rise pointer-events-none absolute inset-x-0 bottom-0 hidden items-end justify-between px-14 pb-8 text-[11px] font-semibold uppercase tracking-[0.36em] text-white/75 lg:flex xl:px-16"
+          style={{ animationDelay: "560ms" }}
+        >
+          <span>Printed · Framed · Packed by hand</span>
+          <span className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-[10px] tracking-[0.4em]" aria-hidden="true">
+            Scroll
+            <span className="hero-scroll-cue block h-8 w-px overflow-hidden bg-white/25" />
+          </span>
+          <span className="flex items-center gap-2 normal-case tracking-[0.08em]">
+            <Star className="size-3.5 fill-white text-white" aria-hidden="true" />
+            <span>
+              <b className="font-bold text-white">4.8</b> · {reviews ? `${fmt(reviews.value)}${reviews.suffix}` : "thousands of"} reviews
+            </span>
+          </span>
+        </div>
+      </div>
     </section>
   );
 }

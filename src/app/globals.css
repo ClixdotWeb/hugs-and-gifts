@@ -6,34 +6,35 @@
  * --color-accent = accent [hex]
  */
 @theme {
-  /* Blush pink + maroon theme (white panels on a soft pink page).
-     brand-500 = button pink (white text, 4.6:1); brand = raspberry for text/links/icons
-     (passes AA on white and blush); brand-900 = maroon for headings and prices. */
-  --color-brand-50: #fff4f7;
-  --color-brand-100: #fde5ec;
-  --color-brand-200: #f9ccda;
-  --color-brand-300: #f4afc6;
-  --color-brand-500: #cf3a79;
-  --color-brand: #a82d62;
-  --color-brand-700: #8a2350;
-  --color-brand-900: #5b1a2e;
-  /* Accent = soft baby pink (chips, badges, highlights; always with dark text) */
-  --color-accent-50: #fff3f7;
-  --color-accent-100: #fde2ec;
-  --color-accent: #f7bfd2;
-  --color-accent-600: #f2a7c1;
-  --color-accent-700: #8a2350;
+  /* Baby blue + deep navy theme (white panels on a soft blue page).
+     brand-300 = baby blue (button fill, always with navy text, 8:1); brand-500 = mid blue for
+     icons, stars and accent words (4.5:1 on white); brand = blue for text/links (AA on white and
+     on the pale blues); brand-900 = deep navy for headings, prices and button labels. */
+  --color-brand-50: #f2f8fd;
+  --color-brand-100: #e3eff9;
+  --color-brand-200: #cae0f3;
+  --color-brand-300: #a8cdee;
+  --color-brand-500: #3d7bbf;
+  --color-brand: #2e67a5;
+  --color-brand-700: #24538a;
+  --color-brand-900: #1d3557;
+  /* Accent = soft baby blue (chips, badges, highlights; always with dark text) */
+  --color-accent-50: #f2f8fd;
+  --color-accent-100: #e1eefa;
+  --color-accent: #b9d8f3;
+  --color-accent-600: #9cc6ec;
+  --color-accent-700: #24538a;
   /* Neutrals */
-  --color-ink: #3d1626;
-  --color-muted: #6e4e5b;
-  --color-line: #f6d3df;
-  --color-surface: #fde5ec;
-  --color-cream: #fce7ee;
-  --color-sale: #a82d62;
-  --color-success: #8a2350;
+  --color-ink: #1b2a41;
+  --color-muted: #4f6079;
+  --color-line: #d4e4f3;
+  --color-surface: #e3eff9;
+  --color-cream: #edf4fb;
+  --color-sale: #2e67a5;
+  --color-success: #24538a;
 
-  --shadow-soft: 0 1px 2px rgb(184 60 112 / 0.05), 0 6px 18px -6px rgb(184 60 112 / 0.14);
-  --shadow-lift: 0 2px 4px rgb(184 60 112 / 0.06), 0 18px 36px -10px rgb(184 60 112 / 0.24);
+  --shadow-soft: 0 1px 2px rgb(46 103 165 / 0.05), 0 6px 18px -6px rgb(46 103 165 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(46 103 165 / 0.06), 0 18px 36px -10px rgb(46 103 165 / 0.24);
 
   /* Whole site uses the logo's typeface (Fraunces). font-sans is kept as a name so no class changes. */
   --font-sans: var(--font-brand), Georgia, serif;
@@ -95,7 +96,7 @@
 }
 
 @utility btn-primary {
-  @apply btn bg-brand-500 text-white shadow-soft hover:bg-brand hover:shadow-lift;
+  @apply btn bg-brand-300 text-brand-900 shadow-soft hover:bg-accent-600 hover:shadow-lift;
 }
 
 @utility btn-accent {
@@ -250,7 +251,7 @@
 /* die-cut look: a thick white border traced round any shape, then a soft shadow */
 .sticker {
   filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff)
-    drop-shadow(0 6px 8px rgba(91, 26, 46, 0.22));
+    drop-shadow(0 6px 8px rgba(29,53,87, 0.22));
 }
 /* slapped on: a quick squash-and-bounce once */
 @keyframes sticker-pop {
@@ -297,10 +298,56 @@
 .hero-depth-back {
   transform: translate(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -12px));
 }
+/* hero photo: settles slowly from a slight zoom on load */
+@keyframes hero-photo-in {
+  from {
+    opacity: 0;
+    scale: 1.08;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.hero-photo {
+  animation: hero-photo-in 2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* then a very slow, barely-there zoom back and forth, so the scene feels alive */
+@keyframes hero-kenburns {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.07;
+  }
+}
+.hero-kenburns {
+  animation: hero-kenburns 22s ease-in-out 2s infinite alternate;
+}
+/* scroll cue: a short line of light sliding down a thin track */
+@keyframes hero-scroll-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+.hero-scroll-cue::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: rgb(255 255 255 / 0.9);
+  animation: hero-scroll-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .hero-glow,
   .hero-glow-2,
-  .hero-spin {
+  .hero-spin,
+  .hero-photo,
+  .hero-kenburns,
+  .hero-scroll-cue::after {
     animation: none;
   }
   .hero-draw {

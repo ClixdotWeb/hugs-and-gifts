@@ -185,7 +185,7 @@ export function EnvelopeReveal() {
           <motion.div className="absolute inset-0 origin-[50%_70%]" style={{ rotateX: envTilt, transformPerspective: 1600 }}>
             {/* soft shadow under the envelope body */}
             <div
-              className="pointer-events-none absolute z-0 rounded-[2px] shadow-[0_calc(34*var(--u))_calc(60*var(--u))_calc(-18*var(--u))_rgba(91,26,46,0.28),0_calc(6*var(--u))_calc(14*var(--u))_rgba(91,26,46,0.10)]"
+              className="pointer-events-none absolute z-0 rounded-[2px] shadow-[0_calc(34*var(--u))_calc(60*var(--u))_calc(-18*var(--u))_rgba(29,53,87,0.28),0_calc(6*var(--u))_calc(14*var(--u))_rgba(29,53,87,0.10)]"
               style={{ left: pct(BODY.left, C.w), top: pct(BODY.top, C.h), width: pct(BODY.width, C.w), height: pct(BODY.bottom - BODY.top, C.h) }}
               aria-hidden="true"
             />
@@ -203,13 +203,13 @@ export function EnvelopeReveal() {
                   filter: backLight,
                 }}
               >
-                <Image src="/envelope/flap-back.webp" alt="" fill unoptimized loading="eager" className={art} />
+                <Image src="/envelope/blue/flap-back.webp" alt="" fill unoptimized loading="eager" className={art} />
               </motion.div>
             </div>
 
             {/* 2 · inside of the envelope */}
             <div className="pointer-events-none absolute inset-0 z-[2]" aria-hidden="true">
-              <Image src="/envelope/open-back.webp" alt="" fill unoptimized loading="eager" className={art} />
+              <Image src="/envelope/blue/open-back.webp" alt="" fill unoptimized loading="eager" className={art} />
             </div>
 
             {/* 3 · the card — inside the pocket (z 4), then in front of everything (z 7) */}
@@ -244,17 +244,17 @@ export function EnvelopeReveal() {
 
             {/* 5 · front pocket */}
             <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true">
-              <Image src="/envelope/pocket.webp" alt="" fill unoptimized loading="eager" className={art} />
+              <Image src="/envelope/blue/pocket.webp" alt="" fill unoptimized loading="eager" className={art} />
             </div>
 
             {/* 6 · closed envelope front (minus the flap), fades as the flap lifts */}
             <motion.div className="pointer-events-none absolute inset-0 z-[6]" style={{ opacity: closedBody }} aria-hidden="true">
-              <Image src="/envelope/closed-body.webp" alt="" fill unoptimized loading="eager" className={art} />
+              <Image src="/envelope/blue/closed-body.webp" alt="" fill unoptimized loading="eager" className={art} />
             </motion.div>
 
             {/* shadow the lifting flap throws into the envelope */}
             <motion.div
-              className="pointer-events-none absolute z-[6] bg-gradient-to-b from-[rgba(91,26,46,0.55)] to-transparent"
+              className="pointer-events-none absolute z-[6] bg-gradient-to-b from-[rgba(29,53,87,0.55)] to-transparent"
               style={{ left: pct(BODY.left, C.w), top: pct(BODY.top, C.h), width: pct(BODY.width, C.w), height: pct(150, C.h), opacity: hingeShade }}
               aria-hidden="true"
             />
@@ -272,7 +272,7 @@ export function EnvelopeReveal() {
                   filter: frontLight,
                 }}
               >
-                <Image src="/envelope/flap-front.webp" alt="" fill unoptimized loading="eager" className={art} />
+                <Image src="/envelope/blue/flap-front.webp" alt="" fill unoptimized loading="eager" className={art} />
               </motion.div>
             </div>
           </motion.div>
@@ -332,7 +332,7 @@ function Card({
     <div className="absolute inset-0 [perspective:1800px]" style={{ perspectiveOrigin: "50% 50%" }}>
       {/* drop shadow of the (folded or open) card */}
       <motion.div
-        className="pointer-events-none absolute inset-x-[3%] bottom-[-2%] top-[52%] rounded-[50%] bg-[rgba(91,26,46,0.35)] blur-[calc(22*var(--u))]"
+        className="pointer-events-none absolute inset-x-[3%] bottom-[-2%] top-[52%] rounded-[50%] bg-[rgba(29,53,87,0.35)] blur-[calc(22*var(--u))]"
         style={{ opacity: shadow }}
         aria-hidden="true"
       />
@@ -341,7 +341,7 @@ function Card({
       <div className={cn(paper, "bottom-0 rounded-b-[4px]")}>
         <span className={cn(rule, "inset-x-[3.5cqw] bottom-[3.5cqw] top-0 border-x border-b")} aria-hidden="true" />
         <div className="relative flex h-full flex-col items-center justify-center px-[9cqw] pb-[19cqw] text-center sm:pb-[15cqw]">
-          <p className="max-w-[84cqw] text-[4.9cqw] leading-[1.55] sm:text-[4.4cqw] sm:leading-[1.6] text-[#5e3a46] lg:max-w-[76cqw] lg:text-[3.9cqw]">
+          <p className="max-w-[84cqw] text-[4.9cqw] leading-[1.55] sm:text-[4.4cqw] sm:leading-[1.6] text-[#4f6079] lg:max-w-[76cqw] lg:text-[3.9cqw]">
             {words.map((w, i) => (
               <span key={i}>
                 <Word p={p} start={0.79 + (i / words.length) * 0.06}>
@@ -356,7 +356,7 @@ function Card({
               href="/gift-finder"
               onFocus={onFocus}
               data-shine={shine}
-              className="env-shimmer group relative inline-flex items-center overflow-hidden rounded-full bg-gradient-to-br from-brand-500 to-brand h-[39.3px] whitespace-nowrap px-[18px] text-[12.5px] sm:h-14 sm:px-8 sm:text-[15px] font-semibold tracking-[0.01em] text-white shadow-[0_10px_22px_-12px_rgba(168,45,98,0.6)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-[0_20px_36px_-12px_rgba(168,45,98,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffaf3]"
+              className="env-shimmer group relative inline-flex items-center overflow-hidden rounded-full bg-gradient-to-br from-brand-500 to-brand h-[39.3px] whitespace-nowrap px-[18px] text-[12.5px] sm:h-14 sm:px-8 sm:text-[15px] font-semibold tracking-[0.01em] text-white shadow-[0_10px_22px_-12px_rgba(46,103,165,0.6)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-[0_20px_36px_-12px_rgba(46,103,165,0.75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fffaf3]"
             >
               Take the 3-step quiz
             </Link>
@@ -366,14 +366,14 @@ function Card({
           </motion.p>
         </div>
         {/* shadow the top half throws while it swings */}
-        <motion.span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[rgba(91,26,46,0.5)] to-transparent" style={{ opacity: foldShade }} aria-hidden="true" />
+        <motion.span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[rgba(29,53,87,0.5)] to-transparent" style={{ opacity: foldShade }} aria-hidden="true" />
       </div>
 
       {/* top half, front — the heading, centred in its half (visible once unfolded past 90°) */}
       <motion.div className={cn(paper, "top-0 origin-bottom rounded-t-[4px] [backface-visibility:hidden]")} style={{ transform: topFront, filter: topLight }}>
         <span className={cn(rule, "inset-x-[3.5cqw] bottom-0 top-[3.5cqw] border-x border-t")} aria-hidden="true" />
         {/* the crease */}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5cqw] bg-gradient-to-t from-[rgba(91,26,46,0.07)] to-transparent" aria-hidden="true" />
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5cqw] bg-gradient-to-t from-[rgba(29,53,87,0.07)] to-transparent" aria-hidden="true" />
         <div className="relative flex h-full items-center justify-center px-[9cqw] pt-[3.5cqw] text-center">
           <h2 id="gift-finder-heading" className="whitespace-nowrap font-display text-[7.6cqw] font-bold leading-[1.12] tracking-[-0.01em] text-brand-900">
             {HEADING.map((line, i) => (

@@ -93,7 +93,7 @@ export function CartDrawer() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="cart-drawer-title"
-            className="absolute inset-y-0 right-0 flex w-full max-w-[420px] flex-col bg-white shadow-[-24px_0_60px_-30px_rgba(61,22,38,0.35)]"
+            className="absolute inset-y-0 right-0 flex w-full max-w-[420px] flex-col bg-white shadow-[-24px_0_60px_-30px_rgba(18,32,52,0.35)]"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}

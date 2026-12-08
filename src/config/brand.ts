@@ -14,8 +14,8 @@ export const brand = {
   logo: "/brand/logo.png", // your logo (trimmed, transparent copy of public/pictures/logo.png)
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   colors: {
-    primary: "#CF3A79", // TODO(brand): primary [hex] (also --color-brand in globals.css)
-    accent: "#F7BFD2", // TODO(brand): accent [hex] (also --color-accent in globals.css)
+    primary: "#3d7bbf", // TODO(brand): primary [hex] (also --color-brand in globals.css)
+    accent: "#B9D8F3", // TODO(brand): accent [hex] (also --color-accent in globals.css)
   },
   fonts: {
     heading: "Fraunces", // matches the logo; one typeface site-wide, set in src/app/layout.tsx

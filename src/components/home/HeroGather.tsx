@@ -138,7 +138,7 @@ function Photo({
       {/* entrance: each photo settles in once, one after another */}
       {part === "photo" && (
       <motion.div
-        className="size-full rounded-[18px] bg-white p-1.5 shadow-[0_24px_50px_-22px_rgba(91,26,46,0.55),0_4px_12px_-6px_rgba(91,26,46,0.25)] ring-1 ring-black/5"
+        className="size-full rounded-[18px] bg-white p-1.5 shadow-[0_24px_50px_-22px_rgba(29,53,87,0.55),0_4px_12px_-6px_rgba(29,53,87,0.25)] ring-1 ring-black/5"
         initial={{ opacity: 0, scale: 0.85, y: 24 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.35 + order * 0.08, ease: [0.22, 1, 0.36, 1] }}
