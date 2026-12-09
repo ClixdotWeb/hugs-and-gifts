@@ -15,6 +15,7 @@ export default function ShopPage() {
   return (
     <div className="container-x pb-10">
       <Breadcrumbs items={[{ name: "Shop" }]} />
+      <h1 className="sr-only">Shop all categories</h1>
       <section aria-labelledby="shop-by-category">
         <CategoryCarousel {...carousel} />
       </section>

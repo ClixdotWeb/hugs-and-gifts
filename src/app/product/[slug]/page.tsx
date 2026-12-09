@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ProductDetailRows } from "@/components/product/ProductDetailRows";
+import { detailsFor } from "@/data/product-details";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Check, Star } from "lucide-react";
@@ -73,7 +75,10 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
         <Breadcrumbs items={[{ name: category.name, href: `/category/${category.slug}` }, { name: product.name }]} />
 
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-12">
-          <ProductGallery images={product.images} name={product.name} />
+          {/* desktop: the photos stay in view while the options scroll beside them */}
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <ProductGallery images={product.images} name={product.name} />
+          </div>
 
           <div className="space-y-5">
             <div>
@@ -121,12 +126,15 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
 
         <HowItWorks />
 
+        {/* what each part of the product is, photo by photo */}
+        <ProductDetailRows rows={detailsFor(product)} images={product.images} name={product.name} />
+
         {/* Details */}
         <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
           <div className="space-y-10">
             <section aria-labelledby="details-heading">
               <h2 id="details-heading" className="section-title mb-3">
-                Product details
+                Specifications
               </h2>
               <p className="leading-relaxed text-muted">{product.description}</p>
               <ul className="mt-4 space-y-2">

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # downloaded stock originals
 .stock-cache/
+
+# reference screenshots of other sites (never shipped)
+replica/screens/

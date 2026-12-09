@@ -20,9 +20,13 @@ mkdirSync(OUT, { recursive: true });
 
 async function original(key) {
   const [token] = cfg.photos[key];
-  const file = join(CACHE, `${token}.jpg`);
+  // "pexels:<id>" = a free Pexels photo; anything else is an Unsplash photo token
+  const pexels = token.startsWith("pexels:") ? token.slice(7) : null;
+  const file = join(CACHE, pexels ? `pexels-${pexels}.jpg` : `${token}.jpg`);
   if (!existsSync(file)) {
-    const url = `https://images.unsplash.com/photo-${token}?w=1600&q=85&fm=jpg`;
+    const url = pexels
+      ? `https://images.pexels.com/photos/${pexels}/pexels-photo-${pexels}.jpeg?auto=compress&cs=tinysrgb&w=1600`
+      : `https://images.unsplash.com/photo-${token}?w=1600&q=85&fm=jpg`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${key}: HTTP ${res.status} for ${url}`);
     writeFileSync(file, Buffer.from(await res.arrayBuffer()));
@@ -70,10 +74,10 @@ for (const [i, key] of cfg.hero.entries()) {
 }
 
 const credits = Object.entries(cfg.photos)
-  .map(([key, [, pageId]]) => `- ${key}: https://unsplash.com/photos/${pageId}`)
+  .map(([key, [token, pageId]]) => `- ${key}: ${token.startsWith("pexels:") ? `https://www.pexels.com/photo/${token.slice(7)}/` : `https://unsplash.com/photos/${pageId}`}`)
   .join("\n");
 writeFileSync(
   join(OUT, "CREDITS.md"),
-  `# Photo credits\n\nDummy product photos from Unsplash, free to use under the Unsplash License (https://unsplash.com/license).\nReplace them with your own product photography before launch.\n\n${credits}\n`,
+  `# Photo credits\n\nDummy product photos from Unsplash and Pexels, free to use under the Unsplash License (https://unsplash.com/license) and the Pexels License (https://www.pexels.com/license/).\nReplace them with your own product photography before launch.\n\n${credits}\n`,
 );
 console.log(`Wrote ${n} images to ${OUT}`);

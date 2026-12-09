@@ -13,8 +13,13 @@ import type { MenuItem } from "./menu-data";
 import { MobileDrawer } from "./MobileDrawer";
 import { SearchBox } from "./SearchBox";
 import { ShopMenu } from "./ShopMenu";
-import { CartDrawer } from "@/components/cart/CartDrawer";
-import { openCart } from "@/lib/cart-drawer";
+import dynamic from "next/dynamic";
+import { openCart, useCartDrawerOpen } from "@/lib/cart-drawer";
+
+// The cart drawer animates with framer-motion (~150 KB). Keep it out of every page's first load:
+// it is fetched when the shopper shows intent (hover/focus/touch on the cart) and rendered once opened.
+const loadCartDrawer = () => import("@/components/cart/CartDrawer");
+const CartDrawer = dynamic(() => loadCartDrawer().then((m) => m.CartDrawer), { ssr: false });
 
 /** Utility links shown in the nav pill (desktop) and in the mobile drawer. */
 const navLinks = [
@@ -32,6 +37,9 @@ export function Header({ menu }: { menu: MenuItem[] }) {
   const { user } = useAuth();
   const pathname = usePathname();
   const closeDrawer = useCallback(() => setDrawer(false), []);
+  const cartOpen = useCartDrawerOpen();
+  const [cartUsed, setCartUsed] = useState(false);
+  if (cartOpen && !cartUsed) setCartUsed(true);
   const searchPanelRef = useRef<HTMLDivElement>(null);
   const searchBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -134,6 +142,9 @@ export function Header({ menu }: { menu: MenuItem[] }) {
               <button
                 type="button"
                 onClick={openCart}
+                onPointerEnter={() => void loadCartDrawer()}
+                onFocus={() => void loadCartDrawer()}
+                onTouchStart={() => void loadCartDrawer()}
                 aria-haspopup="dialog"
                 aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
                 className={cn(iconBtn, "relative bg-brand-500 text-white hover:bg-brand")}
@@ -159,7 +170,7 @@ export function Header({ menu }: { menu: MenuItem[] }) {
       </header>
 
       <MobileDrawer items={menu} open={drawer} onClose={closeDrawer} />
-      <CartDrawer />
+      {cartUsed && <CartDrawer />}
 
     </>
   );

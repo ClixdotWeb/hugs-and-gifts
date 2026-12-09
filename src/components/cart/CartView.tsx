@@ -80,7 +80,9 @@ export function CartView() {
                 </div>
                 <p className="text-xs text-muted">
                   {item.sizeLabel}
-                  {item.shapeLabel && ` · ${item.shapeLabel}`} · {formatINR(item.unitPrice)} / {item.unit}
+                  {item.shapeLabel && ` · ${item.shapeLabel}`}
+                  {item.finishLabel && ` · ${item.finishLabel}`}
+                  {item.optionsLabel && ` · ${item.optionsLabel}`} · {formatINR(item.unitPrice)} / {item.unit}
                 </p>
                 {item.lowResWarning && (
                   <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700">

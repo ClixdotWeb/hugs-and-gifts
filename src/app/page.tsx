@@ -12,8 +12,19 @@ import {
   Vision,
 } from "@/components/home/sections";
 import { CategoryRail } from "@/components/ui/CategoryRail";
+import { CategoryShowcase, SearchBand } from "@/components/home/HomeExtras";
 import { brand } from "@/config/brand";
-import { productsInCategory } from "@/data/products";
+import { getProduct, productsInCategory } from "@/data/products";
+
+/** shown first in Popular Products, under these short names; each opens its collection landing page */
+const FEATURED: [slug: string, label: string, collection: string][] = [
+  ["hardcover-photo-book", "Photo Albums", "photo-albums"],
+  ["personalised-name-pencils", "Name Pencils", "name-pencils"],
+  ["hard-shell-photo-phone-case", "Mobile Cases", "mobile-cases"],
+  ["photo-fridge-magnets", "Fridge Magnets", "fridge-magnets"],
+  ["gallery-wall-set-of-5", "Photo Gallery Set", "photo-gallery-set"],
+  ["engraved-metal-name-pen", "Metal Name Pens", "metal-name-pens"],
+];
 
 export const metadata: Metadata = {
   title: { absolute: `${brand.name} — Personalised Photo Gifts, Frames & Prints` },
@@ -24,7 +35,8 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   const carousel = getCarouselData();
-  const popular = productsInCategory("popular-products").slice(0, 10);
+  const featured = FEATURED.flatMap(([slug]) => getProduct(slug) ?? []);
+  const popular = [...featured, ...productsInCategory("popular-products").filter((p) => !featured.includes(p))].slice(0, 12);
   const newIn = productsInCategory("new-in").slice(0, 10);
   const websiteLd = {
     "@context": "https://schema.org",
@@ -43,6 +55,7 @@ export default function HomePage() {
       <Hero />
       {/* faint pink ribbon along the bottom of the hero, then breathing room before the categories */}
       <RibbonDivider />
+      <SearchBand />
       <section aria-labelledby="shop-by-category" className="container-x section-y">
         <CategoryCarousel {...carousel} />
       </section>
@@ -54,6 +67,8 @@ export default function HomePage() {
         subtitle="Loved by thousands and easy to personalise."
         href="/category/popular-products"
         products={popular}
+        labels={Object.fromEntries(FEATURED.map(([s, l]) => [s, l]))}
+        hrefs={Object.fromEntries(FEATURED.map(([s, , c]) => [s, `/collections/${c}`]))}
         variant="tile"
       />
       <div className="bg-surface">
@@ -65,6 +80,11 @@ export default function HomePage() {
         href="/category/new-in"
         products={newIn}
       />
+      </div>
+
+      {/* every category, one tab at a time */}
+      <div className="cv-auto">
+        <CategoryShowcase />
       </div>
 
       {/* Everything below is off-screen on first load: cv-auto lets the browser skip its layout/paint until needed. */}

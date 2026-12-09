@@ -14,8 +14,14 @@ export function ProductCard({
   variant = "full",
   priority = false,
   className,
+  label,
+  href,
 }: {
   product: Product;
+  /** shorter display name, e.g. "Photo Albums" in the Popular Products row */
+  label?: string;
+  /** link somewhere other than the product page (e.g. a collection landing page) */
+  href?: string;
   variant?: "full" | "tile";
   priority?: boolean;
   className?: string;
@@ -26,10 +32,10 @@ export function ProductCard({
   const multi = product.sizes.length > 1;
 
   // pack/set size is a product-page detail; keep card titles short (e.g. "Classic Photo Prints")
-  const title = product.name.replace(/\s*\((?:pack|set) of \d+\)\s*$/i, "");
+  const title = label ?? product.name.replace(/\s*\((?:pack|set) of \d+\)\s*$/i, "");
 
   return (
-    <Link href={`/product/${product.slug}`} className={cn("group flex flex-col", className)} aria-label={`${product.name}, ${multi ? "from " : ""}${formatINR(price)}`}>
+    <Link href={href ?? `/product/${product.slug}`} className={cn("group flex flex-col", className)} aria-label={`${product.name}, ${multi ? "from " : ""}${formatINR(price)}`}>
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f6f1ee]">
         <Image
           src={product.images[0]}

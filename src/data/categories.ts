@@ -33,6 +33,7 @@ export const categories: Category[] = [
       { slug: "acrylic-wall-art", name: "Acrylic Wall Art" },
       { slug: "wall-clocks", name: "Photo Wall Clocks" },
       { slug: "photo-tiles", name: "Photo Tiles" },
+      { slug: "nameplates", name: "Nameplates" },
     ],
   },
   {
@@ -55,6 +56,7 @@ export const categories: Category[] = [
       { slug: "table-frames", name: "Table-top Frames" },
       { slug: "photo-lamps", name: "Photo Lamps" },
       { slug: "desk-calendars", name: "Desk Calendars" },
+      { slug: "photo-stands", name: "Photo Stands" },
     ],
   },
   {
@@ -77,6 +79,7 @@ export const categories: Category[] = [
       { slug: "cushions", name: "Cushions" },
       { slug: "mugs", name: "Mugs" },
       { slug: "fridge-magnets", name: "Fridge Magnets" },
+      { slug: "home-gifts", name: "Home Gifts" },
     ],
   },
   {
@@ -99,6 +102,7 @@ export const categories: Category[] = [
       { slug: "t-shirts", name: "T-shirts" },
       { slug: "tote-bags", name: "Tote Bags" },
       { slug: "wallets", name: "Wallets" },
+      { slug: "jewellery-keychains", name: "Jewellery & Keychains" },
     ],
   },
   {
@@ -110,6 +114,7 @@ export const categories: Category[] = [
       { slug: "puzzles", name: "Photo Puzzles" },
       { slug: "school-labels", name: "School Labels" },
       { slug: "kids-bottles", name: "Bottles & Tiffins" },
+      { slug: "kids-stationery", name: "Kids Stationery" },
     ],
   },
   {
@@ -120,6 +125,7 @@ export const categories: Category[] = [
     subcategories: [
       { slug: "phone-cases", name: "Phone Cases" },
       { slug: "pop-grips", name: "Phone Grips" },
+      { slug: "phone-stands", name: "Phone Stands" },
     ],
   },
   {
@@ -131,6 +137,7 @@ export const categories: Category[] = [
       { slug: "visiting-cards", name: "Visiting Cards" },
       { slug: "stickers", name: "Stickers & Labels" },
       { slug: "corporate-gifts", name: "Corporate Gifts" },
+      { slug: "office-stationery", name: "Office Stationery" },
     ],
   },
   {

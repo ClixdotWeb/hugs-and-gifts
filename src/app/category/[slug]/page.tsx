@@ -3,12 +3,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ListingView } from "@/components/listing/ListingView";
+import { CollageTryOn } from "@/components/listing/CollageTryOn";
+import { CategoryBrowser } from "@/components/listing/CategoryBrowser";
+import { TypeTiles, curatedGroups, groupByType } from "@/components/listing/TypeTiles";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ProductCard } from "@/components/ui/ProductCard";
+import { PromiseStrip } from "@/components/ui/PromiseStrip";
 import { brand } from "@/config/brand";
 import { categories, getCategory } from "@/data/categories";
-import { productsInCategory } from "@/data/products";
+import { products, productsInCategory } from "@/data/products";
 
 export function generateStaticParams() {
   return categories.map((c) => ({ slug: c.slug }));
@@ -54,6 +57,7 @@ async function CategoryContent({ params }: Pick<PageProps<"/category/[slug]">, "
   const category = getCategory(slug);
   if (!category) notFound();
   const items = productsInCategory(slug);
+  const groups = curatedGroups(category.slug, products) ?? groupByType(category.slug, items);
 
   const listLd = {
     "@context": "https://schema.org",
@@ -116,19 +120,31 @@ async function CategoryContent({ params }: Pick<PageProps<"/category/[slug]">, "
       </header>
       <div className="container-x">
       {/* Filters read the URL (?sub=, ?price=…) so they render inside Suspense; the fallback is a plain static grid. */}
+      {/* the product-type tiles first; choosing one (or any filter) shows every product under it */}
       <Suspense
         fallback={
-          <div className="grid grid-cols-2 grid-gap sm:grid-cols-3 lg:grid-cols-4">
-            <h2 className="sr-only">Products</h2>
-            {items.slice(0, 12).map((p, i) => (
-              <ProductCard key={p.id} product={p} priority={i < 2} />
-            ))}
-          </div>
+          groups.length > 1 ? (
+            <TypeTiles groups={groups} title={category.name} />
+          ) : (
+            <div className="grid grid-cols-2 grid-gap sm:grid-cols-3 lg:grid-cols-4">
+              <h2 className="sr-only">Products</h2>
+              {items.slice(0, 12).map((p, i) => (
+                <ProductCard key={p.id} product={p} priority={i < 2} />
+              ))}
+            </div>
+          )
         }
       >
-        <ListingView category={category} products={items} />
+        <CategoryBrowser
+          category={category}
+          products={items}
+          groups={groups}
+          // collage frames live here: let shoppers try a collage on a wall (tiles view and the collage list only)
+          tryOn={category.slug === "wall-photo-frames" ? <CollageTryOn /> : null}
+        />
       </Suspense>
       </div>
+      <PromiseStrip />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(listLd) }} />
     </div>
   );

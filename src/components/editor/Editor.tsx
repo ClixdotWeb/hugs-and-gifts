@@ -1,46 +1,100 @@
 "use client";
 
 import {
-  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
   Check,
-  ImagePlus,
+  ChevronLeft,
+  ChevronRight,
+  History,
+  ImageIcon,
+  LayoutGrid,
   Minus,
-  Move,
   Plus,
-  RectangleHorizontal,
-  RectangleVertical,
+  Redo2,
   RotateCcw,
   RotateCw,
+  Shuffle,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
   Trash2,
   Type,
+  Undo2,
   Upload,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MockupKind, PhotoSlot, PrintShape } from "@/data/types";
-import { saveDesign, type StoredDesign } from "@/lib/design-db";
-import { cn } from "@/lib/format";
-import { editorFonts, textColors } from "./fonts";
-import { drawMockup, printDims, qualityOf, renderDesign, slotDpi, slotRect, textBounds } from "./render";
-import { emptySlot, type DesignState, type EditorPhoto, type PrintSpec, type TextLayer } from "./types";
+import { defaultFinish, getFinish, hasFinishes, type Finish } from "@/data/finishes";
+import { defaultOptions, optionsSummary, profileFor } from "@/data/product-profiles";
+import { linePrice } from "@/lib/pricing";
+import type { MockupKind, PhotoSlot, PrintShape, SizeOption } from "@/data/types";
+import { deleteDesign, loadDesign, saveDesign, type StoredDesign } from "@/lib/design-db";
+import { cn, formatINR } from "@/lib/format";
+import { editorFonts } from "./fonts";
+import { frameSlots, largestCell, layoutsFor, titleBandHeight, TITLE_SUGGESTIONS, type BorderSize, type GapSize, type Layout } from "./layouts";
+import { LowResWarning, SizeFinishStep, type Orientation, type Quote } from "./SizeFinishStep";
+import { drawMockup, fontStr, printDims, qualityOf, renderDesign, slotDpi, slotRect, textBounds } from "./render";
+import { emptySlot, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type TextLayer } from "./types";
 
 export interface EditorProduct {
   slug: string;
   name: string;
+  category: string;
   slots: PhotoSlot[];
   allowText: boolean;
   mockup: MockupKind;
+  sizes: SizeOption[];
+  maxQuantity: number;
+  rating: number;
+  reviewCount: number;
+  dispatchDays: number;
+}
+
+/** starting choices, e.g. from the "Try it before you upload" section */
+export interface EditorPreset {
+  count?: number;
+  layoutId?: string;
+  orientation?: "portrait" | "landscape" | "square";
+  gap?: "none" | "thin" | "wide";
+  background?: string;
+  /** open the Photos panel straight away */
+  openPhotos?: boolean;
 }
 
 export interface EditorResult {
   designId: string;
   thumbnail: string;
   lowRes: boolean;
+  sizeId: string;
+  sizeLabel: string;
+  unitPrice: number;
+  unitMrp?: number;
+  finishId?: Finish["id"];
+  /** chosen product options, for the cart line ("Mug colour: Sky Blue") */
+  optionsLabel?: string;
+  quantity: number;
 }
 
+type Panel = "photos" | "layout" | "style" | "text";
+
 const MAX_ZOOM = 4;
+const HISTORY_LIMIT = 60;
 const nowMs = () => Date.now();
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+/** sample photos shown in empty spaces until the shopper adds their own (small, optimised copies) */
+const SAMPLE_PHOTOS = ["gifting", "kids-zone", "photo-albums-prints", "desk-decoratives", "popular-products", "wall-decoratives", "mobile-accessories", "car-accessories"].map(
+  (s) => `/_next/image?url=${encodeURIComponent(`/placeholders/category-${s}.webp`)}&w=640&q=70`,
+);
+
+const BACKGROUNDS = [
+  { value: "#ffffff", label: "White" },
+  { value: "#f6f1e9", label: "Cream" },
+  { value: "#e3eff9", label: "Baby blue" },
+  { value: "#1d3557", label: "Navy" },
+  { value: "#111111", label: "Black" },
+];
 
 function loadImage(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -51,59 +105,208 @@ function loadImage(url: string) {
   });
 }
 
+/** how many photos a product can take: its own count, or a small collage for single-photo products */
+function photoRange(product: EditorProduct) {
+  const n = product.slots.length;
+  if (n > 1) return { min: 2, max: Math.max(n, 16) };
+  return { min: 1, max: profileOf(product).maxPhotos };
+}
+
+const profileOf = (p: EditorProduct) => profileFor({ slug: p.slug, category: p.category, personalisation: { photoSlots: p.slots, allowText: p.allowText, mockup: p.mockup } });
+
 export default function Editor({
   product,
-  sizeLabel,
-  widthIn,
-  heightIn,
+  sizeId: startSizeId,
+  finishId: startFinishId,
+  quantity: startQty,
+  quoteFor,
   shape,
   initial,
+  preset,
   onClose,
   onSave,
 }: {
   product: EditorProduct;
-  sizeLabel: string;
-  widthIn: number;
-  heightIn: number;
+  sizeId: string;
+  finishId?: Finish["id"];
+  quantity: number;
+  /** price for a size + finish + quantity (from the product page's pricing rules) */
+  quoteFor: (sizeId: string, finishId: Finish["id"] | undefined, qty: number) => Quote;
   shape: PrintShape;
   initial?: StoredDesign;
+  preset?: EditorPreset;
   onClose: () => void;
   onSave: (r: EditorResult) => void;
 }) {
+  const range = photoRange(product);
+  const profile = profileOf(product);
+  const [opts, setOpts] = useState<Record<string, string>>(() => ({ ...defaultOptions(profile), ...initial?.design.options }));
+  const optSum = optionsSummary(profile, opts);
+  // frame mockups take the chosen frame / edge colour (gradient swatches map to a flat tone)
+  const frameColour = (() => {
+    const g = profile.options.find((x) => x.id === "frame" || x.id === "edge");
+    const c = g?.choices.find((x) => x.id === (opts[g.id] ?? g.defaultId));
+    if (!c?.hex) return undefined;
+    return c.hex.startsWith("#") ? c.hex : c.id === "gold" ? "#C9A13B" : "#B9BEC4";
+  })();
+
+  /* ── size, finish, quantity (step 2; the product page's choices are the starting point) ── */
+  // wall prints: each finish has its own sizes and prices (data/finishes.ts)
+  const finishes = hasFinishes(product);
+  const [finishId, setFinishId] = useState<Finish["id"] | undefined>(startFinishId ?? (finishes ? defaultFinish(product.mockup) : undefined));
+  const finishData = finishes ? getFinish(finishId) : undefined;
+  const sizeList = finishData?.sizes ?? product.sizes;
+  const [sizeId, setSizeId] = useState(() => {
+    if (!finishes) return startSizeId;
+    const fd = getFinish(startFinishId ?? defaultFinish(product.mockup))!;
+    return fd.sizes.some((x) => x.id === startSizeId) ? startSizeId : fd.defaultSizeId;
+  });
+  const size = sizeList.find((x) => x.id === sizeId) ?? sizeList[0];
+  const widthIn = size.widthIn;
+  const heightIn = size.heightIn;
+  const sizeLabel = size.label;
+  const [qty, setQty] = useState(startQty);
+  const quoteOf = (id: string, q: number): Quote => {
+    if (!finishData) {
+      // product options (mug colour, extra pages…) add to the unit price
+      const b = quoteFor(id, undefined, 1);
+      const unit = b.unit + optSum.delta;
+      const l = linePrice(unit, q);
+      return { unit, mrp: b.mrp ? b.mrp + optSum.delta : undefined, total: l.total, pct: l.pct };
+    }
+    const sz = finishData.sizes.find((x) => x.id === id) ?? finishData.sizes[0];
+    const l = linePrice(sz.price, q);
+    return { unit: sz.price, mrp: sz.mrp && sz.mrp > sz.price ? sz.mrp : undefined, total: l.total, pct: l.pct };
+  };
+  const quote = quoteOf(size.id, qty);
+  const fromPrice = Math.min(...sizeList.map((x) => quoteOf(x.id, 1).unit));
+  /** changing finish keeps the size if that finish offers it, otherwise selects its default */
+  const chooseFinish = (id: Finish["id"]) => {
+    const fd = getFinish(id)!;
+    setFinishId(id);
+    if (!fd.sizes.some((x) => x.id === size.id)) setSizeId(fd.defaultSizeId);
+  };
+
+  /* ── design state with undo / redo ── */
   const [design, setDesign] = useState<DesignState>(() => {
     const base: DesignState = { shape, landscape: false, slots: product.slots.map(() => emptySlot()), texts: [] };
+    if (!initial && preset) {
+      const r = photoRange(product);
+      const n = Math.max(r.min, Math.min(r.max, preset.count ?? product.slots.length));
+      const naturalLandscape = widthIn > heightIn;
+      const o = shape === "rectangle" ? preset.orientation : undefined;
+      return {
+        ...base,
+        slots: Array.from({ length: n }, emptySlot),
+        layoutId: preset.layoutId,
+        gap: preset.gap,
+        background: preset.background,
+        square: o === "square",
+        landscape: o === "landscape" ? !naturalLandscape : o === "portrait" ? naturalLandscape : false,
+      };
+    }
     if (!initial) return base;
-    return {
-      ...base,
-      ...initial.design,
-      shape,
-      slots: product.slots.map((_, i) => initial.design.slots[i] ?? emptySlot()),
-    };
+    return { ...base, ...initial.design, shape, slots: initial.design.slots.length ? initial.design.slots : base.slots };
   });
+  const hist = useRef({ past: [] as DesignState[], future: [] as DesignState[], stable: design, skip: false, timer: 0 });
+  const [histSize, setHistSize] = useState({ past: 0, future: 0 });
+  const syncHistSize = () => setHistSize({ past: hist.current.past.length, future: hist.current.future.length });
+
+  // record a history step once a burst of changes (a drag, a slider) settles
+  useEffect(() => {
+    const h = hist.current;
+    if (h.skip) {
+      h.skip = false;
+      h.stable = design;
+      return;
+    }
+    if (design === h.stable) return;
+    window.clearTimeout(h.timer);
+    h.timer = window.setTimeout(() => {
+      h.past.push(h.stable);
+      if (h.past.length > HISTORY_LIMIT) h.past.shift();
+      h.future = [];
+      h.stable = design;
+      syncHistSize();
+    }, 350);
+    return () => window.clearTimeout(h.timer);
+  }, [design]);
+
+  const flushHistory = () => {
+    const h = hist.current;
+    window.clearTimeout(h.timer);
+    if (design !== h.stable) {
+      h.past.push(h.stable);
+      h.future = [];
+      h.stable = design;
+    }
+  };
+  const undo = () => {
+    flushHistory();
+    const h = hist.current;
+    const prev = h.past.pop();
+    if (!prev) return syncHistSize();
+    h.future.push(design);
+    h.skip = true;
+    setDesign(prev);
+    syncHistSize();
+  };
+  const redo = () => {
+    const h = hist.current;
+    const next = h.future.pop();
+    if (!next) return;
+    h.past.push(design);
+    h.skip = true;
+    setDesign(next);
+    syncHistSize();
+  };
+
   const [photos, setPhotos] = useState<Map<string, EditorPhoto>>(new Map());
+  const [samples, setSamples] = useState<HTMLImageElement[]>([]);
   const [activeSlot, setActiveSlot] = useState(0);
   const [activeText, setActiveText] = useState<string | undefined>();
-  const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [step, setStep] = useState<"design" | "review">("design");
+  const [panel, setPanel] = useState<Panel | null>(preset?.openPhotos ? "photos" : null);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [fontsReady, setFontsReady] = useState(0);
+  const [suggestIdx, setSuggestIdx] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
-  const miniRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState({ w: 320, h: 320 });
 
-  const spec: PrintSpec = useMemo(
-    () => ({ widthIn, heightIn, shape: design.shape, slots: product.slots, mockup: product.mockup }),
-    [widthIn, heightIn, design.shape, product.slots, product.mockup],
-  );
-  const dims = printDims(spec, !!design.landscape);
+  /* ── geometry: orientation → layout → border / title band / gaps → final photo slots ── */
+  const count = design.slots.length;
+  const baseSpec = { widthIn, heightIn, shape: design.shape, slots: product.slots, mockup: product.mockup };
+  const dims = printDims(baseSpec, !!design.landscape, !!design.square);
   const aspect = dims.w / dims.h;
+  const layouts = useMemo(
+    () => layoutsFor(count, aspect, count === product.slots.length && product.slots.length > 1 ? product.slots : undefined),
+    [count, aspect, product.slots],
+  );
+  const layout: Layout = layouts.find((l) => l.id === design.layoutId) ?? layouts[0];
+  const gap: GapSize = design.gap ?? (count > 1 ? "thin" : "none");
+  const border: BorderSize = design.border ?? "none";
+  const band = product.allowText ? titleBandHeight(design.title) : 0;
+  const slots = useMemo(
+    () => frameSlots(layout.cells, aspect, { gap, border, band, bandAt: design.title?.place ?? "bottom" }),
+    [layout, aspect, gap, border, band, design.title?.place],
+  );
+  const spec: PrintSpec = useMemo(
+    () => ({ widthIn, heightIn, shape: design.shape, slots, mockup: product.mockup }),
+    [widthIn, heightIn, design.shape, slots, product.mockup],
+  );
+  const showSamples = photos.size === 0 && samples.length > 0;
+  // orientation choices only where the print can be hung or stood either way
+  const orientable = design.shape === "rectangle" && widthIn !== heightIn && ["frame", "canvas", "acrylic", "plain", "card", "album", "cushion", "lamp"].includes(product.mockup);
+  const naturalLandscape = widthIn > heightIn;
+  const orientation = design.square || dims.w === dims.h ? "Square" : dims.w > dims.h ? "Landscape" : "Portrait";
 
   /* ── restore photos from a saved design ── */
   useEffect(() => {
@@ -123,23 +326,86 @@ export default function Editor({
     };
   }, [initial]);
 
+  /* ── sample photos so the design is visible before uploading ── */
+  useEffect(() => {
+    if (initial) return;
+    let live = true;
+    Promise.allSettled(SAMPLE_PHOTOS.map(loadImage)).then((r) => {
+      if (live) setSamples(r.flatMap((x) => (x.status === "fulfilled" ? [x.value] : [])));
+    });
+    return () => {
+      live = false;
+    };
+  }, [initial]);
+
+  /* ── unfinished design: autosaved below, offered back next time ("Resume design?") ── */
+  const draftId = `draft:${product.slug}`;
+  const fresh = !initial && !preset;
+  const [draft, setDraft] = useState<StoredDesign>();
+  useEffect(() => {
+    if (!fresh) return;
+    let live = true;
+    loadDesign(draftId)
+      .then((d) => {
+        if (live && d?.photos.length) setDraft(d);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [fresh, draftId]);
+
+  /* ── one-time tip pointing at the next step ── */
+  const [tipSeen, setTipSeen] = useState(() => {
+    try {
+      return localStorage.getItem("hg-tip-size-finish") === "1";
+    } catch {
+      return true;
+    }
+  });
+  const dismissTip = () => {
+    setTipSeen(true);
+    try {
+      localStorage.setItem("hg-tip-size-finish", "1");
+    } catch {}
+  };
+
   /* ── fonts must be loaded before canvas can use them ── */
   useEffect(() => {
-    Promise.all(editorFonts.map((f) => document.fonts.load(`${f.weight} 40px ${f.family}`))).then(() => setFontsReady((n) => n + 1));
+    Promise.all(editorFonts.map((f) => document.fonts.load(fontStr(f, 40)))).then(() => setFontsReady((n) => n + 1));
   }, []);
 
-  /* ── modal behaviour: lock scroll, Escape closes, focus first control ── */
+  /* ── modal behaviour: lock scroll, Escape closes a panel or the editor, undo/redo keys ── */
   useEffect(() => {
     document.body.style.overflow = "hidden";
     dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
     };
+  }, []);
+  const panelRef = useRef(panel);
+  const undoRef = useRef(undo);
+  const redoRef = useRef(redo);
+  useEffect(() => {
+    panelRef.current = panel;
+    undoRef.current = undo;
+    redoRef.current = redo;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (panelRef.current) setPanel(null);
+        else onClose();
+      }
+      const typing = (e.target as HTMLElement)?.closest("input, textarea");
+      if (!typing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redoRef.current();
+        else undoRef.current();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
   /* ── size the stage to its container ── */
@@ -147,8 +413,8 @@ export default function Editor({
     const el = stageRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
-      const maxW = Math.min(620, entry.contentRect.width);
-      const maxH = Math.min(620, Math.max(200, entry.contentRect.height));
+      const maxW = Math.min(640, entry.contentRect.width);
+      const maxH = Math.min(640, Math.max(160, entry.contentRect.height));
       let w = maxW;
       let h = w / aspect;
       if (h > maxH) {
@@ -159,23 +425,23 @@ export default function Editor({
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [aspect]);
+  }, [aspect, step]);
 
   /* ── draw ── */
   const renderArt = useCallback(
-    (longSide: number) => {
+    (longSide: number, withSamples = false) => {
       const c = document.createElement("canvas");
       c.width = aspect >= 1 ? longSide : Math.round(longSide * aspect);
       c.height = aspect >= 1 ? Math.round(longSide / aspect) : longSide;
-      renderDesign(c.getContext("2d")!, c.width, c.height, spec, design, photos, { fonts: editorFonts });
+      renderDesign(c.getContext("2d")!, c.width, c.height, spec, design, photos, { fonts: editorFonts, samples: withSamples ? samples : undefined });
       return c;
     },
-    [aspect, spec, design, photos],
+    [aspect, spec, design, photos, samples],
   );
 
   useEffect(() => {
     const c = canvasRef.current;
-    if (!c || tab !== "edit") return;
+    if (!c || step !== "design") return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     c.width = stage.w * dpr;
     c.height = stage.h * dpr;
@@ -183,26 +449,88 @@ export default function Editor({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     renderDesign(ctx, stage.w, stage.h, spec, design, photos, {
       guides: true,
-      activeSlot: activeText ? undefined : activeSlot,
+      activeSlot: activeText || showSamples ? undefined : activeSlot,
       activeText,
       fonts: editorFonts,
+      samples: showSamples ? samples : undefined,
     });
-  }, [stage, spec, design, photos, activeSlot, activeText, tab, fontsReady]);
+  }, [stage, spec, design, photos, activeSlot, activeText, step, fontsReady, showSamples, samples]);
 
   useEffect(() => {
-    const targets = [tab === "preview" ? previewRef.current : null, miniRef.current].filter(Boolean) as HTMLCanvasElement[];
-    if (!targets.length) return;
-    const art = renderArt(720);
-    for (const c of targets) {
-      const S = c.clientWidth || 300;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      c.width = S * dpr;
-      c.height = S * dpr;
-      const ctx = c.getContext("2d")!;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawMockup(ctx, S, product.mockup, art, design.shape);
+    const c = previewRef.current;
+    if (!c || step !== "review") return;
+    const art = renderArt(900);
+    const S = c.clientWidth || 360;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = S * dpr;
+    c.height = S * dpr;
+    const ctx = c.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawMockup(ctx, S, product.mockup, art, design.shape, frameColour);
+  }, [step, renderArt, product.mockup, design.shape, fontsReady, frameColour]);
+
+  /* ── step 2: the design as an image, for the wall and 3D views ── */
+  const artUrl = useMemo(
+    // 2048px, near-lossless: sharp at full viewer size on retina screens (2048 is a safe texture size on every GPU)
+    () => (step === "review" ? renderArt(2048).toDataURL("image/jpeg", 0.97) : ""),
+    // fontsReady: re-render once the title fonts arrive
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [step, renderArt, fontsReady],
+  );
+  const setOrientation = (o: Orientation) =>
+    setDesign((d) => ({ ...d, square: o === "Square", landscape: o === "Landscape" ? !naturalLandscape : o === "Portrait" ? naturalLandscape : false }));
+
+  /* ── design edits ── */
+  const updateSlot = (i: number, patch: Partial<DesignState["slots"][number]>) =>
+    setDesign((d) => ({ ...d, slots: d.slots.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
+  const updateText = (id: string, patch: Partial<TextLayer>) =>
+    setDesign((d) => ({ ...d, texts: d.texts.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
+  const setTitle = (patch: Partial<DesignTitle>) =>
+    setDesign((d) => ({ ...d, title: { text: "", sub: "", fontId: "elegant", place: "bottom", ...d.title, ...patch } }));
+
+  /** change the number of photos, keeping the photos already placed */
+  const setCount = (n: number, d = design): DesignState => {
+    const next = Math.max(range.min, Math.min(range.max, n));
+    const cur = d.slots;
+    const slotsNext = next > cur.length ? [...cur, ...Array.from({ length: next - cur.length }, emptySlot)] : cur.slice(0, next);
+    return { ...d, slots: slotsNext, layoutId: d.layoutId };
+  };
+
+  const shufflePhotos = (d: DesignState): DesignState => {
+    const ids = d.slots.map((s) => s.photoId);
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
     }
-  }, [tab, renderArt, product.mockup, design.shape, fontsReady]);
+    return { ...d, slots: d.slots.map((s, i) => ({ ...emptySlot(), photoId: ids[i] })) };
+  };
+
+  const shuffleAll = () => {
+    const others = layouts.filter((l) => l.id !== layout.id);
+    const pick = others[Math.floor(Math.random() * others.length)] ?? layout;
+    setDesign((d) => shufflePhotos({ ...d, layoutId: pick.id }));
+  };
+
+  const bestPhotoBig = () => {
+    const placed = design.slots.map((s, i) => ({ i, p: s.photoId ? photos.get(s.photoId) : undefined })).filter((x) => x.p);
+    if (!placed.length) return;
+    const best = placed.reduce((a, b) => (b.p!.width * b.p!.height > a.p!.width * a.p!.height ? b : a));
+    // an even grid has no big space, so switch to a layout that has one
+    const allEqual = layout.cells.every((c) => Math.abs(c.w * c.h - layout.cells[0].w * layout.cells[0].h) < 1e-6);
+    const target = allEqual ? (layouts.find((l) => l.id === (aspect < 0.95 ? "big-moment" : "hero-stack")) ?? layouts.find((l) => l.id === "hero-stack") ?? layout) : layout;
+    const big = largestCell(target.cells);
+    setDesign((d) => {
+      const s = [...d.slots];
+      [s[big], s[best.i]] = [{ ...emptySlot(), photoId: s[best.i].photoId }, { ...emptySlot(), photoId: s[big].photoId }];
+      return { ...d, layoutId: target.id, slots: s };
+    });
+  };
+
+  const suggestTitle = () => {
+    const [text, sub] = TITLE_SUGGESTIONS[suggestIdx % TITLE_SUGGESTIONS.length];
+    setSuggestIdx((n) => n + 1);
+    setTitle({ text, sub: sub || String(new Date().getFullYear()) });
+  };
 
   /* ── photos ── */
   const addFiles = async (files: FileList | File[]) => {
@@ -213,9 +541,9 @@ export default function Editor({
       return;
     }
     const added: EditorPhoto[] = [];
-    for (const file of list.slice(0, 20)) {
+    for (const file of list.slice(0, 25)) {
       if (file.size > 25 * 1024 * 1024) {
-        setError(`${file.name} is over 25 MB — please choose a smaller file.`);
+        setError(`${file.name} is over 25 MB. Please choose a smaller file.`);
         continue;
       }
       try {
@@ -232,32 +560,21 @@ export default function Editor({
       added.forEach((p) => next.set(p.id, p));
       return next;
     });
-    setDesign((d) => {
-      const slots = [...d.slots];
+    setDesign((d0) => {
+      // grow the collage to fit the new photos (within the product's range)
+      const empty = d0.slots.filter((s) => !s.photoId).length;
+      const d = added.length > empty ? setCount(d0.slots.length + (added.length - empty), d0) : d0;
+      const s = [...d.slots];
       let k = 0;
-      // fill the active slot first if empty, then the remaining empty slots
-      const order = [activeSlot, ...slots.map((_, i) => i).filter((i) => i !== activeSlot)];
+      const order = [activeSlot, ...s.map((_, i) => i).filter((i) => i !== activeSlot)].filter((i) => i < s.length);
       for (const i of order) {
         if (k >= added.length) break;
-        if (!slots[i].photoId) slots[i] = { ...emptySlot(), photoId: added[k++].id };
+        if (!s[i].photoId) s[i] = { ...emptySlot(), photoId: added[k++].id };
       }
-      // if every slot was already full, replace the active slot's photo
-      if (k === 0) slots[activeSlot] = { ...emptySlot(), photoId: added[0].id };
-      return { ...d, slots };
+      if (k === 0) s[Math.min(activeSlot, s.length - 1)] = { ...emptySlot(), photoId: added[0].id };
+      return { ...d, slots: s };
     });
     setActiveText(undefined);
-  };
-
-  const updateSlot = (i: number, patch: Partial<DesignState["slots"][number]>) =>
-    setDesign((d) => ({ ...d, slots: d.slots.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
-
-  const updateText = (id: string, patch: Partial<TextLayer>) =>
-    setDesign((d) => ({ ...d, texts: d.texts.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
-
-  const addText = () => {
-    const t: TextLayer = { id: uid("tx"), text: "Your text here", fontId: "modern", color: "#ffffff", size: 0.08, x: 0.5, y: 0.86 };
-    setDesign((d) => ({ ...d, texts: [...d.texts, t] }));
-    setActiveText(t.id);
   };
 
   /* ── pointer interaction on the stage ── */
@@ -265,7 +582,6 @@ export default function Editor({
   const drag = useRef<{ kind: "slot" | "text"; id: string | number; startX: number; startY: number; ox: number; oy: number; pinch?: number; zoom?: number } | null>(
     null,
   );
-
   const toLocal = (e: React.PointerEvent) => {
     const r = canvasRef.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -291,7 +607,7 @@ export default function Editor({
         return;
       }
     }
-    const idx = product.slots.findIndex((s) => {
+    const idx = slots.findIndex((s) => {
       const r = slotRect(s, stage.w, stage.h);
       return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
     });
@@ -300,9 +616,11 @@ export default function Editor({
       setActiveText(undefined);
       const st = design.slots[idx];
       if (!st.photoId) {
+        setPanel("photos");
         fileRef.current?.click();
         return;
       }
+      // the Photos panel opens on release if this was a click (opening it now would resize the stage mid-drag)
       drag.current = { kind: "slot", id: idx, startX: p.x, startY: p.y, ox: st.offsetX, oy: st.offsetY };
     }
   };
@@ -319,7 +637,7 @@ export default function Editor({
       return;
     }
     if (d.kind === "slot") {
-      const r = slotRect(product.slots[d.id as number], stage.w, stage.h);
+      const r = slotRect(slots[d.id as number], stage.w, stage.h);
       updateSlot(d.id as number, { offsetX: clamp(d.ox + (p.x - d.startX) / r.w, -1.5, 1.5), offsetY: clamp(d.oy + (p.y - d.startY) / r.h, -1.5, 1.5) });
     } else {
       updateText(d.id as string, { x: clamp(d.ox + (p.x - d.startX) / stage.w, 0, 1), y: clamp(d.oy + (p.y - d.startY) / stage.h, 0, 1) });
@@ -327,6 +645,27 @@ export default function Editor({
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const d = drag.current;
+    // dropping a photo onto another photo swaps them (and undoes the pan from the drag)
+    if (d?.kind === "slot" && !d.pinch && pointers.current.size === 1) {
+      const p = toLocal(e);
+      if (Math.hypot(p.x - d.startX, p.y - d.startY) < 6) setPanel("photos");
+      const target = slots.findIndex((sl) => {
+        const r = slotRect(sl, stage.w, stage.h);
+        return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+      });
+      const from = d.id as number;
+      if (target >= 0 && target !== from) {
+        setDesign((ds) => {
+          const sl = [...ds.slots];
+          const a = sl[from].photoId;
+          sl[from] = { ...emptySlot(), photoId: sl[target].photoId };
+          sl[target] = { ...emptySlot(), photoId: a };
+          return { ...ds, slots: sl };
+        });
+        setActiveSlot(target);
+      }
+    }
     pointers.current.delete(e.pointerId);
     if (pointers.current.size === 0) drag.current = null;
   };
@@ -345,11 +684,11 @@ export default function Editor({
     };
     c.addEventListener("wheel", onWheel, { passive: false });
     return () => c.removeEventListener("wheel", onWheel);
-  }, [activeSlot, activeText, tab]);
+  }, [activeSlot, activeText, step]);
 
   const onStageKey = (e: React.KeyboardEvent) => {
-    const step = e.shiftKey ? 0.05 : 0.01;
-    const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const stepPx = e.shiftKey ? 0.05 : 0.01;
+    const moves: Record<string, [number, number]> = { ArrowLeft: [-stepPx, 0], ArrowRight: [stepPx, 0], ArrowUp: [0, -stepPx], ArrowDown: [0, stepPx] };
     if (moves[e.key]) {
       e.preventDefault();
       const [dx, dy] = moves[e.key];
@@ -367,26 +706,28 @@ export default function Editor({
     } else if ((e.key === "Delete" || e.key === "Backspace") && activeText) {
       setDesign((d) => ({ ...d, texts: d.texts.filter((t) => t.id !== activeText) }));
       setActiveText(undefined);
-    } else if (e.key === "Tab" && !e.shiftKey && product.slots.length > 1 && !activeText && activeSlot < product.slots.length - 1) {
+    } else if (e.key === "Tab" && !e.shiftKey && count > 1 && !activeText && activeSlot < count - 1) {
       e.preventDefault();
       setActiveSlot(activeSlot + 1);
     }
   };
 
   /* ── quality ── */
-  const dpis = design.slots.map((s, i) => slotDpi(s.photoId ? photos.get(s.photoId) : undefined, product.slots[i], s, dims.w, dims.h));
+  const dpis = design.slots.map((s, i) => slotDpi(s.photoId ? photos.get(s.photoId) : undefined, slots[i], s, dims.w, dims.h));
   const qualities = dpis.map(qualityOf);
   const anyLow = qualities.includes("low");
   const emptyCount = design.slots.filter((s) => !s.photoId).length;
-  const hasAnyPhoto = emptyCount < design.slots.length;
-
+  const hasAnyPhoto = emptyCount < count;
+  const placedCount = count - emptyCount;
+  const allSharp = placedCount > 0 && qualities.every((q, i) => !design.slots[i].photoId || q === "good");
   const slot = design.slots[activeSlot];
-  const text = design.texts.find((t) => t.id === activeText);
+  const photoList = [...photos.values()];
+  const waiting = photoList.filter((p) => !design.slots.some((s) => s.photoId === p.id)).length;
 
   /* ── save ── */
   const handleSave = async () => {
     setError(undefined);
-    if (!hasAnyPhoto && design.texts.length === 0) {
+    if (!hasAnyPhoto) {
       setError("Add at least one photo to continue.");
       return;
     }
@@ -399,29 +740,137 @@ export default function Editor({
       const art = renderArt(720);
       const thumbCanvas = document.createElement("canvas");
       thumbCanvas.width = thumbCanvas.height = 240;
-      drawMockup(thumbCanvas.getContext("2d")!, 240, product.mockup, art, design.shape);
+      drawMockup(thumbCanvas.getContext("2d")!, 240, product.mockup, art, design.shape, frameColour);
       const thumbnail = thumbCanvas.toDataURL("image/jpeg", 0.8);
       const used = new Set(design.slots.map((s) => s.photoId).filter(Boolean) as string[]);
       const id = initial?.id ?? uid("ds");
       await saveDesign({
         id,
         productSlug: product.slug,
-        design,
+        design: { ...design, layoutId: layout.id, options: opts },
         photos: [...photos.values()].filter((p) => used.has(p.id)).map(({ id, name, width, height, blob }) => ({ id, name, width, height, blob })),
         thumbnail,
         updatedAt: nowMs(),
       });
-      onSave({ designId: id, thumbnail, lowRes: anyLow });
+      if (!initial) deleteDesign(draftId).catch(() => {});
+      onSave({ designId: id, thumbnail, lowRes: anyLow, sizeId: size.id, sizeLabel, unitPrice: quote.unit, unitMrp: quote.mrp, finishId, optionsLabel: optSum.label || undefined, quantity: qty });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong saving your design.");
       setSaving(false);
     }
   };
 
-  const photoList = [...photos.values()];
+  /* ── autosave the unfinished design (not while the resume question is open) ── */
+  useEffect(() => {
+    if (initial || draft || saving || photos.size === 0) return;
+    const t = window.setTimeout(() => {
+      saveDesign({
+        id: draftId,
+        productSlug: product.slug,
+        design: { ...design, layoutId: layout.id },
+        photos: [...photos.values()].map(({ id, name, width, height, blob }) => ({ id, name, width, height, blob })),
+        thumbnail: "",
+        updatedAt: nowMs(),
+      }).catch(() => {});
+    }, 800);
+    return () => window.clearTimeout(t);
+  }, [design, photos, initial, draft, saving, draftId, product.slug, layout.id]);
+
+  const resumeDraft = async () => {
+    const d = draft;
+    if (!d) return;
+    setDraft(undefined);
+    const map = new Map<string, EditorPhoto>();
+    for (const p of d.photos) {
+      const url = URL.createObjectURL(p.blob);
+      try {
+        map.set(p.id, { ...p, url, img: await loadImage(url) });
+      } catch {}
+    }
+    setPhotos(map);
+    hist.current.skip = true;
+    setDesign((cur) => ({ ...cur, ...d.design, shape: cur.shape }));
+    setActiveSlot(0);
+  };
+  const startFresh = () => {
+    setDraft(undefined);
+    deleteDesign(draftId).catch(() => {});
+  };
+
+  /* ── swipe beside the frame (or the arrows) to try every layout ── */
+  const [layoutFlash, setLayoutFlash] = useState<string>();
+  const flashTimer = useRef(0);
+  const cycleLayout = (dir: 1 | -1) => {
+    if (layouts.length < 2) return;
+    const i = layouts.findIndex((l) => l.id === layout.id);
+    const next = layouts[(i + dir + layouts.length) % layouts.length];
+    setDesign((d) => ({ ...d, layoutId: next.id }));
+    setLayoutFlash(`${next.name} · ${layouts.indexOf(next) + 1} of ${layouts.length}`);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setLayoutFlash(undefined), 1400);
+  };
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onStageAreaDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // the frame itself is for moving photos; swiping works on the space around it
+    if ((e.target as HTMLElement).closest("canvas, button")) return;
+    swipeStart.current = { x: e.clientX, y: e.clientY };
+  };
+  const onStageAreaUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = swipeStart.current;
+    swipeStart.current = null;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) cycleLayout(dx < 0 ? 1 : -1);
+  };
+
+  const primary = () => {
+    if (step === "review") return void handleSave();
+    if (!hasAnyPhoto) {
+      setPanel("photos");
+      fileRef.current?.click();
+      return;
+    }
+    setPanel(null);
+    setStep("review");
+  };
+
+  const tools: { id: Panel; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: "photos", label: "Photos", Icon: ImageIcon },
+    ...(profile.tools.layout ? [{ id: "layout" as Panel, label: "Layout", Icon: LayoutGrid }] : []),
+    ...(profile.tools.style ? [{ id: "style" as Panel, label: "Style", Icon: SlidersHorizontal }] : []),
+    ...(product.allowText ? [{ id: "text" as Panel, label: "Text", Icon: Type }] : []),
+  ];
+
+  const ctaLabel = step === "review" ? (saving ? "Saving…" : initial ? "Update cart" : "Add to cart") : hasAnyPhoto ? `Next: ${profile.stepTitle}` : "Add your photos";
+  const segBtn = (on: boolean) =>
+    cn("px-3 py-1.5 text-sm font-semibold transition-colors first:rounded-l-lg last:rounded-r-lg", on ? "bg-brand-100 text-brand-900 ring-1 ring-inset ring-brand-300" : "text-ink hover:bg-surface");
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-white" role="dialog" aria-modal="true" aria-labelledby="editor-title" ref={dialogRef}>
+    <div className={cn("fixed inset-0 z-[80] flex flex-col", step === "review" ? "bg-white" : "bg-[#f7f9fc]")} role="dialog" aria-modal="true" aria-labelledby="editor-title" ref={dialogRef}>
+      {draft && (
+        <div className="absolute inset-0 z-[5] flex items-center justify-center bg-[#111827]/45 p-4 backdrop-blur-[2px]">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="resume-title" aria-describedby="resume-desc" className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#EAF4FD] text-[#1E88E5]">
+              <History className="size-6" aria-hidden="true" />
+            </span>
+            <h3 id="resume-title" className="mt-4 text-xl font-bold">
+              Resume design?
+            </h3>
+            <p id="resume-desc" className="mt-1.5 text-sm text-muted">
+              You left a design here with {draft.photos.length} {draft.photos.length === 1 ? "photo" : "photos"}. Pick up where you stopped, or start again.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button type="button" onClick={startFresh} className="h-12 rounded-xl border border-line font-semibold hover:bg-surface">
+                Start fresh
+              </button>
+              <button type="button" onClick={resumeDraft} autoFocus className="h-12 rounded-xl bg-[#1E88E5] font-semibold text-white hover:brightness-95">
+                Resume design
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* hidden font samples make sure @font-face rules are present for the canvas */}
       <div aria-hidden="true" className="pointer-events-none absolute h-0 overflow-hidden opacity-0">
         {editorFonts.map((f) => (
@@ -430,361 +879,544 @@ export default function Editor({
           </span>
         ))}
       </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Upload photos"
+        onChange={(e) => {
+          if (e.target.files) addFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
 
-      <header className="flex items-center justify-between gap-3 border-b border-line px-3 py-2 sm:px-5">
-        <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-surface" aria-label="Close editor without saving">
-          <X className="size-5" aria-hidden="true" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h2 id="editor-title" className="truncate text-sm font-bold sm:text-base">
-            Personalise: {product.name}
-          </h2>
-          <p className="text-xs text-muted">
-            {sizeLabel} · {design.shape === "circle" ? "Round" : design.shape[0].toUpperCase() + design.shape.slice(1)}
-          </p>
+      {/* top bar: close/back · undo · redo — step — shuffle */}
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2.5 sm:px-5 sm:py-3">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => (step === "review" ? setStep("design") : onClose())}
+            className="flex size-10 items-center justify-center rounded-xl border border-line bg-white hover:bg-surface"
+            aria-label={step === "review" ? "Back to design" : "Close the editor without saving"}
+          >
+            {step === "review" ? <ArrowLeft className="size-5" aria-hidden="true" /> : <X className="size-5" aria-hidden="true" />}
+          </button>
+          {step === "design" && (
+            <>
+              <button type="button" onClick={undo} disabled={!histSize.past} className="flex size-10 items-center justify-center rounded-xl border border-line bg-white hover:bg-surface disabled:opacity-35" aria-label="Undo">
+                <Undo2 className="size-[18px]" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={redo} disabled={!histSize.future} className="flex size-10 items-center justify-center rounded-xl border border-line bg-white hover:bg-surface disabled:opacity-35" aria-label="Redo">
+                <Redo2 className="size-[18px]" aria-hidden="true" />
+              </button>
+            </>
+          )}
         </div>
-        <div className="flex shrink-0 rounded-full bg-surface p-1 text-sm font-semibold" role="tablist" aria-label="Editor view">
-          {(["edit", "preview"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={cn("rounded-full px-3 py-1.5", tab === t ? "bg-white text-brand shadow" : "text-muted")}
-            >
-              {t === "edit" ? "Design" : "Preview"}
+        <div className="text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted">Step {step === "design" ? 1 : 2} of 2</p>
+          <h2 id="editor-title" className="text-base font-bold sm:text-lg">
+            {step === "design" ? "Design" : profile.stepTitle}
+          </h2>
+        </div>
+        <div className="flex justify-end">
+          {step === "design" && count > 1 && (
+            <button type="button" onClick={shuffleAll} className="flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-semibold hover:bg-surface">
+              <Shuffle className="size-4" aria-hidden="true" /> <span className="max-sm:sr-only">Shuffle</span>
             </button>
-          ))}
+          )}
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* Stage */}
-        <div
-          className={cn("relative h-[42dvh] min-w-0 shrink-0 overflow-hidden bg-surface lg:h-auto lg:flex-1", dragOver && "ring-4 ring-inset ring-accent")}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragOver(false);
-            if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-          }}
-        >
-          {/* while the upload tip shows, keep the design area clear of it */}
+      {step === "design" ? (
+        <>
+          {/* stage */}
           <div
-            ref={stageRef}
-            className={cn("absolute inset-x-4 top-4 flex items-center justify-center", tab === "edit" && !hasAnyPhoto ? "bottom-11" : "bottom-4")}
+            className={cn("relative min-h-0 flex-1", dragOver && "ring-4 ring-inset ring-brand-300")}
+            onPointerDown={onStageAreaDown}
+            onPointerUp={onStageAreaUp}
+            onPointerCancel={() => (swipeStart.current = null)}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+            }}
           >
-            {tab === "edit" ? (
+            <div ref={stageRef} className={cn("absolute inset-x-4 top-3 sm:inset-x-20 flex items-center justify-center", panel ? "bottom-3" : showSamples ? "bottom-8" : hasAnyPhoto ? "bottom-[4.25rem]" : "bottom-3")}>
               <canvas
                 ref={canvasRef}
                 style={{ width: stage.w, height: stage.h, touchAction: "none" }}
-                className="cursor-grab rounded-sm shadow-lg active:cursor-grabbing"
+                className="cursor-grab bg-white shadow-[0_24px_60px_-24px_rgba(29,53,87,0.45)] active:cursor-grabbing"
                 tabIndex={0}
                 role="img"
-                aria-label={`Design canvas. ${activeText ? "Text selected" : `Photo space ${activeSlot + 1} of ${product.slots.length} selected`}. Drag to reposition, arrow keys to nudge, plus and minus to zoom.`}
+                aria-label={`Design for ${product.name}, ${sizeLabel}. ${showSamples ? "Showing sample photos." : activeText ? "Text selected." : `Photo ${activeSlot + 1} of ${count} selected.`} Drag to reposition, arrow keys to nudge, plus and minus to zoom.`}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
                 onKeyDown={onStageKey}
               />
-            ) : (
-              <canvas ref={previewRef} className="aspect-square w-full max-w-[560px] rounded-2xl" role="img" aria-label={`Preview of your design on the ${product.name}`} />
-            )}
-          </div>
-          {tab === "edit" && !hasAnyPhoto && (
-            <p className="pointer-events-none absolute inset-x-0 bottom-3 px-4 text-center text-xs leading-snug text-muted">
-              Tip: drop photos here, or tap a photo space to upload
-            </p>
-          )}
-        </div>
-
-        {/* Controls */}
-        <div className="flex min-h-0 w-full flex-1 flex-col border-t border-line lg:w-[380px] lg:flex-none lg:border-l lg:border-t-0">
-          <div className="flex-1 space-y-5 overflow-y-auto p-4">
-            {/* live mockup (desktop) */}
-            <div className="hidden lg:block">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Live preview</p>
-              <canvas ref={miniRef} className="aspect-square w-40 rounded-xl" aria-hidden="true" />
             </div>
-
-            {/* photos */}
-            <section aria-labelledby="ed-photos">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 id="ed-photos" className="text-sm font-bold">
-                  Photos {product.slots.length > 1 && <span className="font-normal text-muted">({product.slots.length - emptyCount}/{product.slots.length} filled)</span>}
-                </h3>
-                <button type="button" onClick={() => fileRef.current?.click()} className="btn-outline px-3 py-1.5 text-xs">
-                  <Upload className="size-4" aria-hidden="true" /> Upload
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  tabIndex={-1}
-                  aria-label="Upload photos"
-                  onChange={(e) => {
-                    if (e.target.files) addFiles(e.target.files);
-                    e.target.value = "";
-                  }}
-                />
-              </div>
-              {photoList.length === 0 ? (
+            {layouts.length > 1 && !panel && (
+              <>
                 <button
                   type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-line p-5 text-sm text-muted hover:border-brand hover:text-brand"
+                  onClick={() => cycleLayout(-1)}
+                  className="absolute left-3 top-1/2 flex size-11 max-sm:hidden -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/90 text-ink shadow-soft backdrop-blur hover:bg-white sm:left-6"
+                  aria-label="Previous layout"
                 >
-                  <ImagePlus className="size-7" aria-hidden="true" />
-                  <span className="font-semibold">Add photos from your phone or computer</span>
-                  <span className="text-xs">JPG, PNG or WebP · or drag and drop</span>
+                  <ChevronLeft className="size-5" aria-hidden="true" />
                 </button>
-              ) : (
-                <>
-                  <ul className="flex flex-wrap gap-2" aria-label="Your photos — choose one to place it in the selected space">
-                    {photoList.map((p) => {
-                      const inUse = design.slots.some((s) => s.photoId === p.id);
-                      return (
-                        <li key={p.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveText(undefined);
-                              updateSlot(activeSlot, { ...emptySlot(), photoId: p.id });
-                            }}
-                            className={cn("relative block size-14 overflow-hidden rounded-lg border-2", slot?.photoId === p.id ? "border-accent" : "border-transparent")}
-                            aria-label={`Use ${p.name} in photo space ${activeSlot + 1}`}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={p.url} alt="" className="h-full w-full object-cover" />
-                            {inUse && (
-                              <span className="absolute bottom-0.5 right-0.5 rounded-full bg-brand p-0.5 text-white">
-                                <Check className="size-3" aria-hidden="true" />
-                              </span>
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {product.slots.length > 1 && (
-                    <div className="mt-3">
-                      <p className="mb-1 text-xs text-muted">Select a photo space to edit:</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {product.slots.map((_, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            onClick={() => {
-                              setActiveSlot(i);
-                              setActiveText(undefined);
-                            }}
-                            aria-pressed={!activeText && activeSlot === i}
-                            className={cn(
-                              "flex size-8 items-center justify-center rounded-lg border text-xs font-bold",
-                              !activeText && activeSlot === i ? "border-accent bg-accent-50 text-accent-700" : "border-line",
-                              !design.slots[i].photoId && "border-dashed text-muted",
-                            )}
-                          >
-                            {i + 1}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
+                <button
+                  type="button"
+                  onClick={() => cycleLayout(1)}
+                  className="absolute right-3 top-1/2 flex size-11 max-sm:hidden -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/90 text-ink shadow-soft backdrop-blur hover:bg-white sm:right-6"
+                  aria-label="Next layout"
+                >
+                  <ChevronRight className="size-5" aria-hidden="true" />
+                </button>
+              </>
+            )}
+            <p
+              aria-live="polite"
+              className={cn(
+                "pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-[#111827]/80 px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity duration-200",
+                layoutFlash ? "opacity-100" : "opacity-0",
               )}
-              {error && (
-                <p role="alert" className="mt-2 text-sm text-sale">
-                  {error}
-                </p>
-              )}
-            </section>
-
-            {/* adjust selected photo */}
-            {slot?.photoId && !activeText && (
-              <section aria-labelledby="ed-adjust" className="space-y-3">
-                <h3 id="ed-adjust" className="flex items-center gap-1.5 text-sm font-bold">
-                  <Move className="size-4" aria-hidden="true" /> Crop &amp; position {product.slots.length > 1 && `· space ${activeSlot + 1}`}
-                </h3>
-                <p className="text-xs text-muted">Drag the photo to move it. Zoom in to crop tighter.</p>
-                <Slider
-                  label="Zoom"
-                  min={1}
-                  max={MAX_ZOOM}
-                  step={0.01}
-                  value={slot.zoom}
-                  display={`${Math.round(slot.zoom * 100)}%`}
-                  onChange={(v) => updateSlot(activeSlot, { zoom: v })}
-                  icons={[Minus, Plus]}
-                />
-                <Slider
-                  label="Rotate"
-                  min={-180}
-                  max={180}
-                  step={1}
-                  value={slot.rotation}
-                  display={`${slot.rotation}°`}
-                  onChange={(v) => updateSlot(activeSlot, { rotation: v })}
-                  icons={[RotateCcw, RotateCw]}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={() => updateSlot(activeSlot, { rotation: ((slot.rotation + 90 + 180) % 360) - 180 })}>
-                    <RotateCw className="size-4" aria-hidden="true" /> Rotate 90°
-                  </button>
-                  <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={() => updateSlot(activeSlot, { zoom: 1, rotation: 0, offsetX: 0, offsetY: 0 })}>
-                    Reset
-                  </button>
-                  <button type="button" className="btn-ghost px-3 py-1.5 text-xs text-sale" onClick={() => updateSlot(activeSlot, emptySlot())}>
-                    <Trash2 className="size-4" aria-hidden="true" /> Remove
-                  </button>
-                </div>
-                <QualityNote dpi={dpis[activeSlot]} />
-              </section>
-            )}
-
-            {/* shape / orientation */}
-            {design.shape === "rectangle" && (
-              <section aria-labelledby="ed-orient">
-                <h3 id="ed-orient" className="mb-2 text-sm font-bold">
-                  Orientation
-                </h3>
-                <div className="flex gap-2">
-                  {[
-                    { v: false, label: "Portrait", Icon: RectangleVertical },
-                    { v: true, label: "Landscape", Icon: RectangleHorizontal },
-                  ].map(({ v, label, Icon }) => (
-                    <button
-                      key={label}
-                      type="button"
-                      aria-pressed={!!design.landscape === v}
-                      onClick={() => setDesign((d) => ({ ...d, landscape: v }))}
-                      className={cn("flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm", !!design.landscape === v ? "border-brand bg-brand-50 text-brand" : "border-line")}
-                    >
-                      <Icon className="size-4" aria-hidden="true" />
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* text */}
-            {product.allowText && (
-              <section aria-labelledby="ed-text" className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 id="ed-text" className="text-sm font-bold">
-                    Text
-                  </h3>
-                  <button type="button" onClick={addText} className="btn-outline px-3 py-1.5 text-xs">
-                    <Type className="size-4" aria-hidden="true" /> Add text
-                  </button>
-                </div>
-                {design.texts.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {design.texts.map((t, i) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setActiveText(t.id)}
-                        aria-pressed={activeText === t.id}
-                        className={cn("max-w-[10rem] truncate rounded-lg border px-2 py-1 text-xs", activeText === t.id ? "border-accent bg-accent-50" : "border-line")}
-                      >
-                        {t.text.split("\n")[0] || `Text ${i + 1}`}
-                      </button>
-                    ))}
-                  </div>
+            >
+              {layoutFlash}
+            </p>
+            {!showSamples && hasAnyPhoto && !panel && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5">
+                {allSharp && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-900 shadow-soft ring-1 ring-line">
+                    <Sparkles className="size-3.5 text-brand" aria-hidden="true" /> Your {placedCount === 1 ? "photo already looks" : "photos already look"} great
+                  </span>
                 )}
-                {text && (
-                  <div className="space-y-3 rounded-xl border border-line p-3">
-                    <label className="block">
-                      <span className="label">Your text</span>
-                      <textarea className="input" rows={2} maxLength={80} value={text.text} onChange={(e) => updateText(text.id, { text: e.target.value })} />
-                    </label>
-                    <fieldset>
-                      <legend className="label">Font</legend>
-                      <div className="flex flex-wrap gap-1.5">
-                        {editorFonts.map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            onClick={() => updateText(text.id, { fontId: f.id })}
-                            aria-pressed={text.fontId === f.id}
-                            className={cn("rounded-lg border px-2.5 py-1 text-base", f.className, text.fontId === f.id ? "border-brand bg-brand-50" : "border-line")}
-                          >
-                            {f.label}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-                    <fieldset>
-                      <legend className="label">Colour</legend>
-                      <div className="flex flex-wrap gap-2">
-                        {textColors.map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => updateText(text.id, { color: c })}
-                            aria-pressed={text.color === c}
-                            aria-label={`Colour ${c}`}
-                            className={cn("size-8 rounded-full border-2", text.color === c ? "border-accent ring-2 ring-accent/40" : "border-line")}
-                            style={{ background: c }}
-                          />
-                        ))}
-                      </div>
-                    </fieldset>
-                    <Slider label="Size" min={0.03} max={0.2} step={0.005} value={text.size} display={`${Math.round(text.size * 100)}`} onChange={(v) => updateText(text.id, { size: v })} />
-                    <p className="text-xs text-muted">Drag the text on the design to move it.</p>
-                    <button
-                      type="button"
-                      className="btn-ghost px-3 py-1.5 text-xs text-sale"
-                      onClick={() => {
-                        setDesign((d) => ({ ...d, texts: d.texts.filter((t) => t.id !== text.id) }));
-                        setActiveText(undefined);
-                      }}
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" /> Delete text
-                    </button>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {anyLow && (
-              <div role="alert" className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                <p>
-                  <strong>Low resolution:</strong>{" "}
-                  {qualities
-                    .map((q, i) => (q === "low" ? (product.slots.length > 1 ? `space ${i + 1}` : "your photo") : null))
-                    .filter(Boolean)
-                    .join(", ")}{" "}
-                  may print blurry at {sizeLabel}. Try zooming out, a smaller size, or the original photo rather than a screenshot or WhatsApp copy.
-                </p>
+                <p className="text-center text-[11px] text-muted">{count > 1 ? "Click a photo to adjust it, or drag one onto another to swap" : "Click your photo to adjust it"}</p>
               </div>
             )}
-          </div>
-
-          <div className="border-t border-line p-3">
-            {confirmEmpty && emptyCount > 0 && (
-              <p className="mb-2 text-sm text-amber-800" role="status">
-                {emptyCount} photo {emptyCount === 1 ? "space is" : "spaces are"} still empty and will print blank. Tap again to save anyway.
+            {showSamples && !panel && (
+              <p className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+                Sample photos · yours replace them{layouts.length > 1 ? " · swipe beside the frame for more layouts" : ""}
               </p>
             )}
-            <button type="button" onClick={handleSave} disabled={saving} className="btn-primary w-full py-3 text-base">
-              {saving ? "Saving…" : initial ? "Update design" : anyLow ? "Save anyway & add to cart" : "Save & add to cart"}
-            </button>
           </div>
+
+          {/* panel + dock */}
+          <div className="mx-auto w-full max-w-[1000px] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
+            {panel && (
+              <section aria-labelledby="panel-title" className="mb-3 max-h-[44dvh] overflow-y-auto rounded-3xl border border-line bg-white p-4 shadow-[0_18px_50px_-30px_rgba(29,53,87,0.5)] sm:p-5">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3 id="panel-title" className="text-lg font-bold">
+                    {panel === "photos" ? "Your photos" : panel === "layout" ? "Layout" : panel === "style" ? "Style" : "Text on the frame"}
+                  </h3>
+                  <button type="button" onClick={() => setPanel(null)} className="flex size-9 items-center justify-center rounded-full border border-line hover:bg-surface" aria-label="Close panel">
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                {panel === "photos" && (
+                  <div className="space-y-4">
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/60 p-5 text-center hover:bg-brand-50"
+                    >
+                      <span className="flex size-11 items-center justify-center rounded-xl bg-brand-500 text-white">
+                        <Upload className="size-5" aria-hidden="true" />
+                      </span>
+                      <span className="font-bold">{photoList.length ? "Add more photos" : "Add your photos"}</span>
+                      <span className="text-xs text-muted">
+                        {range.max > 1 ? `Choose ${range.min} to ${range.max}` : "Choose one photo"}. {showSamples ? "They replace the sample photos." : ""} JPG, PNG or WebP, or drag them onto the design.
+                      </span>
+                    </button>
+
+                    {photoList.length > 0 && (
+                      <ul className="flex flex-wrap gap-2" aria-label="Your photos. Choose one to place it in the selected space.">
+                        {photoList.map((p) => {
+                          const inUse = design.slots.some((s) => s.photoId === p.id);
+                          return (
+                            <li key={p.id}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveText(undefined);
+                                  updateSlot(activeSlot, { ...emptySlot(), photoId: p.id });
+                                }}
+                                className={cn("relative block size-14 overflow-hidden rounded-lg border-2", slot?.photoId === p.id ? "border-brand-500" : "border-transparent")}
+                                aria-label={`Use ${p.name} in photo ${activeSlot + 1}`}
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={p.url} alt="" className="h-full w-full object-cover" />
+                                {inUse && (
+                                  <span className="absolute bottom-0.5 right-0.5 rounded-full bg-brand p-0.5 text-white">
+                                    <Check className="size-3" aria-hidden="true" />
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+
+                    {slot?.photoId && !activeText && (
+                      <div className="space-y-3 rounded-2xl bg-surface/60 p-3">
+                        <p className="text-sm font-bold">
+                          Photo {activeSlot + 1}
+                          <span className="ml-1 font-normal text-muted">· drag it on the design to reposition</span>
+                        </p>
+                        <Slider label="Zoom" min={1} max={MAX_ZOOM} step={0.01} value={slot.zoom} display={`${Math.round(slot.zoom * 100)}%`} onChange={(v) => updateSlot(activeSlot, { zoom: v })} icons={[Minus, Plus]} />
+                        <Slider label="Rotate" min={-180} max={180} step={1} value={slot.rotation} display={`${slot.rotation}°`} onChange={(v) => updateSlot(activeSlot, { rotation: v })} icons={[RotateCcw, RotateCw]} />
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-xs font-semibold">Show</span>
+                          <div role="radiogroup" aria-label="How the photo sits in its space" className="flex rounded-full bg-white p-0.5 ring-1 ring-line">
+                            {(
+                              [
+                                [false, "Fill"],
+                                [true, "Fit"],
+                              ] as const
+                            ).map(([fit, label]) => (
+                              <button
+                                key={label}
+                                type="button"
+                                role="radio"
+                                aria-checked={!!slot.fit === fit}
+                                onClick={() => updateSlot(activeSlot, { fit, zoom: 1, offsetX: 0, offsetY: 0 })}
+                                className={cn("rounded-full px-3.5 py-1 text-xs font-semibold transition-colors", !!slot.fit === fit ? "bg-brand text-white" : "text-muted hover:text-ink")}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <p className="-mt-1 text-[11px] text-muted">{slot.fit ? "The whole photo shows; the background fills the rest." : "The photo fills the space; edges may be cropped."}</p>
+                        <Slider label="Brightness" min={50} max={150} step={1} value={slot.brightness ?? 100} display={`${slot.brightness ?? 100}%`} onChange={(v) => updateSlot(activeSlot, { brightness: Math.round(v) })} icons={[Minus, Plus]} />
+                        <Slider label="Contrast" min={50} max={150} step={1} value={slot.contrast ?? 100} display={`${slot.contrast ?? 100}%`} onChange={(v) => updateSlot(activeSlot, { contrast: Math.round(v) })} icons={[Minus, Plus]} />
+                        <Slider label="Saturation" min={0} max={200} step={1} value={slot.saturation ?? 100} display={`${slot.saturation ?? 100}%`} onChange={(v) => updateSlot(activeSlot, { saturation: Math.round(v) })} icons={[Minus, Plus]} />
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={() => updateSlot(activeSlot, { rotation: ((slot.rotation + 90 + 180) % 360) - 180 })}>
+                            <RotateCw className="size-4" aria-hidden="true" /> Rotate 90°
+                          </button>
+                          <button type="button" className="btn-ghost px-3 py-1.5 text-xs" onClick={() => updateSlot(activeSlot, { zoom: 1, rotation: 0, offsetX: 0, offsetY: 0, brightness: 100, contrast: 100, saturation: 100, fit: false })}>
+                            Reset
+                          </button>
+                          <button type="button" className="btn-ghost px-3 py-1.5 text-xs text-sale" onClick={() => updateSlot(activeSlot, emptySlot())}>
+                            <Trash2 className="size-4" aria-hidden="true" /> Remove
+                          </button>
+                        </div>
+                        <QualityNote dpi={dpis[activeSlot]} />
+                      </div>
+                    )}
+                    {error && (
+                      <p role="alert" className="text-sm text-sale">
+                        {error}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {panel === "layout" && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      {range.max > range.min ? (
+                        <div className="flex items-center gap-3">
+                          <button type="button" onClick={() => setDesign((d) => setCount(d.slots.length - 1, d))} disabled={count <= range.min} className="flex size-10 items-center justify-center rounded-full border border-line hover:bg-surface disabled:opacity-35" aria-label="One photo fewer">
+                            <Minus className="size-4" aria-hidden="true" />
+                          </button>
+                          <span className="min-w-[2ch] text-center text-3xl font-bold tabular-nums" aria-live="polite">
+                            {count}
+                          </span>
+                          <button type="button" onClick={() => setDesign((d) => setCount(d.slots.length + 1, d))} disabled={count >= range.max} className="flex size-10 items-center justify-center rounded-full border border-line hover:bg-surface disabled:opacity-35" aria-label="One photo more">
+                            <Plus className="size-4" aria-hidden="true" />
+                          </button>
+                          <span className="text-sm text-muted">{count === 1 ? "photo" : "photos"}</span>
+                        </div>
+                      ) : (
+                        <span className="text-sm text-muted">{count === 1 ? "1 photo" : `${count} photos`}</span>
+                      )}
+                      {orientable && (
+                        <div className="flex rounded-lg border border-line" role="group" aria-label="Shape">
+                          {[
+                            { id: "portrait", label: "Portrait", on: orientation === "Portrait", set: { landscape: naturalLandscape, square: false } },
+                            { id: "landscape", label: "Landscape", on: orientation === "Landscape", set: { landscape: !naturalLandscape, square: false } },
+                            { id: "square", label: "Square", on: orientation === "Square", set: { landscape: false, square: true } },
+                          ].map((o) => (
+                            <button key={o.id} type="button" aria-pressed={o.on} onClick={() => setDesign((d) => ({ ...d, ...o.set }))} className={segBtn(o.on)}>
+                              {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {count > 1 && (
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => setDesign((d) => shufflePhotos(d))} disabled={!hasAnyPhoto} className="btn-outline px-3 py-1.5 text-sm disabled:opacity-40">
+                          <Shuffle className="size-4" aria-hidden="true" /> Rearrange
+                        </button>
+                        <button type="button" onClick={bestPhotoBig} disabled={!hasAnyPhoto} className="btn-outline px-3 py-1.5 text-sm disabled:opacity-40">
+                          <Star className="size-4" aria-hidden="true" /> Best photo big
+                        </button>
+                      </div>
+                    )}
+
+                    <ul className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1" aria-label="Layouts">
+                      {layouts.map((l) => (
+                        <li key={l.id} className="shrink-0">
+                          <button type="button" onClick={() => setDesign((d) => ({ ...d, layoutId: l.id }))} aria-pressed={l.id === layout.id} className="group flex w-[92px] flex-col items-center gap-1.5">
+                            <span className={cn("flex h-[76px] w-full items-center justify-center rounded-xl border-2 bg-white", l.id === layout.id ? "border-brand-500" : "border-line group-hover:border-brand-300")}>
+                              <LayoutThumb layout={l} aspect={aspect} active={l.id === layout.id} />
+                            </span>
+                            <span className={cn("text-xs font-semibold", l.id === layout.id ? "text-brand" : "text-ink")}>{l.name}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-muted">
+                      {layouts.length} {layouts.length === 1 ? "layout" : "layouts"} for {count} {count === 1 ? "photo" : "photos"}.
+                      {waiting > 0 ? ` + brings in one of ${waiting} waiting.` : ""} Tap a photo on the design to crop it.
+                    </p>
+                  </div>
+                )}
+
+                {panel === "style" && (
+                  <div className="grid gap-5 sm:grid-cols-[auto_auto_1fr]">
+                    {count > 1 && (
+                      <fieldset>
+                        <legend className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Gaps</legend>
+                        <div className="flex rounded-lg border border-line">
+                          {(["none", "thin", "wide"] as const).map((g) => (
+                            <button key={g} type="button" aria-pressed={gap === g} onClick={() => setDesign((d) => ({ ...d, gap: g }))} className={segBtn(gap === g)}>
+                              {g[0].toUpperCase() + g.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                      </fieldset>
+                    )}
+                    <fieldset>
+                      <legend className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Border</legend>
+                      <div className="flex rounded-lg border border-line">
+                        {(["none", "slim", "wide"] as const).map((b) => (
+                          <button key={b} type="button" aria-pressed={border === b} onClick={() => setDesign((d) => ({ ...d, border: b }))} className={segBtn(border === b)}>
+                            {b[0].toUpperCase() + b.slice(1)}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <fieldset>
+                      <legend className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Background</legend>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {BACKGROUNDS.map((b) => {
+                          const on = (design.background ?? "#ffffff") === b.value;
+                          return (
+                            <button
+                              key={b.value}
+                              type="button"
+                              aria-pressed={on}
+                              aria-label={b.label}
+                              onClick={() => setDesign((d) => ({ ...d, background: b.value }))}
+                              className={cn("size-9 rounded-full border", on ? "ring-2 ring-brand-500 ring-offset-2" : "border-line")}
+                              style={{ background: b.value }}
+                            />
+                          );
+                        })}
+                        <label className="relative size-9 cursor-pointer overflow-hidden rounded-full border border-line bg-[conic-gradient(#f87171,#facc15,#4ade80,#60a5fa,#c084fc,#f87171)]" title="Custom colour">
+                          <span className="sr-only">Custom colour</span>
+                          <input type="color" value={design.background ?? "#ffffff"} onChange={(e) => setDesign((d) => ({ ...d, background: e.target.value }))} className="absolute inset-0 cursor-pointer opacity-0" />
+                        </label>
+                      </div>
+                    </fieldset>
+                    <p className="text-xs text-muted sm:col-span-3">The background colour shows behind your title and in the gaps and the border.</p>
+                  </div>
+                )}
+
+                {panel === "text" && (
+                  <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Title</span>
+                        <input className="input" maxLength={40} placeholder="e.g. Our first year" value={design.title?.text ?? ""} onChange={(e) => setTitle({ text: e.target.value })} />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
+                          Second line <span className="font-normal normal-case tracking-normal">optional</span>
+                        </span>
+                        <input className="input" maxLength={40} placeholder="e.g. 2026 or a date" value={design.title?.sub ?? ""} onChange={(e) => setTitle({ sub: e.target.value })} />
+                      </label>
+                    </div>
+                    <div className="space-y-3">
+                      <fieldset>
+                        <legend className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Font</legend>
+                        <div className="grid grid-cols-6 gap-1.5">
+                          {editorFonts.map((f) => {
+                            const on = (design.title?.fontId ?? "elegant") === f.id;
+                            return (
+                              <button
+                                key={f.id}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => setTitle({ fontId: f.id })}
+                                className={cn("flex flex-col items-center rounded-lg border px-1.5 py-1.5", on ? "border-brand-500 bg-brand-50" : "border-line hover:border-brand-300")}
+                              >
+                                <span className={cn("text-xl leading-none", f.className, f.style === "italic" && "italic")}>Aa</span>
+                                <span className="mt-1 text-[10px] text-muted">{f.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Place</span>
+                          <div className="flex rounded-lg border border-line">
+                            {(["top", "bottom"] as const).map((pl) => {
+                              const on = (design.title?.place ?? "bottom") === pl;
+                              return (
+                                <button key={pl} type="button" aria-pressed={on} onClick={() => setTitle({ place: pl })} className={segBtn(on)}>
+                                  {pl === "top" ? "Top" : "Bottom"}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <button type="button" onClick={suggestTitle} className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-1.5 text-sm font-semibold text-brand ring-1 ring-brand-200 hover:bg-brand-100">
+                          <Sparkles className="size-4" aria-hidden="true" /> Suggest a title
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted lg:col-span-2">The photos make room for the title; the price stays the same.</p>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* dock: tools + price button */}
+            <div className="flex flex-col gap-2 rounded-3xl border border-line bg-white p-2 shadow-[0_18px_50px_-30px_rgba(29,53,87,0.5)] sm:flex-row sm:items-center sm:gap-3 sm:p-2.5">
+              <div className="grid flex-1 grid-cols-4 sm:flex sm:justify-center sm:gap-2" role="toolbar" aria-label="Design tools">
+                {tools.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={panel === id}
+                    onClick={() => setPanel((p) => (p === id ? null : id))}
+                    className={cn("flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:min-w-[72px]", panel === id ? "text-brand" : "text-ink hover:bg-surface")}
+                  >
+                    <Icon className="size-5" aria-hidden="true" />
+                    <span className={cn(panel === id && "underline decoration-2 underline-offset-4")}>{label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="relative">
+                {hasAnyPhoto && !tipSeen && !panel && (
+                  <div role="status" className="absolute bottom-full right-0 z-10 mb-3 w-[min(300px,calc(100vw-2rem))] rounded-2xl bg-[#111827] p-3.5 text-sm text-white shadow-xl">
+                    <p>When it looks right, choose the size and finish next.</p>
+                    <button type="button" onClick={dismissTip} className="mt-2 rounded-full bg-white px-3.5 py-1 text-xs font-bold text-[#111827] hover:bg-[#EAF4FD]">
+                      Got it
+                    </button>
+                    <span aria-hidden="true" className="absolute -bottom-1.5 right-10 size-3 rotate-45 bg-[#111827]" />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hasAnyPhoto && !tipSeen) dismissTip();
+                    primary();
+                  }}
+                  className="flex h-12 w-full items-center justify-between gap-3 rounded-2xl bg-[linear-gradient(90deg,#3A9BEF,#1E88E5)] px-5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(30,136,229,0.9)] transition-all hover:-translate-y-px hover:brightness-95 sm:h-14 sm:min-w-[300px]"
+                >
+                  <span>{ctaLabel}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="h-6 w-px bg-white/30" aria-hidden="true" />
+                    <span className="tabular-nums">from {formatINR(fromPrice)}</span>
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      ) : (
+        /* ── step 2: size & finish ── */
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <SizeFinishStep
+            art={artUrl}
+            rating={product.rating}
+            reviewCount={product.reviewCount}
+            dispatchDays={product.dispatchDays}
+            finishes={finishes}
+            profile={profile}
+            options={opts}
+            onOption={(g, c) => setOpts((o) => ({ ...o, [g]: c }))}
+            sizes={sizeList}
+            sizeId={sizeId}
+            onSize={setSizeId}
+            finishId={finishId}
+            onFinish={chooseFinish}
+            orientation={orientation}
+            orientations={finishes ? ["Portrait", "Landscape"] : orientable ? ["Portrait", "Landscape", "Square"] : []}
+            onOrientation={setOrientation}
+            printW={+dims.w.toFixed(1)}
+            printH={+dims.h.toFixed(1)}
+            qty={qty}
+            maxQty={product.maxQuantity}
+            onQty={setQty}
+            quote={quote}
+            quoteFor={(id) => quoteOf(id, qty)}
+            warnings={
+              <>
+                {anyLow && (
+                  <LowResWarning
+                    text={`Low resolution: ${qualities
+                      .map((q, i) => (q === "low" ? (count > 1 ? `photo ${i + 1}` : "your photo") : null))
+                      .filter(Boolean)
+                      .join(", ")} may print blurry at ${sizeLabel}. Try a smaller size, or the original photo rather than a screenshot.`}
+                  />
+                )}
+                {confirmEmpty && emptyCount > 0 && (
+                  <p className="text-sm text-amber-800" role="status">
+                    {emptyCount} photo {emptyCount === 1 ? "space is" : "spaces are"} still empty and will print blank. Tap again to add it anyway.
+                  </p>
+                )}
+                {error && (
+                  <p role="alert" className="text-sm text-sale">
+                    {error}
+                  </p>
+                )}
+              </>
+            }
+            saving={saving}
+            ctaLabel={ctaLabel}
+            onAdd={primary}
+            onReEdit={() => setStep("design")}
+            mockup={<canvas ref={previewRef} className="mx-auto aspect-square w-full max-w-[460px] rounded-2xl" role="img" aria-label={`Preview of your design on the ${product.name}`} />}
+          />
         </div>
-      </div>
+      )}
     </div>
+  );
+}
+
+/** a small picture of a layout's cells */
+function LayoutThumb({ layout, aspect, active }: { layout: Layout; aspect: number; active: boolean }) {
+  const H = 56;
+  const W = Math.min(72, Math.max(34, H * aspect));
+  const h = W / aspect > H ? H : W / aspect;
+  const w = h * aspect;
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      {layout.cells.map((c, i) => (
+        <rect key={i} x={c.x * w + 1.2} y={c.y * h + 1.2} width={Math.max(1, c.w * w - 2.4)} height={Math.max(1, c.h * h - 2.4)} rx={1.5} className={active ? "fill-brand-300" : "fill-[#d5dbe3]"} />
+      ))}
+    </svg>
   );
 }
 
@@ -839,9 +1471,9 @@ function QualityNote({ dpi }: { dpi?: number }) {
   const q = qualityOf(dpi);
   if (!q) return null;
   const map = {
-    good: { cls: "text-success", text: "Great — this will print sharp." },
-    ok: { cls: "text-amber-700", text: "OK — may look slightly soft up close." },
-    low: { cls: "text-sale", text: "Too low — likely to print blurry." },
+    good: { cls: "text-success", text: "Great, this will print sharp." },
+    ok: { cls: "text-amber-700", text: "OK, may look slightly soft up close." },
+    low: { cls: "text-sale", text: "Too low, likely to print blurry." },
   } as const;
   return (
     <p className={cn("text-xs font-semibold", map[q].cls)}>

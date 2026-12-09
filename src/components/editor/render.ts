@@ -1,14 +1,16 @@
 import type { PhotoSlot, PrintShape } from "@/data/types";
-import type { DesignState, EditorPhoto, PrintSpec, SlotState } from "./types";
+import { titleBandHeight } from "./layouts";
+import { slotFilter, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type SlotState } from "./types";
 
 /* ───────────── geometry ───────────── */
 
 /** Width/height of the print area in inches, taking shape and orientation into account. */
-export function printDims(spec: PrintSpec, landscape: boolean) {
+export function printDims(spec: PrintSpec, landscape: boolean, square = false) {
   let w = spec.widthIn;
   let h = spec.heightIn;
-  if (spec.shape !== "rectangle") w = h = Math.min(w, h);
-  if (landscape && spec.shape === "rectangle") [w, h] = [Math.max(w, h), Math.min(w, h)];
+  if (spec.shape !== "rectangle" || square) w = h = Math.min(w, h);
+  // `landscape` flips the size's natural orientation (rectangles only)
+  if (landscape && spec.shape === "rectangle" && !square) [w, h] = [h, w];
   return { w, h };
 }
 
@@ -40,7 +42,7 @@ export function slotDpi(photo: EditorPhoto | undefined, slot: PhotoSlot, state: 
   const slotWIn = slot.w * printW;
   const slotHIn = slot.h * printH;
   // scale (slot inches per source px) needed to just cover the slot
-  const cover = Math.max(slotWIn / photo.width, slotHIn / photo.height);
+  const cover = (state.fit ? Math.min : Math.max)(slotWIn / photo.width, slotHIn / photo.height);
   return Math.round(1 / (cover * state.zoom));
 }
 
@@ -55,7 +57,11 @@ export interface FontInfo {
   label: string;
   family: string; // CSS font-family string usable by canvas
   weight: number;
+  style?: "italic";
 }
+
+/** canvas font string for a font at a pixel size */
+export const fontStr = (f: FontInfo, px: number) => `${f.style ?? ""} ${f.weight} ${px}px ${f.family}`.trim();
 
 export interface RenderOptions {
   guides?: boolean;
@@ -63,6 +69,45 @@ export interface RenderOptions {
   activeText?: string;
   fonts: FontInfo[];
   background?: string;
+  /** shown in empty photo spaces (sample photos before the shopper adds their own) */
+  samples?: HTMLImageElement[];
+}
+
+/** perceived brightness 0–255 of a #rrggbb colour */
+function brightness(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 255;
+  const n = parseInt(m[1], 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+}
+
+/** title + optional second line, centred in its band; shrinks to fit the width */
+function drawTitle(ctx: CanvasRenderingContext2D, title: DesignTitle, W: number, H: number, bg: string, fonts: FontInfo[]) {
+  const band = titleBandHeight(title) * H;
+  if (!band) return;
+  const f = fonts.find((x) => x.id === title.fontId) ?? fonts[0];
+  const top = title.place === "top" ? 0 : H - band;
+  const ink = brightness(bg) > 150 ? "#1d3557" : "#ffffff";
+  const hasSub = !!title.sub.trim();
+  const fit = (text: string, px: number, font: (px: number) => string) => {
+    ctx.font = font(px);
+    const w = ctx.measureText(text).width;
+    return w > W * 0.88 ? px * ((W * 0.88) / w) : px;
+  };
+  ctx.save();
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const tPx = fit(title.text, band * (hasSub ? 0.4 : 0.52), (px) => fontStr(f, px));
+  ctx.font = fontStr(f, tPx);
+  ctx.fillText(title.text, W / 2, top + band * (hasSub ? 0.4 : 0.52));
+  if (hasSub) {
+    ctx.globalAlpha = 0.78;
+    const sPx = fit(title.sub, band * 0.17, (px) => `600 ${px}px system-ui, sans-serif`);
+    ctx.font = `600 ${sPx}px system-ui, sans-serif`;
+    ctx.fillText(title.sub.toUpperCase().split("").join(String.fromCharCode(8202)), W / 2, top + band * 0.76);
+  }
+  ctx.restore();
 }
 
 export function renderDesign(
@@ -81,7 +126,8 @@ export function renderDesign(
   shapePath(ctx, design.shape, 0, 0, W, H);
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = opts.background ?? "#ffffff";
+  const bg = design.background ?? opts.background ?? "#ffffff";
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
   spec.slots.forEach((slot, i) => {
@@ -92,11 +138,19 @@ export function renderDesign(
     ctx.beginPath();
     ctx.rect(r.x, r.y, r.w, r.h);
     ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     if (photo && st) {
-      const cover = Math.max(r.w / photo.width, r.h / photo.height) * st.zoom;
+      const cover = (st.fit ? Math.min : Math.max)(r.w / photo.width, r.h / photo.height) * st.zoom;
+      ctx.filter = slotFilter(st);
       ctx.translate(r.x + r.w / 2 + st.offsetX * r.w, r.y + r.h / 2 + st.offsetY * r.h);
       ctx.rotate((st.rotation * Math.PI) / 180);
       ctx.drawImage(photo.img, (-photo.width * cover) / 2, (-photo.height * cover) / 2, photo.width * cover, photo.height * cover);
+    } else if (opts.samples?.length) {
+      // sample photo (cover fit) so the shopper sees the design before adding their own
+      const img = opts.samples[i % opts.samples.length];
+      const cover = Math.max(r.w / img.naturalWidth, r.h / img.naturalHeight);
+      ctx.drawImage(img, r.x + (r.w - img.naturalWidth * cover) / 2, r.y + (r.h - img.naturalHeight * cover) / 2, img.naturalWidth * cover, img.naturalHeight * cover);
     } else if (opts.guides) {
       ctx.fillStyle = "#eef2f4";
       ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -109,11 +163,13 @@ export function renderDesign(
     ctx.restore();
   });
 
-  // text layers
+  if (design.title) drawTitle(ctx, design.title, W, H, bg, opts.fonts);
+
+  // free text layers (older designs)
   for (const t of design.texts) {
     const f = opts.fonts.find((x) => x.id === t.fontId) ?? opts.fonts[0];
     const px = t.size * H;
-    ctx.font = `${f.weight} ${px}px ${f.family}`;
+    ctx.font = fontStr(f, px);
     ctx.fillStyle = t.color;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -130,15 +186,19 @@ export function renderDesign(
     ctx.setLineDash([6, 5]);
     ctx.lineWidth = 1.5;
     spec.slots.forEach((slot, i) => {
+      const empty = !design.slots[i]?.photoId;
+      if (i !== opts.activeSlot && !(empty && !opts.samples?.length)) return;
       const r = slotRect(slot, W, H);
-      ctx.strokeStyle = i === opts.activeSlot ? "#f5b041" : "rgba(46,103,165,.35)";
+      ctx.strokeStyle = i === opts.activeSlot ? "#3d7bbf" : "rgba(46,103,165,.35)";
       ctx.lineWidth = i === opts.activeSlot ? 3 : 1.5;
-      ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      ctx.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3);
     });
-    ctx.strokeStyle = "rgba(46,103,165,.6)";
-    ctx.lineWidth = 1.5;
-    shapePath(ctx, design.shape, 1, 1, W - 2, H - 2);
-    ctx.stroke();
+    if (design.shape !== "rectangle") {
+      ctx.strokeStyle = "rgba(46,103,165,.6)";
+      ctx.lineWidth = 1.5;
+      shapePath(ctx, design.shape, 1, 1, W - 2, H - 2);
+      ctx.stroke();
+    }
     // active text box
     const t = design.texts.find((x) => x.id === opts.activeText);
     if (t) {
@@ -156,7 +216,7 @@ export function textBounds(ctx: CanvasRenderingContext2D, t: DesignState["texts"
   const f = fonts.find((x) => x.id === t.fontId) ?? fonts[0];
   const px = t.size * H;
   ctx.save();
-  ctx.font = `${f.weight} ${px}px ${f.family}`;
+  ctx.font = fontStr(f, px);
   const lines = t.text.split("\n");
   const w = Math.max(...lines.map((l) => ctx.measureText(l).width), px);
   ctx.restore();
@@ -175,7 +235,8 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
  * Draws the product around the design. `art` is a canvas holding the rendered design.
  * Returns nothing — draws into ctx (W x H, square).
  */
-export function drawMockup(ctx: CanvasRenderingContext2D, S: number, kind: PrintSpec["mockup"], art: HTMLCanvasElement, shape: PrintShape) {
+/** frameColour: the moulding colour for frame mockups (the shopper’s frame choice) */
+export function drawMockup(ctx: CanvasRenderingContext2D, S: number, kind: PrintSpec["mockup"], art: HTMLCanvasElement, shape: PrintShape, frameColour = "#5b3b25") {
   ctx.save();
   ctx.clearRect(0, 0, S, S);
   const bg = ctx.createLinearGradient(0, 0, 0, S);
@@ -220,7 +281,7 @@ export function drawMockup(ctx: CanvasRenderingContext2D, S: number, kind: Print
       const x = (S - w) / 2;
       const y = (S - h) / 2;
       shadow();
-      ctx.fillStyle = "#5b3b25";
+      ctx.fillStyle = frameColour;
       if (shape === "circle") {
         ctx.beginPath();
         ctx.ellipse(S / 2, S / 2, w / 2 + b + m, h / 2 + b + m, 0, 0, Math.PI * 2);

@@ -26,7 +26,7 @@ export interface CarouselProduct {
 
 /** Order of tiles in the carousel (any category or collection slug from categories.ts). */
 export const CAROUSEL_ORDER = [
-  "popular-products",
+  // "popular-products" has its own row on the homepage, so it isn't repeated here
   "wall-photo-frames",
   "home-decoratives",
   "photo-albums-prints",

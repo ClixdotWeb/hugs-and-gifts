@@ -26,7 +26,6 @@ const hues: Record<string, number> = {
   "business-needs": 185,
 };
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** A little "photo" scene: sky, sun and hills, clipped to whatever shape it sits in. */
 function scene(id: string, x: number, y: number, w: number, h: number, hue: number) {

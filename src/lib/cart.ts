@@ -12,6 +12,14 @@ export interface CartItem {
   sizeLabel: string;
   shapeId?: string;
   shapeLabel?: string;
+  /** wall prints: chosen finish (see data/finishes.ts) */
+  finishId?: string;
+  finishLabel?: string;
+  /** other chosen options, e.g. "Mug colour: Sky Blue" or "32 pages · Paper: Matte art paper" */
+  optionsLabel?: string;
+  /** name-only products (pencils, pens…): the name to print and the chosen options, for editing */
+  personalText?: string;
+  options?: Record<string, string>;
   unit: "Each" | "Each Pack";
   unitPrice: number;
   unitMrp?: number;

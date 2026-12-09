@@ -153,6 +153,8 @@ export function CartDrawer() {
                           <p className="text-xs text-muted">
                             {item.sizeLabel}
                             {item.shapeLabel && ` · ${item.shapeLabel}`}
+                  {item.finishLabel && ` · ${item.finishLabel}`}
+                  {item.optionsLabel && ` · ${item.optionsLabel}`}
                           </p>
                           <div className="mt-2 flex items-center justify-between gap-2">
                             <div className="flex items-center rounded-full border border-line" role="group" aria-label={`Quantity for ${item.productName}`}>

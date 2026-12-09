@@ -9,6 +9,20 @@ export interface SlotState {
   /** pan offset as a fraction of the slot's width / height */
   offsetX: number;
   offsetY: number;
+  /** percent, 100 = unchanged */
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  /** show the whole photo inside the slot (background fills the rest) instead of covering it */
+  fit?: boolean;
+}
+
+/** CSS / canvas filter for a slot's photo adjustments ("none" when untouched) */
+export function slotFilter(s: Pick<SlotState, "brightness" | "contrast" | "saturation">) {
+  const b = s.brightness ?? 100;
+  const c = s.contrast ?? 100;
+  const sa = s.saturation ?? 100;
+  return b === 100 && c === 100 && sa === 100 ? "none" : `brightness(${b}%) contrast(${c}%) saturate(${sa}%)`;
 }
 
 export interface TextLayer {
@@ -23,12 +37,31 @@ export interface TextLayer {
   y: number;
 }
 
+export interface DesignTitle {
+  text: string;
+  sub: string;
+  fontId: string;
+  place: "top" | "bottom";
+}
+
 export interface DesignState {
   shape: PrintShape;
   /** rectangle prints only: swap to landscape */
   landscape?: boolean;
+  /** rectangle prints only: print as a square (shorter side) */
+  square?: boolean;
+  /** one entry per photo in the current layout */
   slots: SlotState[];
+  /** free-placed text from older designs (still rendered and draggable) */
   texts: TextLayer[];
+  /** collage layout id (see layouts.ts); absent = the product's own layout */
+  layoutId?: string;
+  gap?: "none" | "thin" | "wide";
+  border?: "none" | "slim" | "wide";
+  background?: string;
+  title?: DesignTitle;
+  /** product options chosen in step 2 (mug colour, pages…), see data/product-profiles.ts */
+  options?: Record<string, string>;
 }
 
 export interface EditorPhoto {

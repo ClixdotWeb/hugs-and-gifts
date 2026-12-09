@@ -1,0 +1,58 @@
+feature,area,priority,original,clone,notes
+Two-step flow (Design then Size & finish),flow,must,yes,yes,
+Sample photos before upload,design,must,yes,yes,
+Undo / redo,design,must,yes,yes,
+Shuffle photos,design,should,yes,yes,
+Swipe beside the frame to change layout,design,should,yes,yes,added 2026-12-09; arrows on desktop
+Photos panel (2–25 photos),design,must,yes,yes,ours allows up to 16 per product
+Shape Portrait / Landscape / Square,layout,must,yes,yes,
+Photo-count stepper,layout,must,yes,yes,
+Rearrange / Best photo big,layout,should,yes,yes,
+Named layouts (Corner Star etc.),layout,must,yes,yes,
+Gaps None / Thin / Wide,style,must,yes,yes,
+Border None / Slim / Wide,style,must,yes,yes,
+Background swatches + custom colour,style,must,yes,yes,
+Title + second line,text,must,yes,yes,
+Six title fonts,text,should,yes,yes,
+Title Top / Bottom,text,should,yes,yes,
+Suggest a title,text,could,yes,yes,
+Photo zoom / pan / rotate,photo,must,yes,yes,
+Fit / Fill per photo,photo,should,yes,yes,added 2026-12-09
+Brightness / contrast / saturation,photo,should,yes,yes,added 2026-12-09
+Drag one photo onto another to swap,photo,could,no,yes,ours only
+Low-resolution warning,photo,must,unknown,yes,
+Resume design dialog,flow,should,yes,yes,added 2026-12-09 (IndexedDB draft)
+"Choose size and finish next" tip,flow,could,yes,yes,added 2026-12-09
+On a wall / 3D toggle,size-finish,must,yes,yes,
+Finishes Acrylic / Black / White / Canvas / Floating,size-finish,must,yes,yes,
+Size cards with price and MRP,size-finish,must,yes,yes,
+Orientation dropdown,size-finish,must,yes,yes,
+Quantity + Add to cart,size-finish,must,yes,yes,
+Pincode delivery check,page,must,yes,yes,in the accordion
+Trust strip (returns / free delivery),page,should,yes,yes,
+Reviews,page,should,yes,yes,our own product reviews
+Free gift upsell after add to cart,upsell,could,yes,skip,business decision
+10% cashback,upsell,could,yes,skip,business decision
+Google reviews badge,page,could,yes,skip,needs our own Google profile
+Entrance swing in 3D (turns in and settles),3d,should,yes,yes,added 2026-12-09; replays on finish change
+Shine sweep across glossy finishes,3d,should,yes,yes,added 2026-12-09; canvas stays matte
+Photo texture sized to screen (sharp),3d,must,yes,yes,added 2026-12-09
+Per-product feature profiles (only relevant options per type),product,must,yes,yes,added 2026-12-09
+Mug colour + 3D mug preview,mug,should,yes,yes,added 2026-12-09
+T-shirt colours + S–XXL + size chart,apparel,must,yes,yes,added 2026-12-09
+Photo book pages (+₹30/page) + paper,book,must,yes,yes,added 2026-12-09
+Cushion back colour,cushion,could,yes,yes,added 2026-12-09
+Keychain back side choice,keychain,could,yes,yes,added 2026-12-09
+Phone brand → model drill-down,phone,should,yes,no,we list 5 models
+Keychain shape gallery + different back photo,keychain,could,yes,no,
+Themed design gallery per product,product,could,yes,no,
+Product demo videos,product,could,yes,no,needs our own footage
+Homepage trust ticker,home,should,yes,yes,added 2026-12-09
+Homepage search band,home,should,yes,yes,added 2026-12-09
+Per-category homepage panels (10),home,must,yes,yes,added 2026-12-09
+About 35 further product types (see recon.md),catalogue,should,yes,yes,added 2026-12-09 with drawn images (scripts/draw-catalogue.mjs) and per-type options
+Product details rows on every product page,product,must,yes,yes,added 2026-12-09
+Buy more save more tiers on product page,product,should,yes,yes,added 2026-12-09
+Acrylic fridge magnet with shapes,product,should,yes,yes,added 2026-12-09
+Category promise strip,category,should,yes,yes,added 2026-12-09
+Real photos for every product (no illustrations),catalogue,must,yes,yes,added 2026-12-09
