@@ -12,6 +12,7 @@ import { cartSums, clearCart, useCart } from "@/lib/cart";
 import { estimateDelivery } from "@/lib/delivery";
 import { cn, formatDate, formatINR } from "@/lib/format";
 import { newOrderId, saveOrder, type Order } from "@/lib/orders";
+import { uploadOrderPhotos } from "@/lib/photo-upload";
 import { useHydrated } from "@/lib/persisted-store";
 import { computeTotals, type DeliverySpeed, type PaymentMethod } from "@/lib/pricing";
 import { brand } from "@/config/brand";
@@ -46,6 +47,7 @@ export function CheckoutView() {
   const [delivery, setDelivery] = useState<DeliverySpeed>("standard");
   const [payment, setPayment] = useState<PaymentMethod>("online");
   const [placing, setPlacing] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<string>();
   const [mockPay, setMockPay] = useState<{ total: number; resolve: (ok: boolean) => void } | null>(null);
   const [payError, setPayError] = useState<string>();
 
@@ -96,6 +98,19 @@ export function CheckoutView() {
     setPlacing(true);
     const orderId = newOrderId();
     let reference: string | undefined;
+
+    // send the customer's photos to Cloudinary first: if that fails nothing has been charged yet
+    let items = cart.items;
+    try {
+      const uploaded = await uploadOrderPhotos(orderId, cart.items, (done, total) => setUploadStatus(`Uploading photos ${done}/${total}…`));
+      if (uploaded) items = uploaded;
+    } catch {
+      setPayError("We couldn't upload your photos. Check your connection and try again. You have not been charged.");
+      setUploadStatus(undefined);
+      setPlacing(false);
+      return;
+    }
+    setUploadStatus(undefined);
 
     if (payment === "online") {
       try {
@@ -166,7 +181,7 @@ export function CheckoutView() {
       createdAt: new Date().toISOString(),
       phone: user?.phone ?? finalAddress.phone,
       email: contactEmail,
-      items: cart.items,
+      items,
       address: finalAddress,
       delivery,
       payment: { method: payment, status: payment === "online" ? "paid" : "pending", reference },
@@ -337,7 +352,7 @@ export function CheckoutView() {
           )}
           <button type="button" onClick={placeOrder} disabled={placing} className="btn-primary mt-4 w-full py-3 text-base">
             <Lock className="size-4" aria-hidden="true" />
-            {placing ? "Processing…" : payment === "online" ? `Pay ${formatINR(totals.total)}` : `Place order · ${formatINR(totals.total)}`}
+            {placing ? (uploadStatus ?? "Processing…") : payment === "online" ? `Pay ${formatINR(totals.total)}` : `Place order · ${formatINR(totals.total)}`}
           </button>
           <p className="mt-2 text-center text-xs text-muted">
             By placing your order you agree to our{" "}
@@ -358,7 +373,7 @@ export function CheckoutView() {
         </div>
         <button type="button" onClick={placeOrder} disabled={placing} className="btn-primary px-6 py-3">
           <Lock className="size-4" aria-hidden="true" />
-          {placing ? "Processing…" : payment === "online" ? "Pay now" : "Place order"}
+          {placing ? (uploadStatus ?? "Processing…") : payment === "online" ? "Pay now" : "Place order"}
         </button>
       </div>
 

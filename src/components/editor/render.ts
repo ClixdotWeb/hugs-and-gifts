@@ -236,7 +236,16 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
  * Returns nothing — draws into ctx (W x H, square).
  */
 /** frameColour: the moulding colour for frame mockups (the shopper’s frame choice) */
-export function drawMockup(ctx: CanvasRenderingContext2D, S: number, kind: PrintSpec["mockup"], art: HTMLCanvasElement, shape: PrintShape, frameColour = "#5b3b25") {
+export function drawMockup(
+  ctx: CanvasRenderingContext2D,
+  S: number,
+  kind: PrintSpec["mockup"],
+  art: HTMLCanvasElement,
+  shape: PrintShape,
+  frameColour = "#5b3b25",
+  /** mugs: inside & handle colour, outside colour, and which part of the wrap faces you (0–1) */
+  mug?: { tint?: string; body?: string; faceU?: number },
+) {
   ctx.save();
   ctx.clearRect(0, 0, S, S);
   const bg = ctx.createLinearGradient(0, 0, 0, S);
@@ -344,44 +353,147 @@ export function drawMockup(ctx: CanvasRenderingContext2D, S: number, kind: Print
       break;
     }
     case "mug": {
-      const bodyW = S * 0.5;
-      const bodyH = S * 0.56;
-      const x = S * 0.2;
-      const y = (S - bodyH) / 2;
-      ctx.lineWidth = S * 0.05;
-      ctx.strokeStyle = "#e9e9e9";
+      // a studio product shot: a tall mug (about 1 : 1.27), plenty of space round it, soft light from the
+      // left and its shadow falling to the right. The side facing you shows the part of the wrap print
+      // centred on mug.faceU, curved round the body (each column sampled on the cylinder).
+      const tint = mug?.tint ?? "#ffffff";
+      const body = mug?.body ?? "#f7f7f5";
+      const faceU = mug?.faceU ?? 0.5;
+
+      // plain studio backdrop: a soft wall meeting a lighter floor
+      const wall = ctx.createLinearGradient(0, 0, 0, S);
+      wall.addColorStop(0, "#dfe2e1");
+      wall.addColorStop(0.62, "#e9eae8");
+      wall.addColorStop(0.63, "#eeeeec");
+      wall.addColorStop(1, "#f3f3f1");
+      ctx.fillStyle = wall;
+      ctx.fillRect(0, 0, S, S);
+      // (the same gradient runs behind the canvas, so a wider box shows no seam at the sides)
+
+      const bw = S * 0.4;
+      const bh = bw * 1.27;
+      const R = bw / 2;
+      const cx = S * 0.54;
+      const bottom = S * 0.78;
+      const top = bottom - bh;
+      const ry = bw * 0.08; // rim ellipse (seen from slightly above)
+      const left = cx - R;
+
+      // the shadow falls long to the right, plus a dark contact line under the base
+      ctx.save();
+      ctx.filter = `blur(${S * 0.018}px)`;
+      ctx.fillStyle = "rgba(40,45,45,0.16)";
       ctx.beginPath();
-      ctx.ellipse(x + bodyW, S / 2, S * 0.12, S * 0.14, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.moveTo(cx - R * 0.6, bottom + ry * 0.5);
+      ctx.lineTo(cx + R, bottom - ry * 0.2);
+      ctx.lineTo(cx + R + bw * 0.5, bottom - bh * 0.3);
+      ctx.lineTo(cx + R + bw * 0.58, bottom - bh * 0.22);
+      ctx.lineTo(cx + R * 0.2, bottom + ry * 1.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.filter = `blur(${S * 0.008}px)`;
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(cx + R * 0.05, bottom + ry * 0.15, R * 0.98, ry * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // chunky D handle on the left
+      const hcx = left + bw * 0.04;
+      const hcy = top + bh * 0.47;
+      const hrx = bw * 0.3;
+      const hry = bh * 0.3;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = tint;
+      ctx.lineWidth = bw * 0.13;
+      ctx.beginPath();
+      ctx.ellipse(hcx, hcy, hrx, hry, 0, Math.PI * 0.5, Math.PI * 1.5);
       ctx.stroke();
-      shadow();
-      rr(ctx, x, y, bodyW, bodyH, S * 0.03);
-      ctx.fillStyle = "#fbfbfb";
+      // shade on its inner curve, light on its outer edge
+      ctx.strokeStyle = "rgba(0,0,0,0.12)";
+      ctx.lineWidth = bw * 0.04;
+      ctx.beginPath();
+      ctx.ellipse(hcx, hcy, hrx - bw * 0.045, hry - bw * 0.045, 0, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = bw * 0.025;
+      ctx.beginPath();
+      ctx.ellipse(hcx, hcy, hrx + bw * 0.035, hry + bw * 0.035, 0, Math.PI * 0.7, Math.PI * 1.25);
+      ctx.stroke();
+      ctx.restore();
+
+      // body: straight sides, rounded base
+      const bodyPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(left, top);
+        ctx.lineTo(left, bottom);
+        ctx.ellipse(cx, bottom, R, ry, 0, Math.PI, 0, true);
+        ctx.lineTo(left + bw, top);
+        ctx.ellipse(cx, top, R, ry, 0, 0, Math.PI, false);
+        ctx.closePath();
+      };
+      ctx.save();
+      bodyPath();
+      ctx.fillStyle = body;
       ctx.fill();
-      noShadow();
-      // wrap the art across the visible front with a cylindrical squeeze
-      const artW = bodyW * 0.86;
-      const artH = Math.min(bodyH * 0.86, artW / (ar * 0.6));
-      const ax = x + (bodyW - artW) / 2;
-      const ay = y + (bodyH - artH) / 2;
-      const slices = 60;
-      for (let i = 0; i < slices; i++) {
-        const t0 = i / slices;
-        const t1 = (i + 1) / slices;
-        const f = (t: number) => (1 - Math.cos(t * Math.PI)) / 2;
-        const dx0 = ax + f(t0) * artW;
-        const dx1 = ax + f(t1) * artW;
-        // only the front ~60% of the wrap is visible from the front
-        const sx = (0.2 + 0.6 * t0) * art.width;
-        ctx.drawImage(art, sx, 0, (0.6 * art.width) / slices + 1, art.height, dx0, ay, dx1 - dx0 + 0.6, artH);
+      ctx.clip();
+
+      // the print band, curved round the front, with a clear margin of glaze above and below
+      const printH = bh * 0.8;
+      const py = top + (bh - printH) / 2;
+      const cols = Math.ceil(bw);
+      for (let i = 0; i < cols; i++) {
+        const x0 = left + (i / cols) * bw;
+        const x1 = left + ((i + 1) / cols) * bw;
+        const th = Math.asin(Math.max(-1, Math.min(1, ((x0 + x1) / 2 - cx) / R)));
+        // the print covers 80% of the way round
+        const u = faceU + th / (2 * Math.PI) / 0.8;
+        if (u < 0 || u > 1) continue;
+        const du = Math.max(1 / art.width, ((x1 - x0) / R / Math.max(0.12, Math.cos(th)) / (2 * Math.PI)) / 0.8);
+        // the band follows the body's ellipse, so it dips a little towards the sides
+        const sag = ry * (1 - Math.cos(th)) * 0.9;
+        ctx.drawImage(art, u * art.width, 0, Math.max(1, du * art.width), art.height, x0, py + sag, x1 - x0 + 0.6, printH);
       }
-      const g = ctx.createLinearGradient(x, 0, x + bodyW, 0);
-      g.addColorStop(0, "rgba(0,0,0,.18)");
-      g.addColorStop(0.25, "rgba(255,255,255,.12)");
-      g.addColorStop(0.7, "rgba(0,0,0,0)");
-      g.addColorStop(1, "rgba(0,0,0,.22)");
+
+      // light from the left: a soft glossy highlight, the right side turning into shade
+      const g = ctx.createLinearGradient(left, 0, left + bw, 0);
+      g.addColorStop(0, "rgba(0,0,0,0.12)");
+      g.addColorStop(0.1, "rgba(255,255,255,0.10)");
+      g.addColorStop(0.2, "rgba(255,255,255,0.22)");
+      g.addColorStop(0.28, "rgba(255,255,255,0.04)");
+      g.addColorStop(0.62, "rgba(0,0,0,0.03)");
+      g.addColorStop(0.88, "rgba(0,0,0,0.16)");
+      g.addColorStop(1, "rgba(0,0,0,0.3)");
       ctx.fillStyle = g;
-      rr(ctx, x, y, bodyW, bodyH, S * 0.03);
+      ctx.fillRect(left, top - ry, bw, bh + ry * 2);
+      ctx.restore();
+
+      // the opening: a thin glazed lip, then the inside in shade
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, top, R, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = body;
       ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx, top + ry * 0.1, R * 0.92, ry * 0.78, 0, 0, Math.PI * 2);
+      ctx.fillStyle = tint;
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      const inner = ctx.createLinearGradient(left, 0, left + bw, 0);
+      inner.addColorStop(0, "rgba(0,0,0,0.05)");
+      inner.addColorStop(0.55, "rgba(0,0,0,0.12)");
+      inner.addColorStop(1, "rgba(0,0,0,0.32)");
+      ctx.fillStyle = inner;
+      ctx.fillRect(left, top - ry, bw, ry * 2);
+      ctx.restore();
+      ctx.strokeStyle = "rgba(0,0,0,0.1)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, top, R, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
       break;
     }
     case "tshirt": {

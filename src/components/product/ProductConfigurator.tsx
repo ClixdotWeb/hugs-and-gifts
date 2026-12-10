@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { Product } from "@/data/types";
 import type { EditorPreset, EditorResult } from "@/components/editor/Editor";
 import { PriceTag } from "@/components/ui/PriceTag";
+import { detailsFor } from "@/data/product-details";
 import { addToCart, useCart } from "@/lib/cart";
 import { loadDesign, type StoredDesign } from "@/lib/design-db";
 import { cn, formatINR } from "@/lib/format";
@@ -501,6 +502,10 @@ export function ProductConfigurator({ product }: { product: Product }) {
             rating: product.rating,
             reviewCount: product.reviewCount,
             dispatchDays: product.dispatchDays,
+            description: product.description,
+            highlights: product.highlights,
+            images: product.images,
+            details: detailsFor(product),
           }}
           sizeId={size.id}
           finishId={editing?.finishId as Finish["id"] | undefined}

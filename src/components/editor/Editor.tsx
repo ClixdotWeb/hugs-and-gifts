@@ -1,7 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
+  Box,
   ArrowRight,
   Check,
   ChevronLeft,
@@ -26,7 +28,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { defaultFinish, getFinish, hasFinishes, type Finish } from "@/data/finishes";
-import { defaultOptions, optionsSummary, profileFor } from "@/data/product-profiles";
+import { defaultOptions, mugColours, optionsSummary, profileFor } from "@/data/product-profiles";
 import { linePrice } from "@/lib/pricing";
 import type { MockupKind, PhotoSlot, PrintShape, SizeOption } from "@/data/types";
 import { deleteDesign, loadDesign, saveDesign, type StoredDesign } from "@/lib/design-db";
@@ -34,6 +36,7 @@ import { cn, formatINR } from "@/lib/format";
 import { editorFonts } from "./fonts";
 import { frameSlots, largestCell, layoutsFor, titleBandHeight, TITLE_SUGGESTIONS, type BorderSize, type GapSize, type Layout } from "./layouts";
 import { LowResWarning, SizeFinishStep, type Orientation, type Quote } from "./SizeFinishStep";
+import { viewerLook } from "./model-look";
 import { drawMockup, fontStr, printDims, qualityOf, renderDesign, slotDpi, slotRect, textBounds } from "./render";
 import { emptySlot, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type TextLayer } from "./types";
 
@@ -49,6 +52,12 @@ export interface EditorProduct {
   rating: number;
   reviewCount: number;
   dispatchDays: number;
+  /** shown as product details beside the preview in step 2 */
+  description?: string;
+  highlights?: string[];
+  /** product photos and "Product details" rows, shown under step 2 */
+  images?: string[];
+  details?: { title: string; text: string }[];
 }
 
 /** starting choices, e.g. from the "Try it before you upload" section */
@@ -84,6 +93,16 @@ const nowMs = () => Date.now();
 const uid = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 /** sample photos shown in empty spaces until the shopper adds their own (small, optimised copies) */
+/** the live 3D preview (mugs), loaded only when opened */
+const Viewer3D = dynamic(() => import("./Viewer3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex size-full items-center justify-center bg-[#ECEAE7]">
+      <p className="text-[13px] text-[#9CA3AF]">Building the 3D view...</p>
+    </div>
+  ),
+});
+
 const SAMPLE_PHOTOS = ["gifting", "kids-zone", "photo-albums-prints", "desk-decoratives", "popular-products", "wall-decoratives", "mobile-accessories", "car-accessories"].map(
   (s) => `/_next/image?url=${encodeURIComponent(`/placeholders/category-${s}.webp`)}&w=640&q=70`,
 );
@@ -189,7 +208,8 @@ export default function Editor({
 
   /* ── design state with undo / redo ── */
   const [design, setDesign] = useState<DesignState>(() => {
-    const base: DesignState = { shape, landscape: false, slots: product.slots.map(() => emptySlot()), texts: [] };
+    const startCount = product.slots.length > 1 ? product.slots.length : (profileOf(product).startPhotos ?? product.slots.length);
+    const base: DesignState = { shape, landscape: false, slots: Array.from({ length: startCount }, emptySlot), texts: [] };
     if (!initial && preset) {
       const r = photoRange(product);
       const n = Math.max(r.min, Math.min(r.max, preset.count ?? product.slots.length));
@@ -302,7 +322,12 @@ export default function Editor({
     () => ({ widthIn, heightIn, shape: design.shape, slots, mockup: product.mockup }),
     [widthIn, heightIn, design.shape, slots, product.mockup],
   );
-  const showSamples = photos.size === 0 && samples.length > 0;
+  // mugs open with an empty "Add photo" box for each side instead of sample photos, and a live 3D preview
+  const isMug = profile.model3d === "mug";
+  // products with a 3D model (or a wall finish) get the live 3D preview while you design
+  const has3d = profile.views.includes("3d") || !!finishes;
+  const [view3d, setView3d] = useState(false);
+  const showSamples = photos.size === 0 && samples.length > 0 && !isMug;
   // orientation choices only where the print can be hung or stood either way
   const orientable = design.shape === "rectangle" && widthIn !== heightIn && ["frame", "canvas", "acrylic", "plain", "card", "album", "cushion", "lamp"].includes(product.mockup);
   const naturalLandscape = widthIn > heightIn;
@@ -439,6 +464,20 @@ export default function Editor({
     [aspect, spec, design, photos, samples],
   );
 
+  /* ── mugs: the design wrapped on a 3D mug while you edit (sample photos until you add yours) ── */
+  const art3d = useMemo(
+    () => (step === "design" && view3d && has3d ? renderArt(2048, photos.size === 0).toDataURL("image/jpeg", 0.95) : ""),
+    // fontsReady: re-render once the title fonts arrive
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [step, view3d, has3d, renderArt, photos.size, fontsReady],
+  );
+  const mugCols = mugColours(profile, opts);
+  // the 2D mug picture: the chosen colours, with the first photo (left half of the wrap) facing you
+  const mugView = useMemo(
+    () => (isMug ? { tint: mugCols.tint, body: mugCols.body, faceU: count >= 2 ? 0.25 : 0.5 } : undefined),
+    [isMug, mugCols.tint, mugCols.body, count],
+  );
+
   useEffect(() => {
     const c = canvasRef.current;
     if (!c || step !== "design") return;
@@ -466,8 +505,8 @@ export default function Editor({
     c.height = S * dpr;
     const ctx = c.getContext("2d")!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawMockup(ctx, S, product.mockup, art, design.shape, frameColour);
-  }, [step, renderArt, product.mockup, design.shape, fontsReady, frameColour]);
+    drawMockup(ctx, S, product.mockup, art, design.shape, frameColour, mugView);
+  }, [step, renderArt, product.mockup, design.shape, fontsReady, frameColour, mugView]);
 
   /* ── step 2: the design as an image, for the wall and 3D views ── */
   const artUrl = useMemo(
@@ -740,7 +779,7 @@ export default function Editor({
       const art = renderArt(720);
       const thumbCanvas = document.createElement("canvas");
       thumbCanvas.width = thumbCanvas.height = 240;
-      drawMockup(thumbCanvas.getContext("2d")!, 240, product.mockup, art, design.shape, frameColour);
+      drawMockup(thumbCanvas.getContext("2d")!, 240, product.mockup, art, design.shape, frameColour, mugView);
       const thumbnail = thumbCanvas.toDataURL("image/jpeg", 0.8);
       const used = new Set(design.slots.map((s) => s.photoId).filter(Boolean) as string[]);
       const id = initial?.id ?? uid("ds");
@@ -949,7 +988,8 @@ export default function Editor({
               if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
             }}
           >
-            <div ref={stageRef} className={cn("absolute inset-x-4 top-3 sm:inset-x-20 flex items-center justify-center", panel ? "bottom-3" : showSamples ? "bottom-8" : hasAnyPhoto ? "bottom-[4.25rem]" : "bottom-3")}>
+            <div ref={stageRef} className={cn("absolute inset-x-4 sm:inset-x-20 flex items-center justify-center", has3d ? "top-16" : "top-3", view3d && "invisible", panel ? "bottom-3" : showSamples ? "bottom-8" : hasAnyPhoto ? "bottom-[4.25rem]" : "bottom-3")}>
+              <div className="relative" style={{ width: stage.w, height: stage.h }}>
               <canvas
                 ref={canvasRef}
                 style={{ width: stage.w, height: stage.h, touchAction: "none" }}
@@ -963,8 +1003,65 @@ export default function Editor({
                 onPointerCancel={onPointerUp}
                 onKeyDown={onStageKey}
               />
+              {/* mugs: a dashed "Add photo" box over every empty photo space, one per side of the mug */}
+              {isMug &&
+                slots.map((sl, i) => {
+                  if (design.slots[i]?.photoId) return null;
+                  const r = slotRect(sl, stage.w, stage.h);
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        setActiveSlot(i);
+                        setActiveText(undefined);
+                        fileRef.current?.click();
+                      }}
+                      className="group absolute flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-brand-300 bg-brand-50 text-center transition-colors hover:border-brand hover:bg-brand-50"
+                      style={{ left: r.x + 3, top: r.y + 3, width: r.w - 6, height: r.h - 6 }}
+                    >
+                      <span className="flex size-9 items-center justify-center rounded-full bg-brand text-white shadow-soft transition-transform group-hover:scale-105 sm:size-11">
+                        <Plus className="size-5" aria-hidden="true" />
+                      </span>
+                      <span className="text-sm font-bold text-brand-900 sm:text-[15px]">Add photo {slots.length > 1 ? i + 1 : ""}</span>
+                      {slots.length === 2 && <span className="text-[11px] text-muted sm:text-xs">{i === 0 ? "Left side of the mug" : "Right side of the mug"}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            {layouts.length > 1 && !panel && (
+            {/* switch between the flat print and the 3D model */}
+            {has3d && (
+              <div className="absolute inset-x-0 top-3 z-10 flex justify-center">
+                <div className="flex rounded-full bg-white p-1 shadow-soft ring-1 ring-line" role="tablist" aria-label="Preview">
+                  {[
+                    { on: !view3d, label: "Design", Icon: ImageIcon, set: false },
+                    { on: view3d, label: isMug ? "3D mug" : "3D view", Icon: Box, set: true },
+                  ].map(({ on, label, Icon, set }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      onClick={() => {
+                        setView3d(set);
+                        if (set) setPanel(null);
+                      }}
+                      className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors", on ? "bg-brand text-white" : "text-ink hover:bg-surface")}
+                    >
+                      <Icon className="size-4" aria-hidden="true" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {has3d && view3d && art3d && (
+              <div className="absolute inset-x-4 bottom-3 top-16 overflow-hidden rounded-2xl sm:inset-x-20" role="img" aria-label="Your design in 3D. Drag to turn it.">
+                <Viewer3D art={art3d} {...viewerLook(profile, opts, finishes ? finishId : undefined)} shape={design.shape} sides={count} w={+dims.w.toFixed(1)} h={+dims.h.toFixed(1)} />
+              </div>
+            )}
+            {layouts.length > 1 && !panel && !view3d && (
               <>
                 <button
                   type="button"
@@ -993,7 +1090,7 @@ export default function Editor({
             >
               {layoutFlash}
             </p>
-            {!showSamples && hasAnyPhoto && !panel && (
+            {!showSamples && hasAnyPhoto && !panel && !view3d && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5">
                 {allSharp && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-900 shadow-soft ring-1 ring-line">
@@ -1351,6 +1448,8 @@ export default function Editor({
             art={artUrl}
             rating={product.rating}
             reviewCount={product.reviewCount}
+            about={{ slug: product.slug, description: product.description, highlights: product.highlights }}
+            details={product.details && product.images ? { rows: product.details, images: product.images, name: product.name } : undefined}
             dispatchDays={product.dispatchDays}
             finishes={finishes}
             profile={profile}
@@ -1366,6 +1465,8 @@ export default function Editor({
             onOrientation={setOrientation}
             printW={+dims.w.toFixed(1)}
             printH={+dims.h.toFixed(1)}
+            photoCount={count}
+            shape={design.shape}
             qty={qty}
             maxQty={product.maxQuantity}
             onQty={setQty}
@@ -1397,7 +1498,7 @@ export default function Editor({
             ctaLabel={ctaLabel}
             onAdd={primary}
             onReEdit={() => setStep("design")}
-            mockup={<canvas ref={previewRef} className="mx-auto aspect-square w-full max-w-[460px] rounded-2xl" role="img" aria-label={`Preview of your design on the ${product.name}`} />}
+            mockup={<canvas ref={previewRef} className={isMug ? "aspect-square h-full max-w-full" : "mx-auto aspect-square w-full max-w-[460px] rounded-2xl"} role="img" aria-label={`Preview of your design on the ${product.name}`} />}
           />
         </div>
       )}

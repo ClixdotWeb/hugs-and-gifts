@@ -30,7 +30,21 @@ export interface OptionGroup {
 
 export type ViewKind = "wall" | "product" | "3d";
 /** the 3D model used for products that aren't wall prints */
-export type Model3D = "mug" | "acrylic" | "canvas" | "board";
+export type Model3D =
+  | "mug"
+  | "acrylic"
+  | "canvas"
+  | "board"
+  | "bottle"
+  | "phone"
+  | "wallet"
+  | "calendar"
+  | "desk-calendar"
+  | "clock"
+  | "keychain"
+  | "nameslip"
+  | "nameplate"
+  | "frame";
 
 export interface ProductProfile {
   id: "name" | "wall" | "wall-set" | "mug" | "bottle" | "apparel" | "phone" | "cushion" | "keychain" | "book" | "prints" | "stationery" | "lamp" | "desk-acrylic" | "desk-canvas" | "simple";
@@ -42,8 +56,12 @@ export interface ProductProfile {
   tools: { layout: boolean; style: boolean };
   /** most photos a single-photo product may take (multi-slot products keep their own range) */
   maxPhotos: number;
+  /** how many photo spaces the design opens with (default: the product's own slot count) */
+  startPhotos?: number;
   views: ViewKind[];
   model3d?: Model3D;
+  /** which build of the 3D model, e.g. "sipper" bottle, "glass" case, "wood" keychain */
+  look?: string;
   options: OptionGroup[];
   features: { icon: FeatureIcon; text: string }[];
   sizeChart?: boolean;
@@ -51,17 +69,32 @@ export interface ProductProfile {
   priceNote?: string;
 }
 
+/** soft, light glaze colours (no heavy darks), so the printed photos stay the star */
 const MUG_COLOURS: OptionChoice[] = [
   { id: "white", label: "White", hex: "#FFFFFF" },
-  { id: "sky", label: "Sky Blue", hex: "#7CC4F2" },
-  { id: "blue", label: "Blue", hex: "#1E5FD8" },
-  { id: "pink", label: "Pink", hex: "#F48FB8" },
-  { id: "maroon", label: "Maroon", hex: "#7A1F2B" },
-  { id: "green", label: "Green", hex: "#1F8A4C" },
-  { id: "light-green", label: "Light Green", hex: "#9BD67C" },
-  { id: "yellow", label: "Yellow", hex: "#F7D23E" },
-  { id: "orange", label: "Orange", hex: "#F58A2E" },
-  { id: "black", label: "Black", hex: "#1B1B1B" },
+  { id: "sky", label: "Sky Blue", hex: "#BFE0F5" },
+  { id: "baby-blue", label: "Baby Blue", hex: "#A9C8EC" },
+  { id: "blush", label: "Blush Pink", hex: "#F6CFD8" },
+  { id: "lavender", label: "Lavender", hex: "#D9CFF1" },
+  { id: "mint", label: "Mint", hex: "#C7EBD9" },
+  { id: "sage", label: "Sage", hex: "#C9D8BE" },
+  { id: "peach", label: "Peach", hex: "#F9D3BC" },
+  { id: "butter", label: "Butter Yellow", hex: "#F8EAAE" },
+  { id: "cream", label: "Cream", hex: "#F4EBDD" },
+  { id: "dove", label: "Dove Grey", hex: "#DCDFE3" },
+  { id: "black", label: "Black", hex: "#1E1E1E" },
+];
+
+/** colour-change mugs: the coating's colour while cold (the photo shows through as it warms) */
+const MAGIC_COLOURS: OptionChoice[] = [
+  { id: "white", label: "White", hex: "#FFFFFF" },
+  { id: "blush", label: "Blush Pink", hex: "#F3C6D2" },
+  { id: "sky", label: "Sky Blue", hex: "#BBDDF3" },
+  { id: "lavender", label: "Lavender", hex: "#D5CAEE" },
+  { id: "mint", label: "Mint", hex: "#C3E8D4" },
+  { id: "peach", label: "Peach", hex: "#F7CDB4" },
+  { id: "dove", label: "Dove Grey", hex: "#D6D9DE" },
+  { id: "black", label: "Black", hex: "#1E1E1E" },
 ];
 
 const TEE_COLOURS: OptionChoice[] = [
@@ -85,6 +118,12 @@ const BOTTLE_COLOURS: OptionChoice[] = [
   { id: "black", label: "Black", hex: "#1C1C1C" },
   { id: "sky", label: "Sky Blue", hex: "#8DCBF0" },
   { id: "pink", label: "Pink", hex: "#F3A6C4" },
+];
+
+const LEATHER_COLOURS: OptionChoice[] = [
+  { id: "tan", label: "Tan", hex: "#A8683A" },
+  { id: "brown", label: "Dark Brown", hex: "#5A3522" },
+  { id: "black", label: "Black", hex: "#1F1D1C" },
 ];
 
 const CUSHION_BACKS: OptionChoice[] = [
@@ -148,6 +187,9 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
           stepTitle: "Colour & size",
           tools: { layout: false, style: false },
           maxPhotos: 2,
+          views: ["3d", "product"],
+          model3d: "bottle",
+          look: p.slug.includes("sipper") ? "sipper" : p.category === "kids-zone" ? "flip" : "cap",
           options: [{ id: "colour", label: "Bottle colour", kind: "swatch", defaultId: "white", choices: BOTTLE_COLOURS }],
           features: [
             { icon: "layers", text: "Steel, double wall" },
@@ -162,14 +204,30 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
         sizeTitle: "Mug size",
         tools: { layout: true, style: true },
         maxPhotos: 4,
-        views: ["product", "3d"],
+        // one photo for each side of the mug
+        startPhotos: 2,
+        views: ["3d"],
         model3d: "mug",
         options: p.slug.includes("magic")
-          ? []
-          : [{ id: "colour", label: "Mug colour (inside & handle)", kind: "swatch", defaultId: "white", choices: MUG_COLOURS }],
+          ? [{ id: "colour", label: "Mug colour (before it warms up)", kind: "swatch", defaultId: "white", choices: MAGIC_COLOURS, note: "Pour in a hot drink and the colour fades to reveal your photos." }]
+          : [
+              { id: "colour", label: "Mug colour", kind: "swatch", defaultId: "white", choices: MUG_COLOURS },
+              {
+                id: "style",
+                label: "Colour on",
+                kind: "chips",
+                defaultId: "accent",
+                choices: [
+                  { id: "accent", label: "Inside & handle" },
+                  { id: "full", label: "Whole mug" },
+                ],
+                note: "Whole mug: the outside is coloured too, around your printed photos.",
+              },
+            ],
         features: [
           { icon: "layers", text: "Ceramic, gloss finish" },
-          { icon: "diamond", text: "Microwave safe" },
+          // the colour-change coating is hand-wash only
+          p.slug.includes("magic") ? { icon: "diamond", text: "Reveals when hot" } : { icon: "diamond", text: "Microwave safe" },
           { icon: "frame", text: "Wrap-around print" },
         ],
       };
@@ -215,6 +273,9 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
         id: "phone",
         stepTitle: "Phone model",
         sizeTitle: "Your phone",
+        views: ["3d", "product"],
+        model3d: "phone",
+        look: p.slug.includes("glass") ? "glass" : p.slug.includes("leather") ? "leather" : "hard",
         features: [
           { icon: "diamond", text: "Edge-to-edge print" },
           { icon: "layers", text: "Raised camera lip" },
@@ -244,7 +305,7 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
         return { ...SIMPLE, id: "keychain", stepTitle: "Size", options: [{ id: "back", label: "Back", kind: "chips", defaultId: "pin", choices: [{ id: "pin", label: "Safety pin" }, { id: "magnet", label: "Magnet", priceDelta: 30 }] }], features: [{ icon: "diamond", text: "Glossy metal" }, { icon: "layers", text: "From 10 pieces" }] };
       }
       if (p.slug.includes("metal")) {
-        return { ...SIMPLE, id: "keychain", stepTitle: "Finish", options: [{ id: "finish", label: "Finish", kind: "swatch", defaultId: "black", choices: [sw("black", "Black", "#1E1E1E"), sw("silver", "Silver", "linear-gradient(135deg,#F4F6F8,#9AA1A9)"), sw("gold", "Gold", "linear-gradient(135deg,#F6E27A,#C99A2E)")] }], features: [{ icon: "diamond", text: "Laser engraved" }, { icon: "layers", text: "Gift box" }] };
+        return { ...SIMPLE, id: "keychain", views: ["3d", "product"], model3d: "keychain", look: "metal", stepTitle: "Finish", options: [{ id: "finish", label: "Finish", kind: "swatch", defaultId: "black", choices: [sw("black", "Black", "#1E1E1E"), sw("silver", "Silver", "linear-gradient(135deg,#F4F6F8,#9AA1A9)"), sw("gold", "Gold", "linear-gradient(135deg,#F6E27A,#C99A2E)")] }], features: [{ icon: "diamond", text: "Laser engraved" }, { icon: "layers", text: "Gift box" }] };
       }
       if (p.slug.includes("ornament")) {
         return { ...SIMPLE, id: "keychain", stepTitle: "Options", options: [{ id: "ribbon", label: "Ribbon", kind: "swatch", defaultId: "red", choices: [sw("red", "Red", "#C62632"), sw("green", "Green", "#1F7A4C"), sw("gold", "Gold", "#D6A93B")] }], features: [{ icon: "diamond", text: "Printed both sides" }, { icon: "strip", text: "Satin ribbon" }] };
@@ -253,6 +314,9 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
         ...SIMPLE,
         id: "keychain",
         stepTitle: "Options",
+        ...(p.slug.includes("keychain")
+          ? { views: ["3d", "product"] as ViewKind[], model3d: "keychain" as const, look: p.slug.includes("film") ? "film" : p.slug.includes("wood") ? "wood" : "metal" }
+          : {}),
         options: p.slug.includes("keychain")
           ? [
               {
@@ -292,6 +356,29 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
         ],
       };
     case "card": {
+      if (p.slug.includes("wallet")) {
+        return {
+          ...SIMPLE,
+          id: "stationery",
+          stepTitle: "Leather",
+          views: ["3d", "product"],
+          model3d: "wallet",
+          options: [{ id: "colour", label: "Leather", kind: "swatch", defaultId: "tan", choices: LEATHER_COLOURS }],
+          features: [
+            { icon: "layers", text: "Genuine leather" },
+            { icon: "diamond", text: "Name engraved free" },
+          ],
+        };
+      }
+      const cardModel: Partial<ProductProfile> = p.slug.includes("desk-calendar")
+        ? { views: ["3d", "product"], model3d: "desk-calendar" }
+        : p.slug.includes("calendar")
+          ? { views: ["3d", "product"], model3d: "calendar" }
+          : /label|name-slip/.test(p.slug)
+            ? { views: ["3d", "product"], model3d: "nameslip" }
+            : p.slug.includes("exam-board")
+              ? { views: ["3d", "product"], model3d: "board", look: "mdf" }
+              : {};
       const prints = p.category === "photo-albums-prints";
       return {
         ...SIMPLE,
@@ -309,6 +396,7 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
                 : p.slug.includes("calendar")
                   ? [{ id: "start", label: "Starts in", kind: "chips", defaultId: "jan", choices: [{ id: "jan", label: "January 2027" }, { id: "next", label: "Next month" }] }]
                   : [],
+        ...cardModel,
         features: /bill|receipt|voucher|prescription|letterhead|envelope/.test(p.slug)
           ? [
               { icon: "layers", text: "Logo & details printed" },
@@ -327,6 +415,9 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
         ],
       };
     case "acrylic":
+      if (p.slug.includes("writing-pad")) {
+        return { ...SIMPLE, id: "desk-acrylic", stepTitle: "Size", views: ["3d", "product"], model3d: "board", look: "acrylic", features: [{ icon: "diamond", text: "Clear acrylic" }, { icon: "layers", text: "Steel clip" }] };
+      }
       return { ...SIMPLE, id: "desk-acrylic", stepTitle: "Size", views: ["product", "3d"], model3d: "acrylic", features: [{ icon: "diamond", text: "Premium clarity" }, { icon: "layers", text: "Stands on its own" }] };
     case "canvas":
       return { ...SIMPLE, id: "desk-canvas", stepTitle: "Size", views: ["product", "3d"], model3d: "canvas" };
@@ -339,6 +430,15 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
 export const defaultOptions = (pr: ProductProfile) => Object.fromEntries(pr.options.map((g) => [g.id, g.defaultId]));
 
 /** extra price and a cart label for the chosen options */
+/** the 3D mug's colours from the chosen options: tint = inside & handle, body = the outside (when coloured) */
+export function mugColours(pr: ProductProfile, chosen: Record<string, string>) {
+  const group = pr.options.find((g) => g.id === "colour");
+  const hex = group?.choices.find((c) => c.id === (chosen.colour ?? group.defaultId))?.hex;
+  const magic = !!group && !pr.options.some((g) => g.id === "style");
+  const style = chosen.style ?? pr.options.find((g) => g.id === "style")?.defaultId;
+  return { tint: hex, body: magic || style === "full" ? hex : undefined };
+}
+
 export function optionsSummary(pr: ProductProfile, chosen: Record<string, string>) {
   let delta = 0;
   const parts: string[] = [];
@@ -430,6 +530,9 @@ function wallPieceProfile(slug: string, mockup: string, slots: number): ProductP
     const alu = slug.startsWith("aluminium");
     return {
       ...base,
+      views: ["3d", "product"],
+      model3d: "frame",
+      look: alu ? "metal" : "moulding",
       stepTitle: "Size & frame",
       options: alu
         ? [{ id: "edge", label: "Edge colour", kind: "swatch", defaultId: "silver", choices: [sw("silver", "Brushed silver", "linear-gradient(135deg,#F4F6F8,#9AA1A9)"), sw("black", "Black", "#1E1E1E"), sw("gold", "Gold", "linear-gradient(135deg,#F6E27A,#C99A2E)")] }]
@@ -449,8 +552,9 @@ function wallPieceProfile(slug: string, mockup: string, slots: number): ProductP
   if (slug.includes("clock")) {
     return {
       ...base,
-      views: mockup === "acrylic" ? ["product", "3d"] : ["product"],
-      model3d: mockup === "acrylic" ? "acrylic" : undefined,
+      views: ["3d", "product"],
+      model3d: "clock",
+      look: mockup === "acrylic" ? "acrylic" : "wood",
       options: [{ id: "hands", label: "Clock hands", kind: "swatch", defaultId: "black", choices: [sw("black", "Black", "#1E1E1E"), sw("gold", "Gold", "linear-gradient(135deg,#F6E27A,#C99A2E)"), sw("silver", "Silver", "linear-gradient(135deg,#F4F6F8,#9AA1A9)")] }],
       features: [
         { icon: "diamond", text: "Silent sweep" },
@@ -461,6 +565,8 @@ function wallPieceProfile(slug: string, mockup: string, slots: number): ProductP
   if (slug.includes("nameplate") || slug.includes("name-plate")) {
     return {
       ...base,
+      views: ["3d", "product"],
+      model3d: "nameplate",
       options: [
         {
           id: "plate",

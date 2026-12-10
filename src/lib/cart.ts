@@ -30,6 +30,15 @@ export interface CartItem {
   /** Small JPEG data URL of the design for the cart thumbnail */
   thumbnail?: string;
   lowResWarning?: boolean;
+  /** set on the order at checkout: where the photos were uploaded (see lib/photo-upload.ts) */
+  uploads?: ItemUploads;
+}
+
+export interface ItemUploads {
+  /** the customer's original photos, full quality, for printing */
+  photos: { url: string; publicId: string; width: number; height: number; name?: string }[];
+  /** the finished design preview */
+  preview?: string;
 }
 
 interface CartState {

@@ -54,6 +54,48 @@ const MUGS: DetailRow[] = [
   { title: "Microwave & dishwasher safe", text: "The print is baked in, so it survives everyday use, washing and reheating." },
 ];
 
+const BOTTLES: DetailRow[] = [
+  { title: "Double-wall steel", text: "Keeps drinks cold for hours and hot for longer, without sweating in the bag." },
+  { title: "Wrap-around print", text: "Your photo and name go round the bottle in a tough, dishwasher-safe print." },
+  { title: "Leak-proof lid", text: "A tight-sealing lid with a carry loop, ready for school, gym or office." },
+];
+
+const WALLETS: DetailRow[] = [
+  { title: "Genuine leather", text: "Soft, full-grain leather that ages beautifully with everyday use." },
+  { title: "Photo behind a window", text: "Your photo sits inside, behind a clear window, so it stays protected." },
+  { title: "Six card slots", text: "Room for cards and cash, with a name engraved on the outside for free." },
+];
+
+const CLOCKS: DetailRow[] = [
+  { title: "Your photo is the dial", text: "Printed edge to edge with clear hour markers, so it reads at a glance." },
+  { title: "Silent sweep movement", text: "No ticking at night. The battery is included." },
+  { title: "Ready to hang", text: "A keyhole hanger on the back, so it goes straight up on the wall." },
+];
+
+const NAMEPLATES: DetailRow[] = [
+  { title: "Weatherproof print", text: "UV-printed to stay bright by the door, in sun and rain." },
+  { title: "Steel standoffs", text: "Mounted on brushed steel standoffs that make it float off the wall." },
+  { title: "Your family name", text: "Add your name, house number and a photo or design of your choice." },
+];
+
+const EXAM_BOARDS: DetailRow[] = [
+  { title: "Smooth writing surface", text: "A sealed, wipe-clean laminate that is smooth to write on and easy to clean." },
+  { title: "Strong steel clip", text: "A low-profile clip that holds papers firmly without tearing them." },
+  { title: "Printed edge to edge", text: "Their photo and name cover the whole board, so it is never mixed up." },
+];
+
+const NAME_SLIPS: DetailRow[] = [
+  { title: "Peel and stick", text: "Glossy sticker paper that peels cleanly and sits flat on any book cover." },
+  { title: "Tear-resistant", text: "Laminated to survive a full school year in the bag." },
+  { title: "Photo, name, class & subject", text: "Every slip carries the details you add, ready to fill the subject." },
+];
+
+const MAGIC_MUGS: DetailRow[] = [
+  { title: "A colour that hides your photo", text: "While it's cold the mug is one solid colour. Pour in a hot drink and the coating fades to reveal your photos." },
+  { title: "Wrap-around print", text: "Your photos go all the way round, so the reveal looks good from every side." },
+  { title: "Hand-wash to keep the magic", text: "Wash gently by hand and the colour change keeps working for years." },
+];
+
 const CASES: DetailRow[] = [
   { title: "Made for your phone", text: "Cut for your exact model, with easy access to every port, button and camera." },
   { title: "Edge-to-edge print", text: "Your photo covers the whole back in rich, fade-resistant colour." },
@@ -112,11 +154,18 @@ export function detailsFor(p: Product): DetailRow[] {
   const s = p.slug;
   const m = p.personalisation.mockup;
   if (s.includes("pencil")) return PENCILS;
+  if (s.includes("exam-board")) return EXAM_BOARDS;
+  if (s.includes("name-slips")) return NAME_SLIPS;
+  if (s.includes("wallet")) return WALLETS;
+  if (s.includes("clock")) return CLOCKS;
+  if (s.includes("nameplate") || s.includes("name-plate")) return NAMEPLATES;
+  if (s.includes("bottle")) return BOTTLES;
   if (p.type === "Name Pen") return PENS;
   if (s.includes("magnet")) return MAGNETS;
   if (s.includes("ornament")) return ORNAMENTS;
   if (p.type === "Calendar") return CALENDARS;
   if (m === "phone") return CASES;
+  if (m === "mug" && s.includes("magic")) return MAGIC_MUGS;
   if (m === "mug") return s.includes("bottle") || s.includes("sipper") ? [{ title: "Double-wall steel", text: "Keeps drinks cold for hours and hot for longer, without sweating." }, ...MUGS.slice(1)] : MUGS;
   if (m === "frame") return FRAMES;
   if (m === "acrylic") return ACRYLIC;
