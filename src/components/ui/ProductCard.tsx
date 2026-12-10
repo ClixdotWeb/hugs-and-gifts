@@ -16,12 +16,15 @@ export function ProductCard({
   className,
   label,
   href,
+  image,
 }: {
   product: Product;
   /** shorter display name, e.g. "Photo Albums" in the Popular Products row */
   label?: string;
   /** link somewhere other than the product page (e.g. a collection landing page) */
   href?: string;
+  /** a different photo for this card */
+  image?: string;
   variant?: "full" | "tile";
   priority?: boolean;
   className?: string;
@@ -38,7 +41,7 @@ export function ProductCard({
     <Link href={href ?? `/product/${product.slug}`} className={cn("group flex flex-col", className)} aria-label={`${product.name}, ${multi ? "from " : ""}${formatINR(price)}`}>
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f6f1ee]">
         <Image
-          src={product.images[0]}
+          src={image ?? product.images[0]}
           alt=""
           fill
           sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px"

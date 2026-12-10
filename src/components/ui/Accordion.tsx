@@ -12,7 +12,7 @@ export function Accordion({
     <div className={`divide-y divide-line rounded-2xl border border-line bg-white ${className}`}>
       {items.map((item, i) => (
         <details key={i} id={item.id} className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 text-left font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 text-left text-sm font-semibold text-ink sm:py-4 sm:text-base [&::-webkit-details-marker]:hidden">
             {item.q}
             <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>

@@ -31,6 +31,24 @@ export interface Collection {
   buyBox?: boolean;
   /** open straight on the buying section, without the banner */
   noBanner?: boolean;
+  /** "Select canvas frame"-style choice cards, each opening the editor set up for that choice */
+  choices?: { title: string; heading: string; items: { title: string; text: string; image?: string; sub?: string; price?: string; href: string; tone: "blue" | "rose" | "teal" }[] };
+  /** two-line hero headline, the second line highlighted (the title then shows above it) */
+  headline?: [string, string];
+  /** the "Try it before you upload" collage tool */
+  tryOn?: boolean;
+  /** a closing call-to-action band */
+  finalCta?: { title: string; text: string; button: string; href: string };
+  /** a specification block: points beside a photo */
+  specs?: { title: string; image: string; items: { title: string; text: string }[] };
+  /** a numbered parts diagram: markers placed on the photo (x, y in %) */
+  parts?: { title: string; image: string; items: { title: string; text: string; x: number; y: number }[] };
+  /** how it goes up on the wall */
+  install?: { title: string; text: string; image: string };
+  /** a closing summary with short bullet points */
+  moreInfo?: { text: string; bullets: string[] };
+  /** breadcrumb parent (default: Popular Products) */
+  parent?: { name: string; href: string };
 }
 
 export const COLLECTIONS: Collection[] = [
@@ -174,6 +192,237 @@ export const COLLECTIONS: Collection[] = [
       { q: "How long can the engraving be?", a: "Up to 22 characters fit neatly along the barrel." },
       { q: "Can I order pens for a whole team?", a: "Yes: choose the Set of 5, or message us for bigger orders with different names." },
     ],
+  },
+  {
+    slug: "canvas-photo-frames",
+    parent: { name: "Wall Decoratives", href: "/category/wall-decoratives" },
+    title: "Canvas Photo Frames",
+    tagline: "Your photo printed on premium canvas and wrapped around a solid wooden frame, ready to hang.",
+    perks: ["Gallery wrap", "Printed on the sides too", "Ready to hang"],
+    image: "/placeholders/gallery-wrap-canvas-1.webp",
+    intro: { heading: "Premium canvas frames", text: "Choose portrait, landscape or square, add your photo and we print it on textured canvas, stretch it over a wooden frame and finish the back so it goes straight on the wall." },
+    highlights: [
+      { icon: "layers", title: "Wooden frame", text: "Solid pine stretcher bars keep the canvas taut and flat." },
+      { icon: "sparkles", title: "9-colour print", text: "Rich, true colour with a soft, textured finish." },
+      { icon: "shield", title: "Fade resistant", text: "Pigment inks keep colours bright for years." },
+      { icon: "truck", title: "Ready to hang", text: "Hanger fitted on the back, nothing else to buy." },
+    ],
+    steps: ["Choose portrait, landscape or square", "Add your photo and pick the size", "Preview on a wall or in 3D, then order"],
+    products: ["gallery-wrap-canvas", "triptych-canvas-set", "mini-easel-canvas", "kids-growth-chart"],
+    faqs: [
+      { q: "Is the photo printed on the sides?", a: "Yes. The canvas wraps around the frame and the edges are printed too, so it looks finished from every angle." },
+      { q: "What is the canvas made of?", a: "A durable polyester-cotton blend canvas, stretched over solid pine bars with an MDF backing." },
+      { q: "How do I hang it?", a: "Mark and drill one hole, put in a nail or screw, and hang the canvas by the hanger on the back." },
+      { q: "Can I see it on a wall before I order?", a: "Yes. After adding your photo you can view it on a wall or turn it round in 3D." },
+    ],
+    choices: {
+      title: "Select canvas frame",
+      heading: "Select canvas frame",
+      items: [
+        { title: "Portrait frame", text: "Carved in portrait orientation: best for selfies and portraits.", image: "/pictures/canvas/portrait.webp", href: "/product/gallery-wrap-canvas?design=1&shape=portrait", tone: "blue" },
+        { title: "Landscape frame", text: "Carved in landscape orientation: best for family and group photos.", image: "/pictures/canvas/landscape.webp", href: "/product/gallery-wrap-canvas?design=1&shape=landscape", tone: "rose" },
+        { title: "Square frame", text: "Carved in a square shape: great for selfies or family photos.", image: "/pictures/canvas/square.webp", href: "/product/gallery-wrap-canvas?design=1&shape=square", tone: "teal" },
+      ],
+    },
+    specs: {
+      title: "Specifications",
+      image: "/pictures/canvas/install.webp",
+      items: [
+        { title: "Canvas fabric", text: "Durable, stiff and heavy-duty, with a textured, contemporary finish that suits photographs and fine-art prints. We use a premium polyester-cotton blend that holds high-resolution, multi-colour print." },
+        { title: "Printing quality", text: "9-colour inkjet printing with our own colour profiling, for rich, accurate colour and smooth skin tones." },
+      ],
+    },
+    parts: {
+      title: "Canvas frame parts",
+      image: "/pictures/canvas/back.webp",
+      items: [
+        { title: "MDF backing", text: "An MDF board on the back adds protection and keeps the wrapped canvas tight.", x: 47, y: 52 },
+        { title: "Canvas fabric", text: "Your printed canvas, wrapped around the solid wooden frame.", x: 73, y: 46 },
+        { title: "Metal hanger", text: "A metal hanger fitted on the back lets you hang it straight away.", x: 49, y: 13 },
+      ],
+    },
+    install: {
+      title: "Easy to install",
+      text: "Mark where the hanger should go, drill one hole, put in a nail or screw and hang the canvas by the hanger on the back. Ask a professional to help if your wall needs it.",
+      image: "/pictures/canvas/portrait.webp",
+    },
+    moreInfo: {
+      text: "Your photos on canvas make a beautiful piece for your home or office, and a thoughtful gift for the people you love.",
+      bullets: ["Matte finish", "Affixed to a wooden frame", "Printed on the sides too", "Premium quality", "Free shipping", "30-day easy returns"],
+    },
+  },
+  {
+    slug: "photo-collage-frames",
+    parent: { name: "New In", href: "/category/new-in" },
+    title: "Photo Collage Frames",
+    headline: ["All your photos.", "One stunning frame."],
+    tagline: "Add up to 16 photos. We lay them out, you pick the look, and it's the same price for any number of photos.",
+    perks: ["Up to 16 photos", "Same price, any number", "Five finishes"],
+    image: "/placeholders/four-photo-collage-frame-1.webp",
+    intro: { heading: "Three taps to your wall", text: "Add your photos straight from your phone, swipe through the layouts, then see it on a wall, up close and in 3D before you order." },
+    highlights: [
+      { icon: "layers", title: "Add your photos", text: "Straight from your phone or computer, 2 to 16 at a time." },
+      { icon: "palette", title: "Pick a layout", text: "Swipe to try every layout; change gaps, border and background." },
+      { icon: "sparkles", title: "See it on a wall", text: "On a wall, up close, and turning in 3D." },
+    ],
+    steps: ["Add your photos", "Pick a layout and finish", "See it on a wall, then order"],
+    products: ["four-photo-collage-frame", "nine-photo-memory-grid", "heart-collage-frame", "gallery-wall-set-of-5"],
+    faqs: [
+      { q: "How many photos can I use?", a: "From 2 up to 16 in one frame, and the price is the same whatever the number." },
+      { q: "How is this different from the Photo Gallery Set?", a: "A collage puts all your photos in one frame; a gallery set is several separate frames hung together." },
+      { q: "Will my photos be cropped?", a: "Each photo fills its space. Tap a photo in the editor to move, zoom or switch it to fit so nothing is cut off." },
+      { q: "How does acrylic go up on the wall?", a: "Acrylic and floating frames come with steel studs; framed and canvas collages have a hanger on the back." },
+      { q: "Are my photos uploaded straight away?", a: "No. They stay on your device while you design, and are only sent when you place your order." },
+    ],
+    choices: {
+      title: "Five ways to hang it",
+      heading: "Five ways to hang it",
+      items: [
+        { title: "Acrylic", text: "Glossy, glass-like, vivid colours.", price: "From ₹599", image: "/pictures/collage/acrylic.webp", href: "/product/four-photo-collage-frame?design=1", tone: "blue" },
+        { title: "Black frame", text: "Ribbed black wood frame.", price: "From ₹399", image: "/pictures/collage/black.webp", href: "/product/four-photo-collage-frame?design=1", tone: "blue" },
+        { title: "White frame", text: "Ribbed white wood frame.", price: "From ₹399", image: "/pictures/collage/white.webp", href: "/product/four-photo-collage-frame?design=1", tone: "blue" },
+        { title: "Canvas", text: "Soft matte, wrapped on wood.", price: "From ₹699", image: "/pictures/collage/canvas.webp", href: "/product/four-photo-collage-frame?design=1", tone: "blue" },
+        { title: "Floating frame", text: "Clear acrylic border, steel studs.", price: "From ₹699", image: "/pictures/collage/floating.webp", href: "/product/four-photo-collage-frame?design=1", tone: "blue" },
+      ],
+    },
+    tryOn: true,
+    finalCta: { title: "Your favourite moments, finally together.", text: "Up to 16 photos · Same price · Five finishes", button: "Add your photos", href: "/product/four-photo-collage-frame?design=1&photos=1" },
+  },
+  {
+    slug: "wall-photo-calendars",
+    parent: { name: "New In", href: "/category/new-in" },
+    title: "Wall Photo Calendar 2027",
+    headline: ["Your photos. Your dates.", "All year."],
+    tagline: "A different photo of yours every month, with the birthdays and anniversaries that matter printed on the right days.",
+    perks: ["A3, wire-bound", "12 months, 12 photos", "Your dates printed"],
+    image: "/placeholders/wall-photo-calendar-1.webp",
+    intro: { heading: "Made to be looked at every day", text: "Everything in your calendar, from the thick satin paper to your family's special dates." },
+    highlights: [
+      { icon: "layers", title: "Big A3 size", text: "11.7 × 16.5 inches: big enough to read from across the room." },
+      { icon: "sparkles", title: "Thick satin paper", text: "Rich colour on a smooth, sturdy page." },
+      { icon: "pen", title: "Your special dates", text: "Add birthdays and anniversaries and we print them on the day." },
+      { icon: "gift", title: "Wire-bound to hang", text: "Flips over cleanly, with a hanger ready for the wall." },
+    ],
+    steps: ["Choose the month to start", "Add a photo for every month", "Add your dates, then order"],
+    products: ["wall-photo-calendar", "desk-calendar-2027"],
+    faqs: [
+      { q: "What size is the wall calendar?", a: "A3: 11.7 × 16.5 inches, wire-bound with a hanger." },
+      { q: "How many photos do I need?", a: "One for each month, so 12, plus a cover if you like." },
+      { q: "Can my calendar start from any month?", a: "Yes. Start it in January or from next month, and it runs for 12 months from there." },
+      { q: "Can you print our family's dates?", a: "Yes. Add birthdays and anniversaries while you design and we print them on the right days." },
+    ],
+    choices: {
+      title: "Start in any month",
+      heading: "Start in any month",
+      items: [
+        { title: "New year", text: "A classic calendar year.", sub: "Jan → Dec", href: "/product/wall-photo-calendar", tone: "blue" },
+        { title: "From next month", text: "Starts right away, runs for 12 months.", sub: "12 months", href: "/product/wall-photo-calendar", tone: "teal" },
+        { title: "Birthday to birthday", text: "Start the year on someone's birthday.", sub: "Any month", href: "/product/wall-photo-calendar", tone: "rose" },
+      ],
+    },
+    finalCta: { title: "Make your 2027 calendar today.", text: "12 photos · Your dates · Free shipping", button: "Design your calendar", href: "/product/wall-photo-calendar" },
+  },
+  {
+    slug: "christmas-ornaments",
+    parent: { name: "New In", href: "/category/new-in" },
+    noBanner: true,
+    title: "Christmas Ornaments",
+    headline: ["Festive moments,", "shining on your tree."],
+    tagline: "Your photo on a wooden ornament with a name and the year, printed on both sides and hung on a satin ribbon.",
+    perks: ["Printed both sides", "Satin ribbon", "Name & year"],
+    image: "/placeholders/photo-christmas-ornament-1.webp",
+    intro: { heading: "A keepsake for every Christmas", text: "Order one for each family member, or one for every year: the more you order, the less each one costs." },
+    highlights: [
+      { icon: "sparkles", title: "Printed both sides", text: "Your photo looks right from every angle on the tree." },
+      { icon: "gift", title: "Gift-ready", text: "Comes with a satin ribbon in red, green or gold." },
+      { icon: "pen", title: "Name & year", text: "Add a name and the year to make it a keepsake." },
+    ],
+    steps: ["Add your photo", "Add a name and the year, pick the ribbon", "Add to cart"],
+    products: ["photo-christmas-ornament"],
+    faqs: [
+      { q: "Is it printed on both sides?", a: "Yes, the photo is printed on the front and back." },
+      { q: "What is it made of?", a: "A smooth wooden tag with a satin ribbon for hanging." },
+      { q: "Do I get a discount for more?", a: "Yes. Order 5 or more and each ornament costs less; 10 or more and it drops again." },
+    ],
+    tiers: true,
+    buyBox: true,
+    details: true,
+  },
+  {
+    slug: "photo-lamps",
+    parent: { name: "New In", href: "/category/new-in" },
+    title: "Photo Lamps",
+    headline: ["Your memories,", "softly glowing."],
+    tagline: "Night lamps that light up your favourite photo or a name, for bedsides, desks and gifts.",
+    perks: ["Warm LED light", "USB powered", "Gift box"],
+    image: "/placeholders/moon-photo-lamp-1.webp",
+    intro: { heading: "Where light meets memories", text: "Pick a photo lamp that glows behind your picture, or an engraved illusion lamp that lights up a name." },
+    highlights: [
+      { icon: "sparkles", title: "Warm, soft light", text: "Low-heat LED, safe to leave on as a night light." },
+      { icon: "layers", title: "Your photo or a name", text: "A printed photo panel, or a name laser-engraved in acrylic." },
+      { icon: "gift", title: "Made to gift", text: "Packed in a gift box for birthdays and anniversaries." },
+    ],
+    steps: ["Choose your lamp", "Add your photo or name", "Add to cart"],
+    products: ["moon-photo-lamp", "3d-illusion-name-lamp"],
+    faqs: [
+      { q: "How is it powered?", a: "By USB, so it works from a phone charger or a computer." },
+      { q: "Can I use it as a night light?", a: "Yes. The LED stays cool and is gentle enough to leave on all night." },
+    ],
+    choices: {
+      title: "Choose your lamp",
+      heading: "Choose your lamp",
+      items: [
+        { title: "Moon photo lamp", text: "Your photo glows on a moon-shaped panel.", image: "/placeholders/moon-photo-lamp-1.webp", href: "/product/moon-photo-lamp", tone: "blue" },
+        { title: "3D illusion name lamp", text: "A name engraved in acrylic that lights up in 3D lines.", image: "/placeholders/3d-illusion-name-lamp-1.webp", href: "/product/3d-illusion-name-lamp", tone: "teal" },
+      ],
+    },
+    details: true,
+  },
+  {
+    slug: "matte-photo-frames",
+    parent: { name: "New In", href: "/category/new-in" },
+    title: "Matte Photo Frames",
+    headline: ["Glare-free photos,", "beautifully framed."],
+    tagline: "Matte lamination cuts reflections, so your photo looks right in a bright room, in a slim frame with a strong hanging clamp.",
+    perks: ["Glare-free matte", "Black, white or walnut", "Ready to hang"],
+    image: "/placeholders/matte-photo-frame-1.webp",
+    intro: { heading: "Why matte?", text: "A matte finish softens reflections from windows and lights, so the photo is easy to see from any angle in the room." },
+    highlights: [
+      { icon: "shield", title: "No glare", text: "Easy to see from any angle, even opposite a window." },
+      { icon: "layers", title: "Slim frame", text: "In black, white or walnut to suit your room." },
+      { icon: "truck", title: "Ready to hang", text: "A strong metal clamp on the back." },
+    ],
+    steps: ["Add your photo", "Pick the size and frame colour", "Add to cart"],
+    products: ["matte-photo-frame", "glossy-photo-frame", "glitter-photo-frame", "hearts-effect-photo-frame", "aluminium-photo-frame"],
+    faqs: [
+      { q: "Matte or glossy: which should I choose?", a: "Matte is best in bright rooms or opposite windows; glossy makes colours pop where there is less glare." },
+      { q: "Which frame colours are there?", a: "Black, white and walnut." },
+    ],
+    buyBox: true,
+    details: true,
+  },
+  {
+    slug: "floating-acrylic-photo-frames",
+    parent: { name: "New In", href: "/category/new-in" },
+    title: "Floating Acrylic Photo Frames",
+    headline: ["Your photo,", "floating on your wall."],
+    tagline: "Printed behind clear acrylic with a see-through border, held off the wall on steel studs for a modern gallery look.",
+    perks: ["Clear border", "Steel studs", "Floats off the wall"],
+    image: "/placeholders/floating-glass-frame-1.webp",
+    intro: { heading: "Depth you can see", text: "The clear border lets your wall show around the photo and the steel studs hold it away from the wall, so it seems to float." },
+    highlights: [
+      { icon: "sparkles", title: "Crystal-clear acrylic", text: "Glossy and glass-like, with vivid colour." },
+      { icon: "layers", title: "Clear border", text: "Your wall shows around the photo." },
+      { icon: "shield", title: "Steel studs", text: "Hold it off the wall; fixings included." },
+    ],
+    steps: ["Add your photo", "Pick the size", "See it on a wall, then order"],
+    products: ["floating-glass-frame", "transparent-acrylic-frame", "extra-large-acrylic-frame"],
+    faqs: [
+      { q: "How does it go up?", a: "With four steel studs: drill four small holes, screw in the bases and fix the acrylic with the caps." },
+      { q: "Can I see it on a wall first?", a: "Yes. After adding your photo you can view it on a wall or turn it round in 3D." },
+    ],
+    buyBox: true,
+    details: true,
   },
 ];
 

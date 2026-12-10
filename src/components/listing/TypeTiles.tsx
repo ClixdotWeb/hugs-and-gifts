@@ -20,6 +20,9 @@ export interface TypeGroup {
   count: number;
 }
 
+/** types that have their own landing page (with the full guide) instead of a plain list */
+const TYPE_PAGES: Record<string, string> = { "wall-decoratives|Canvas Print": "/collections/canvas-photo-frames" };
+
 const PLURAL: Record<string, string> = { Scarf: "Scarves", Stationery: "Stationery", "Desk Organiser": "Desk Organisers", "Collage Frame": "Photo Collage Frames" };
 const plural = (t: string) => PLURAL[t] ?? (/s$/i.test(t) ? t : `${t}s`);
 
@@ -33,7 +36,7 @@ export function groupByType(categorySlug: string, items: Product[]): TypeGroup[]
       type,
       label: single ? lead.name.replace(/\s*\((?:pack|set) of \d+\)\s*$/i, "") : plural(type),
       // every tile opens the list of that type (with its product details), never a lone product page
-      href: `/category/${categorySlug}?type=${encodeURIComponent(type)}`,
+      href: TYPE_PAGES[`${categorySlug}|${type}`] ?? `/category/${categorySlug}?type=${encodeURIComponent(type)}`,
       image: lead.images[0],
       price: Math.min(...list.map(fromPrice)),
       mrp: single ? fromMrp(lead) : undefined,
@@ -45,15 +48,16 @@ export function groupByType(categorySlug: string, items: Product[]): TypeGroup[]
 
 export function TypeTiles({ groups, title }: { groups: TypeGroup[]; title: string }) {
   return (
-    <section aria-labelledby="type-tiles-heading" className="rounded-[2rem] bg-brand-50 p-5 ring-1 ring-brand-200 sm:p-8 lg:p-10">
-      <h2 id="type-tiles-heading" className="section-head text-center font-heading text-xl font-bold uppercase tracking-[0.04em] text-brand-900 sm:text-2xl lg:text-[28px]">
+    <section aria-labelledby="type-tiles-heading" className="rounded-2xl bg-brand-50 p-3.5 ring-1 ring-brand-200 sm:rounded-[2rem] sm:p-8 lg:p-10">
+      <h2 id="type-tiles-heading" className="section-head text-center font-heading text-lg font-bold uppercase tracking-[0.04em] text-brand-900 sm:text-2xl lg:text-[28px]">
         {title}
       </h2>
-      <ul className="grid grid-cols-2 grid-gap sm:grid-cols-3 lg:grid-cols-5">
+      {/* six tiles sit in one row on desktop (two rows of three on tablets); otherwise five across */}
+      <ul className={`grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 sm:gap-6 ${groups.length === 6 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         {groups.map((g, i) => (
           <li key={g.type}>
             <Link href={g.href} className="group flex flex-col items-center text-center">
-              <span className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-white shadow-soft">
+              <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-white shadow-soft sm:rounded-2xl">
                 <Image src={g.image} alt="" fill sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" priority={i < 5} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                 {!g.single && (
                   <span className="absolute right-2.5 top-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-brand-900 backdrop-blur">
@@ -61,8 +65,8 @@ export function TypeTiles({ groups, title }: { groups: TypeGroup[]; title: strin
                   </span>
                 )}
               </span>
-              <span className="mt-3 text-[15px] font-semibold text-ink group-hover:text-brand sm:text-base">{g.label}</span>
-              <span className="mt-0.5 flex items-baseline gap-1.5 text-sm tabular-nums">
+              <span className="mt-2 text-sm font-semibold leading-snug text-ink group-hover:text-brand sm:mt-3 sm:text-base">{g.label}</span>
+              <span className="mt-0.5 flex items-baseline gap-1.5 text-[13px] tabular-nums sm:text-sm">
                 {g.mrp && <span className="text-muted line-through">{formatINR(g.mrp)}</span>}
                 <span className="font-semibold text-brand">
                   {g.single ? "" : "From "}
@@ -78,19 +82,20 @@ export function TypeTiles({ groups, title }: { groups: TypeGroup[]; title: strin
 }
 
 /** New In shows a fixed set of tiles (as the reference store does), each opening that type in its own category */
-const NEW_IN_TILES: { category: string; type: string; label: string }[] = [
-  { category: "wall-photo-frames", type: "Collage Frame", label: "Photo Collage Frames" },
-  { category: "desk-decoratives", type: "Calendar", label: "Wall Photo Calendars" },
-  { category: "home-decoratives", type: "Ornament", label: "Christmas Ornaments" },
-  { category: "desk-decoratives", type: "Photo Lamp", label: "Photo Lamps" },
-  { category: "wall-photo-frames", type: "Matte Photo Frame", label: "Matte Photo Frames" },
-  { category: "wall-photo-frames", type: "Floating Acrylic Photo Frame", label: "Floating Acrylic Photo Frames" },
+const NEW_IN_TILES: { category: string; type: string; label: string; href: string; image?: string }[] = [
+  { category: "wall-photo-frames", type: "Collage Frame", label: "Photo Collage Frames", href: "/collections/photo-collage-frames", image: "/pictures/collage/acrylic.webp" },
+  { category: "desk-decoratives", type: "Calendar", label: "Wall Photo Calendars", href: "/collections/wall-photo-calendars" },
+  { category: "home-decoratives", type: "Ornament", label: "Christmas Ornaments", href: "/collections/christmas-ornaments" },
+  { category: "desk-decoratives", type: "Photo Lamp", label: "Photo Lamps", href: "/collections/photo-lamps" },
+  { category: "wall-photo-frames", type: "Matte Photo Frame", label: "Matte Photo Frames", href: "/collections/matte-photo-frames" },
+  { category: "wall-photo-frames", type: "Floating Acrylic Photo Frame", label: "Floating Acrylic Photo Frames", href: "/collections/floating-acrylic-photo-frames" },
 ];
 
 export function curatedGroups(categorySlug: string, all: Product[]): TypeGroup[] | null {
   if (categorySlug !== "new-in") return null;
   return NEW_IN_TILES.flatMap((t) => {
     const g = groupByType(t.category, all.filter((p) => p.category === t.category && p.type === t.type))[0];
-    return g ? [{ ...g, label: t.label }] : [];
+    // each New In tile opens its own page explaining that category
+    return g ? [{ ...g, label: t.label, href: t.href, image: t.image ?? g.image }] : [];
   });
 }

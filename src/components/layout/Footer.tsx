@@ -66,9 +66,9 @@ export function Footer() {
   return (
     <footer className="w-full bg-brand-50 text-ink">
       <div className="bg-brand-100">
-        <div className="container-x grid-gap flex flex-col py-10 md:flex-row md:items-center md:justify-between">
+        <div className="container-x grid-gap flex flex-col py-8 sm:py-10 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="font-heading text-2xl font-semibold text-ink sm:text-3xl">Get <span className="font-sans font-bold tracking-tight">10%</span> off your first order</p>
+            <p className="font-heading text-[22px] font-semibold text-ink sm:text-3xl">Get <span className="font-sans font-bold tracking-tight">10%</span> off your first order</p>
             <p className="mt-2 text-[15px] text-muted">Gift ideas, new arrivals and members-only offers. No spam, ever.</p>
           </div>
           <NewsletterForm />

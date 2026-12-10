@@ -22,7 +22,7 @@ export function reviewsFor(p: Product): Review[] {
   const h = hash(p.slug);
   return Array.from({ length: 5 }, (_, i) => {
     const r = reviewPool[(h + i * 3) % reviewPool.length];
-    const day = 1 + ((h >> i) % 27);
+    const day = 1 + ((h >>> i) % 27); // unsigned shift: a signed one went negative and made "Invalid Date"
     const month = 1 + ((h + i) % 10);
     return { ...r, date: `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` };
   }).sort((a, b) => b.date.localeCompare(a.date));

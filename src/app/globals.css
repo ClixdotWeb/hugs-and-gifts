@@ -124,16 +124,16 @@
 }
 
 @utility section-title {
-  @apply font-heading text-2xl font-bold leading-tight tracking-tight text-brand-900 sm:text-[32px] lg:text-[42px];
+  @apply font-heading text-[22px] font-bold leading-tight tracking-tight text-brand-900 sm:text-[32px] lg:text-[42px];
 }
 
 /* ── Spacing system: one set of values used by every section ── */
 @utility section-y {
-  @apply py-10 sm:py-14;
+  @apply py-8 sm:py-14;
 }
 
 @utility section-head {
-  @apply mb-5 sm:mb-8;
+  @apply mb-4 sm:mb-8;
 }
 
 @utility grid-gap {
@@ -141,7 +141,7 @@
 }
 
 @utility panel {
-  @apply rounded-[2rem] p-6 sm:p-10;
+  @apply rounded-2xl p-5 sm:rounded-[2rem] sm:p-10;
 }
 
 @utility card-pad {
@@ -432,5 +432,54 @@
   .env-dust,
   .env-bob {
     animation: none;
+  }
+}
+
+/* ---------- Product details rows (src/components/product/ProductDetailRows.tsx) ---------- */
+/* Photo slides in from its side and settles from a slight zoom; the text follows from the other side. */
+.detail-row .detail-photo,
+.detail-row .detail-text {
+  opacity: 0;
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.detail-row .detail-photo { transform: translateX(-48px); }
+.detail-row .detail-text { transform: translateX(48px); transition-delay: 0.15s; }
+.detail-row--flip .detail-photo { transform: translateX(48px); }
+.detail-row--flip .detail-text { transform: translateX(-48px); }
+.detail-row .detail-img {
+  transform: scale(1.12);
+  transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.detail-row .detail-bar {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s;
+}
+.detail-row[data-shown] .detail-photo,
+.detail-row[data-shown] .detail-text {
+  opacity: 1;
+  transform: none;
+}
+.detail-row[data-shown] .detail-img { transform: scale(1); }
+.detail-row[data-shown] .detail-bar { transform: scaleX(1); }
+/* once in place, a gentle zoom on hover */
+.detail-row[data-shown] .detail-photo:hover .detail-img { transform: scale(1.05); }
+@media (max-width: 767px) {
+  /* stacked on phones: rise up instead of sliding sideways */
+  .detail-row .detail-photo,
+  .detail-row .detail-text,
+  .detail-row--flip .detail-photo,
+  .detail-row--flip .detail-text { transform: translateY(32px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail-row .detail-photo,
+  .detail-row .detail-text,
+  .detail-row .detail-img,
+  .detail-row .detail-bar {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

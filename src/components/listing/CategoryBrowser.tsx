@@ -21,11 +21,13 @@ export function CategoryBrowser({ category, products, groups, tryOn }: { categor
     return (
       <div className="space-y-6">
         <TypeTiles groups={groups} title={category.name} />
+        {category.slug !== "new-in" && (
         <div className="flex justify-center">
           <Link href={`/category/${category.slug}?view=all`} className="btn-outline px-5 py-3">
             <LayoutGrid className="size-4" aria-hidden="true" /> View all {products.length} products
           </Link>
         </div>
+        )}
         {tryOn}
       </div>
     );

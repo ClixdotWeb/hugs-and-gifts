@@ -18,6 +18,7 @@ export function CategoryRail({
   id,
   labels,
   hrefs,
+  images,
 }: {
   title: string;
   subtitle?: string;
@@ -31,6 +32,8 @@ export function CategoryRail({
   labels?: Record<string, string>;
   /** card links by product slug (default: the product page) */
   hrefs?: Record<string, string>;
+  /** card photos by product slug */
+  images?: Record<string, string>;
 }) {
   if (!products.length) return null;
   const headingId = `${id ?? href.replace(/\W+/g, "-")}-heading`;
@@ -56,13 +59,13 @@ export function CategoryRail({
       {layout === "carousel" ? (
         <Carousel label={title}>
           {products.map((p) => (
-            <ProductCard key={p.id} product={p} variant={variant} label={labels?.[p.slug]} href={hrefs?.[p.slug]} />
+            <ProductCard key={p.id} product={p} variant={variant} label={labels?.[p.slug]} href={hrefs?.[p.slug]} image={images?.[p.slug]} />
           ))}
         </Carousel>
       ) : (
         <div className="grid grid-cols-2 grid-gap sm:grid-cols-3 lg:grid-cols-5">
           {products.map((p) => (
-            <ProductCard key={p.id} product={p} variant={variant} label={labels?.[p.slug]} href={hrefs?.[p.slug]} />
+            <ProductCard key={p.id} product={p} variant={variant} label={labels?.[p.slug]} href={hrefs?.[p.slug]} image={images?.[p.slug]} />
           ))}
         </div>
       )}

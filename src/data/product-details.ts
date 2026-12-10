@@ -90,6 +90,18 @@ const STATIONERY: DetailRow[] = [
   { title: "Quality paper", text: "Smooth paper that takes pen ink cleanly, in a sturdy, well-bound pad." },
 ];
 
+const ORNAMENTS: DetailRow[] = [
+  { title: "Printed both sides", text: "Your photo is printed on the front and back, so it looks right from every side of the tree." },
+  { title: "Smooth wooden tag", text: "A sturdy wooden ornament with rounded edges and a soft sheen." },
+  { title: "Satin ribbon", text: "Comes with a satin ribbon in red, green or gold, ready to hang the day it arrives." },
+];
+
+const CALENDARS: DetailRow[] = [
+  { title: "A photo for every month", text: "Twelve of your favourite photos, one for each month, so the year turns with your memories." },
+  { title: "Your special dates", text: "Birthdays and anniversaries you add are printed on the right days, so nobody's forgotten." },
+  { title: "Thick, smooth paper", text: "Printed on sturdy satin paper and wire-bound, so it flips cleanly all year." },
+];
+
 const GENERIC: DetailRow[] = [
   { title: "Printed with care", text: "Sharp, true-colour printing on premium materials, checked by hand before it's packed." },
   { title: "Made to last", text: "Durable finishes that keep your photo looking bright for years." },
@@ -102,6 +114,8 @@ export function detailsFor(p: Product): DetailRow[] {
   if (s.includes("pencil")) return PENCILS;
   if (p.type === "Name Pen") return PENS;
   if (s.includes("magnet")) return MAGNETS;
+  if (s.includes("ornament")) return ORNAMENTS;
+  if (p.type === "Calendar") return CALENDARS;
   if (m === "phone") return CASES;
   if (m === "mug") return s.includes("bottle") || s.includes("sipper") ? [{ title: "Double-wall steel", text: "Keeps drinks cold for hours and hot for longer, without sweating." }, ...MUGS.slice(1)] : MUGS;
   if (m === "frame") return FRAMES;

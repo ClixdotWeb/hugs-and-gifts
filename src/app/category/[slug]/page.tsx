@@ -74,11 +74,11 @@ async function CategoryContent({ params }: Pick<PageProps<"/category/[slug]">, "
   return (
     <div className="pb-8">
       {/* Category banner — same layout for every category: text on the left, the category photo on the right */}
-      <header className="container-x mb-8">
+      <header className="container-x mb-6 sm:mb-8">
         <Breadcrumbs items={[{ name: category.name }]} />
-        <div className="relative isolate grid overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-50 via-white to-brand-100 ring-1 ring-brand-200 md:grid-cols-[1.2fr_1fr]">
-          {/* photo: on top on phones, right side from md; fades into the panel */}
-          <div className="relative h-40 sm:h-52 md:order-2 md:h-auto md:min-h-[260px]">
+        <div className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-brand-50 sm:rounded-[2rem] via-white to-brand-100 ring-1 ring-brand-200 md:min-h-[280px]">
+          {/* photo: on top on phones, behind the right side from md; a soft mask melts its edge into the panel (no seam) */}
+          <div className="relative h-36 [mask-image:linear-gradient(to_bottom,black_25%,rgba(0,0,0,0.6)_60%,transparent)] sm:h-56 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[70%] md:[mask-image:linear-gradient(to_right,transparent,rgba(0,0,0,0.15)_15%,rgba(0,0,0,0.45)_35%,rgba(0,0,0,0.8)_55%,black_75%)]">
             <Image
               src={`/placeholders/category-${category.slug}.webp`}
               alt=""
@@ -87,24 +87,20 @@ async function CategoryContent({ params }: Pick<PageProps<"/category/[slug]">, "
               sizes="(min-width: 768px) 45vw, 100vw"
               className="object-cover"
             />
-            <span
-              className="absolute inset-0 bg-gradient-to-t from-brand-50 via-brand-50/10 to-transparent md:bg-gradient-to-r md:from-brand-50 md:via-brand-50/20"
-              aria-hidden="true"
-            />
           </div>
 
-          <div className="relative flex flex-col justify-center px-5 pb-6 pt-1 sm:px-8 sm:pb-8 md:py-10 md:pl-10 lg:pl-12">
+          <div className="relative z-10 flex flex-col justify-center px-4 pb-5 pt-1 sm:px-8 sm:pb-8 md:min-h-[280px] md:max-w-[58%] md:py-10 md:pl-10 lg:pl-12">
             <p className="eyebrow">{category.kind === "collection" ? "Collection" : "Category"}</p>
             <h1 className="mt-2 font-heading text-[26px] font-bold leading-[1.1] sm:text-[36px] lg:text-[46px]">{category.name}</h1>
-            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted sm:mt-3 sm:text-[15px]">
               {category.blurb}{" "}
               <span className="whitespace-nowrap font-semibold text-brand-900">
-                <span className="tabular-nums">{items.length}</span> designs to personalise.
+                <span className="tabular-nums">{category.slug === "new-in" ? groups.length : items.length}</span> {category.slug === "new-in" ? "new categories to explore." : "designs to personalise."}
               </span>
             </p>
             {/* quick filters: padded so the chip outlines are never clipped */}
-            <ul className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-1 sm:flex-wrap sm:overflow-visible sm:px-1" aria-label="Quick filters">
-              {category.subcategories.map((s) => (
+            <ul className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mt-5 sm:-mx-1 sm:flex-wrap sm:overflow-visible sm:px-1" aria-label="Quick filters">
+              {(category.slug === "new-in" ? [] : category.subcategories).map((s) => (
                 <li key={s.slug} className="shrink-0">
                   <Link
                     href={`/category/${category.slug}?sub=${s.slug}`}

@@ -87,14 +87,14 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
                 {product.newIn && <Badge tone="new">New</Badge>}
                 {fromMrp(product) && <Badge tone="sale">Sale</Badge>}
               </div>
-              <h1 className="text-2xl leading-tight sm:text-[30px] lg:text-4xl">{product.name}</h1>
+              <h1 className="text-[22px] leading-tight sm:text-[30px] lg:text-4xl">{product.name}</h1>
               <a href="#reviews" className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-brand">
                 <Stars rating={product.rating} />
                 <span>
                   {product.rating.toFixed(1)} · {product.reviewCount} reviews
                 </span>
               </a>
-              <p className="mt-3 text-muted">{product.shortDescription}</p>
+              <p className="mt-2 text-sm text-muted sm:mt-3 sm:text-base">{product.shortDescription}</p>
             </div>
 
             <Suspense
@@ -130,13 +130,13 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
         <ProductDetailRows rows={detailsFor(product)} images={product.images} name={product.name} />
 
         {/* Details */}
-        <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
-          <div className="space-y-10">
+        <div className="grid gap-8 sm:gap-10 lg:grid-cols-[1fr_380px]">
+          <div className="space-y-8 sm:space-y-10">
             <section aria-labelledby="details-heading">
               <h2 id="details-heading" className="section-title mb-3">
                 Specifications
               </h2>
-              <p className="leading-relaxed text-muted">{product.description}</p>
+              <p className="text-sm leading-relaxed text-muted sm:text-base">{product.description}</p>
               <ul className="mt-4 space-y-2">
                 {product.highlights.map((h) => (
                   <li key={h} className="flex gap-2 text-sm">

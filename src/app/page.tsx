@@ -17,6 +17,16 @@ import { brand } from "@/config/brand";
 import { getProduct, productsInCategory } from "@/data/products";
 
 /** shown first in Popular Products, under these short names; each opens its collection landing page */
+/** the New In row: six categories, each opening its own page */
+const NEW_IN: [slug: string, label: string, collection: string][] = [
+  ["four-photo-collage-frame", "Photo Collage Frames", "photo-collage-frames"],
+  ["wall-photo-calendar", "Wall Photo Calendars", "wall-photo-calendars"],
+  ["photo-christmas-ornament", "Christmas Ornaments", "christmas-ornaments"],
+  ["moon-photo-lamp", "Photo Lamps", "photo-lamps"],
+  ["matte-photo-frame", "Matte Photo Frames", "matte-photo-frames"],
+  ["floating-glass-frame", "Floating Acrylic Photo Frames", "floating-acrylic-photo-frames"],
+];
+
 const FEATURED: [slug: string, label: string, collection: string][] = [
   ["hardcover-photo-book", "Photo Albums", "photo-albums"],
   ["personalised-name-pencils", "Name Pencils", "name-pencils"],
@@ -37,7 +47,7 @@ export default function HomePage() {
   const carousel = getCarouselData();
   const featured = FEATURED.flatMap(([slug]) => getProduct(slug) ?? []);
   const popular = [...featured, ...productsInCategory("popular-products").filter((p) => !featured.includes(p))].slice(0, 12);
-  const newIn = productsInCategory("new-in").slice(0, 10);
+  const newIn = NEW_IN.flatMap(([slug]) => getProduct(slug) ?? []);
   const websiteLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -79,6 +89,9 @@ export default function HomePage() {
         subtitle="Fresh ideas, just added to the studio."
         href="/category/new-in"
         products={newIn}
+        labels={Object.fromEntries(NEW_IN.map(([s, l]) => [s, l]))}
+        hrefs={Object.fromEntries(NEW_IN.map(([s, , c]) => [s, `/collections/${c}`]))}
+        images={{ "four-photo-collage-frame": "/pictures/collage/acrylic.webp" }}
       />
       </div>
 
