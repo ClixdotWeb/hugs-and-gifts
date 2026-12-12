@@ -1,0 +1,1856 @@
+{
+ "cloud": "slzv1rui",
+ "folder": "hugs-and-gifts/site",
+ "files": {
+  "/brand/logo.png": {
+   "id": "hugs-and-gifts/site/brand/logo",
+   "v": 1797052039,
+   "hash": "1ca4e7d34ee8a0565acb010bd7850785be7cc197"
+  },
+  "/envelope/blue/closed-body.webp": {
+   "id": "hugs-and-gifts/site/envelope/blue/closed-body",
+   "v": 1797052040,
+   "hash": "fbaf32f6502bf599f638ace7313f9aab81012490"
+  },
+  "/envelope/blue/flap-back.webp": {
+   "id": "hugs-and-gifts/site/envelope/blue/flap-back",
+   "v": 1797052040,
+   "hash": "132698507e560f0842b4442da0155b1be9c3d5d2"
+  },
+  "/envelope/blue/flap-front.webp": {
+   "id": "hugs-and-gifts/site/envelope/blue/flap-front",
+   "v": 1797052040,
+   "hash": "fceadbedf8c4d1465177be328013a405f6a90946"
+  },
+  "/envelope/blue/open-back.webp": {
+   "id": "hugs-and-gifts/site/envelope/blue/open-back",
+   "v": 1797052040,
+   "hash": "7d1da0304b0588649913f5b931fe177e331b127e"
+  },
+  "/envelope/blue/pocket.webp": {
+   "id": "hugs-and-gifts/site/envelope/blue/pocket",
+   "v": 1797052040,
+   "hash": "9fec0d328975d2c116588c2b4f0a5b6de719c35d"
+  },
+  "/envelope/closed-body.webp": {
+   "id": "hugs-and-gifts/site/envelope/closed-body",
+   "v": 1797052040,
+   "hash": "686cd5bc5622a8996505abfca0cadb77c7f6a38a"
+  },
+  "/envelope/flap-back.webp": {
+   "id": "hugs-and-gifts/site/envelope/flap-back",
+   "v": 1797052040,
+   "hash": "2ea1cc594a0c9bcf140242a48ee005a2becece54"
+  },
+  "/envelope/flap-front.webp": {
+   "id": "hugs-and-gifts/site/envelope/flap-front",
+   "v": 1797052040,
+   "hash": "8a7443bd1b1a4b2856a3807d3f61b255e5fc38e4"
+  },
+  "/envelope/open-back.webp": {
+   "id": "hugs-and-gifts/site/envelope/open-back",
+   "v": 1797052040,
+   "hash": "8bd859a39f1a51fbd58347e3d88ccea67217dc68"
+  },
+  "/envelope/pocket.webp": {
+   "id": "hugs-and-gifts/site/envelope/pocket",
+   "v": 1797052041,
+   "hash": "915559354953f30f0ac397b08cc2823f9c22beb5"
+  },
+  "/pictures/canvas/back.webp": {
+   "id": "hugs-and-gifts/site/pictures/canvas/back",
+   "v": 1797052041,
+   "hash": "4c25fdc75364b06ecad8770e0c7475e0c65f7175"
+  },
+  "/pictures/canvas/install.webp": {
+   "id": "hugs-and-gifts/site/pictures/canvas/install",
+   "v": 1797052041,
+   "hash": "73b76b430ded46d25d36e4578feeadc15569bec1"
+  },
+  "/pictures/canvas/landscape.webp": {
+   "id": "hugs-and-gifts/site/pictures/canvas/landscape",
+   "v": 1797052041,
+   "hash": "f18a0abbc9932d9658d65f8d90ad1b1c94473e1a"
+  },
+  "/pictures/canvas/portrait.webp": {
+   "id": "hugs-and-gifts/site/pictures/canvas/portrait",
+   "v": 1797052041,
+   "hash": "44b82c5ceb8b6a936b7ef13cbab0afabb07729de"
+  },
+  "/pictures/canvas/square.webp": {
+   "id": "hugs-and-gifts/site/pictures/canvas/square",
+   "v": 1797052041,
+   "hash": "b853d89d58237262249057ba6241c16106802b84"
+  },
+  "/pictures/collage/acrylic.webp": {
+   "id": "hugs-and-gifts/site/pictures/collage/acrylic",
+   "v": 1797052041,
+   "hash": "f21c41ede76a3026ba8f6475a0b59ba5e5ca9930"
+  },
+  "/pictures/collage/art.jpg": {
+   "id": "hugs-and-gifts/site/pictures/collage/art",
+   "v": 1797052042,
+   "hash": "dcb25eec21e02be01b6dc2c2661ba64b302b6ca0"
+  },
+  "/pictures/collage/black.webp": {
+   "id": "hugs-and-gifts/site/pictures/collage/black",
+   "v": 1797052041,
+   "hash": "cbc4e279e207529466c2844b81cd3c2519d67a29"
+  },
+  "/pictures/collage/canvas.webp": {
+   "id": "hugs-and-gifts/site/pictures/collage/canvas",
+   "v": 1797052042,
+   "hash": "d5e6120435d193657b0368fb03bdcf59dbb24b2e"
+  },
+  "/pictures/collage/floating.webp": {
+   "id": "hugs-and-gifts/site/pictures/collage/floating",
+   "v": 1797052042,
+   "hash": "7cec9a1652931156cb7dfdea8a6b95a5c9dc9468"
+  },
+  "/pictures/collage/white.webp": {
+   "id": "hugs-and-gifts/site/pictures/collage/white",
+   "v": 1797052042,
+   "hash": "b4e8a78dbea82766543cf5cbf41601ce130cb9d1"
+  },
+  "/pictures/envlp1.png": {
+   "id": "hugs-and-gifts/site/pictures/envlp1",
+   "v": 1797052043,
+   "hash": "08a163c9ab6fc66349949f4499b38b89c87ae4bf"
+  },
+  "/pictures/envlp2.png": {
+   "id": "hugs-and-gifts/site/pictures/envlp2",
+   "v": 1797052043,
+   "hash": "44d93ad29022fedb72688dd724239b1cee5e090b"
+  },
+  "/pictures/frame-hd.jpg": {
+   "id": "hugs-and-gifts/site/pictures/frame-hd",
+   "v": 1797052043,
+   "hash": "9538347fb59f101cb8fe91fa6b354768685c49e8"
+  },
+  "/pictures/frame.jpg": {
+   "id": "hugs-and-gifts/site/pictures/frame",
+   "v": 1797052043,
+   "hash": "0d3d4947c3014a0269410acb3a27133eb4b57ba1"
+  },
+  "/pictures/gftss2-hd.jpg": {
+   "id": "hugs-and-gifts/site/pictures/gftss2-hd",
+   "v": 1797052043,
+   "hash": "f73241bf14cc8b6312c522dfb87bb18e47b57c1a"
+  },
+  "/pictures/gftss2.jpeg": {
+   "id": "hugs-and-gifts/site/pictures/gftss2",
+   "v": 1797052043,
+   "hash": "cdca00a15b4863219a90c340f4e3888805773e14"
+  },
+  "/pictures/gftss3-hd.jpg": {
+   "id": "hugs-and-gifts/site/pictures/gftss3-hd",
+   "v": 1797052043,
+   "hash": "ccd2ffebf73bc6d8fc3a7285b51f2b029ab2373d"
+  },
+  "/pictures/gftss3.jpeg": {
+   "id": "hugs-and-gifts/site/pictures/gftss3",
+   "v": 1797052043,
+   "hash": "3410edfc7db379dc3d2d1ed9b85e021673b860a9"
+  },
+  "/pictures/giftsss.jpeg": {
+   "id": "hugs-and-gifts/site/pictures/giftsss",
+   "v": 1797052043,
+   "hash": "0cb1b6ebd54a7324615a1a7110641485f27f2abe"
+  },
+  "/pictures/hero-blue-gift.jpg": {
+   "id": "hugs-and-gifts/site/pictures/hero-blue-gift",
+   "v": 1797052044,
+   "hash": "d02d2ed6cf8f795bc2a6db2e0efad8ae97b4ace3"
+  },
+  "/pictures/logo-stamp.png": {
+   "id": "hugs-and-gifts/site/pictures/logo-stamp",
+   "v": 1797052044,
+   "hash": "45ef7d90f2a30d3cff6c991821d128242b11f8e0"
+  },
+  "/pictures/logo.png": {
+   "id": "hugs-and-gifts/site/pictures/logo",
+   "v": 1797052044,
+   "hash": "f41c64b0fe0a29ab9773e36e272549b7815efa5f"
+  },
+  "/pictures/rbbn-band-blue.jpg": {
+   "id": "hugs-and-gifts/site/pictures/rbbn-band-blue",
+   "v": 1797052044,
+   "hash": "45ea4cb7e63a802062ad168f542c96b918553c92"
+  },
+  "/pictures/rbbn-band.jpg": {
+   "id": "hugs-and-gifts/site/pictures/rbbn-band",
+   "v": 1797052044,
+   "hash": "b73112dadc6b66ad3739422c5a0073ba61934a25"
+  },
+  "/pictures/rbbn-blue.jpg": {
+   "id": "hugs-and-gifts/site/pictures/rbbn-blue",
+   "v": 1797052044,
+   "hash": "d958200b0eea84a04b817189002d1e38fe27c4d6"
+  },
+  "/pictures/rbbn.jpg": {
+   "id": "hugs-and-gifts/site/pictures/rbbn",
+   "v": 1797052044,
+   "hash": "d3e56c722a7102874e7fa8f70dd99096a2c78e07"
+  },
+  "/pictures/room-living.jpg": {
+   "id": "hugs-and-gifts/site/pictures/room-living",
+   "v": 1797052044,
+   "hash": "79739a4e0cbc669de1636c17d7765fea79efdf9d"
+  },
+  "/pictures/samples/family-1.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-1",
+   "v": 1797052045,
+   "hash": "778e36602b2ff49cb1d09a59652ae62e266ae1c3"
+  },
+  "/pictures/samples/family-10.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-10",
+   "v": 1797052045,
+   "hash": "828d6eadbc3d720d18ccc72c0c58bd1280d9faab"
+  },
+  "/pictures/samples/family-11.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-11",
+   "v": 1797052045,
+   "hash": "0c464dcb5d0aa3423d75167ac960d0d4d52ccc61"
+  },
+  "/pictures/samples/family-12.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-12",
+   "v": 1797052045,
+   "hash": "4f1ac3e43268db78ec38593906b5a0f6f1bcfef3"
+  },
+  "/pictures/samples/family-2.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-2",
+   "v": 1797052045,
+   "hash": "2dc7b123d8a5ce101a76555eaefab9a9caed416e"
+  },
+  "/pictures/samples/family-3.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-3",
+   "v": 1797052045,
+   "hash": "00fb6e526777bc82c370b951d1e76945fd30adb2"
+  },
+  "/pictures/samples/family-4.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-4",
+   "v": 1797052045,
+   "hash": "b99dd4a7a7d9cad11a9428d30548e78ad54f45f4"
+  },
+  "/pictures/samples/family-5.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-5",
+   "v": 1797052045,
+   "hash": "c3b4fe920637d6e1a5db3a0666e720e069cdffc2"
+  },
+  "/pictures/samples/family-6.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-6",
+   "v": 1797052046,
+   "hash": "733090617402a0a2243cae645ddee5bb7e554c3f"
+  },
+  "/pictures/samples/family-7.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-7",
+   "v": 1797052046,
+   "hash": "db98d180dc2445569539d98cc7df85fa38ff8418"
+  },
+  "/pictures/samples/family-8.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-8",
+   "v": 1797052046,
+   "hash": "2b258ed74715019130980446fc549635c03ce659"
+  },
+  "/pictures/samples/family-9.webp": {
+   "id": "hugs-and-gifts/site/pictures/samples/family-9",
+   "v": 1797052046,
+   "hash": "1739c25c24d16afc43a6a5567b68ec0dbbcc0560"
+  },
+  "/placeholders/3d-illusion-name-lamp-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/3d-illusion-name-lamp-1",
+   "v": 1797052046,
+   "hash": "e278a3b617a8bea3ea687c256255f2f515b8d32a"
+  },
+  "/placeholders/3d-illusion-name-lamp-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/3d-illusion-name-lamp-2",
+   "v": 1797052046,
+   "hash": "e940880b2bcdf1e846659cd882635ae795635df9"
+  },
+  "/placeholders/3d-illusion-name-lamp-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/3d-illusion-name-lamp-3",
+   "v": 1797052046,
+   "hash": "b461e6ffe18f35e2959c90b3f5b4405c096e7322"
+  },
+  "/placeholders/acrylic-desk-block-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-desk-block-1",
+   "v": 1797052046,
+   "hash": "3115f698722485edd205e63bc0bdf89878e8c050"
+  },
+  "/placeholders/acrylic-desk-block-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-desk-block-2",
+   "v": 1797052047,
+   "hash": "3cd34ff77f4b963fefb86b14c959ff94ef315f5b"
+  },
+  "/placeholders/acrylic-desk-block-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-desk-block-3",
+   "v": 1797052047,
+   "hash": "6ee8d07e9bd513323b639e1e4a33f585ca110e81"
+  },
+  "/placeholders/acrylic-door-nameplate-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-door-nameplate-1",
+   "v": 1797052047,
+   "hash": "30ea4c5b8b4a60eb209ab8288dfe93968441119b"
+  },
+  "/placeholders/acrylic-door-nameplate-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-door-nameplate-2",
+   "v": 1797052047,
+   "hash": "fcadd329a21dea3e087e11c5e4488add4a44c2f2"
+  },
+  "/placeholders/acrylic-door-nameplate-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-door-nameplate-3",
+   "v": 1797052047,
+   "hash": "2ea48bf7c1ea627ed2c9a24a6ac50cdda0d06486"
+  },
+  "/placeholders/acrylic-glow-print-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-glow-print-1",
+   "v": 1797052047,
+   "hash": "104b5e56f96cbf5717299b4c59b9e84d6f4bceb3"
+  },
+  "/placeholders/acrylic-glow-print-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-glow-print-2",
+   "v": 1797052047,
+   "hash": "e4ba7c46954e116cda7a617c1bfd8a49bf728fdb"
+  },
+  "/placeholders/acrylic-glow-print-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-glow-print-3",
+   "v": 1797052047,
+   "hash": "473afa45baa128a8bbc928189f011a0355a6ea04"
+  },
+  "/placeholders/acrylic-photo-cutout-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-cutout-1",
+   "v": 1797052047,
+   "hash": "fcc2e7ebba5b10bc02cef2a9e3f1b458440f891a"
+  },
+  "/placeholders/acrylic-photo-cutout-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-cutout-2",
+   "v": 1797052047,
+   "hash": "d07c9ba832a821e4498db12cb41cd2ae3620922a"
+  },
+  "/placeholders/acrylic-photo-cutout-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-cutout-3",
+   "v": 1797052048,
+   "hash": "eedffd80663a6a15c062d6fa625e402db70d9974"
+  },
+  "/placeholders/acrylic-photo-fridge-magnet-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-fridge-magnet-1",
+   "v": 1797052048,
+   "hash": "4df7a6b84c5c9dfcd452a02d13e279ebe7782b93"
+  },
+  "/placeholders/acrylic-photo-fridge-magnet-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-fridge-magnet-2",
+   "v": 1797052048,
+   "hash": "4464570788b2de82623b62b7ad7da6446b1079cc"
+  },
+  "/placeholders/acrylic-photo-fridge-magnet-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-fridge-magnet-3",
+   "v": 1797052048,
+   "hash": "319c20ab12fa3e0531db364857b49df06ec47c64"
+  },
+  "/placeholders/acrylic-photo-phone-stand-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-phone-stand-1",
+   "v": 1797052048,
+   "hash": "125f202e7d21b88f2f50a8ab0bf6e4d3fafdcaa6"
+  },
+  "/placeholders/acrylic-photo-phone-stand-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-phone-stand-2",
+   "v": 1797052048,
+   "hash": "5f719ebc750c2d1a7e74df3b06e80cbda918d37d"
+  },
+  "/placeholders/acrylic-photo-phone-stand-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-phone-stand-3",
+   "v": 1797052048,
+   "hash": "2e58c038ca6061d1a35fca4b3a9f875b6819a851"
+  },
+  "/placeholders/acrylic-photo-wall-clock-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-wall-clock-1",
+   "v": 1797052048,
+   "hash": "4ed7f736a553a056a57939de4d54ce9cfaca0726"
+  },
+  "/placeholders/acrylic-photo-wall-clock-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-wall-clock-2",
+   "v": 1797052049,
+   "hash": "fc60d90a33ccf2523ed81a4be369ef3d7ac06257"
+  },
+  "/placeholders/acrylic-photo-wall-clock-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-photo-wall-clock-3",
+   "v": 1797052049,
+   "hash": "df53e7c9ca94044cb671fcaab8f3510949fea61a"
+  },
+  "/placeholders/acrylic-wall-name-plate-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-wall-name-plate-1",
+   "v": 1797052049,
+   "hash": "3dc4b520af2b57c38445cd500025cee64305155a"
+  },
+  "/placeholders/acrylic-wall-name-plate-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-wall-name-plate-2",
+   "v": 1797052049,
+   "hash": "196f597acf4bd3ad9cf281c521a5f86bab1e667a"
+  },
+  "/placeholders/acrylic-wall-name-plate-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-wall-name-plate-3",
+   "v": 1797052049,
+   "hash": "b7e3bede786930e8303e6544485c2306fc6150ab"
+  },
+  "/placeholders/acrylic-writing-pad-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-writing-pad-1",
+   "v": 1797052049,
+   "hash": "cd0dfa124fa5da07d6199aa04b6821298a6bb3a4"
+  },
+  "/placeholders/acrylic-writing-pad-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-writing-pad-2",
+   "v": 1797052049,
+   "hash": "907d990b0494a81936a53c051b609a2b80a0f927"
+  },
+  "/placeholders/acrylic-writing-pad-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/acrylic-writing-pad-3",
+   "v": 1797052049,
+   "hash": "14a4d41d4f8788262cd3eacec7ebfb1a6ff8f3af"
+  },
+  "/placeholders/aluminium-photo-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/aluminium-photo-frame-1",
+   "v": 1797052049,
+   "hash": "081c5baa5203599687c41ca5afdfb9f5e3b62b48"
+  },
+  "/placeholders/aluminium-photo-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/aluminium-photo-frame-2",
+   "v": 1797052049,
+   "hash": "4bacd6a49e96f35e0884b695cf36b4ee8cfa85af"
+  },
+  "/placeholders/aluminium-photo-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/aluminium-photo-frame-3",
+   "v": 1797052050,
+   "hash": "cbeb46525bec137669acdb43fb470ea0c93454ec"
+  },
+  "/placeholders/baby-milestone-album-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/baby-milestone-album-1",
+   "v": 1797052050,
+   "hash": "2b2c7f87021166f26ccf6aba35195ec728f4a0d0"
+  },
+  "/placeholders/baby-milestone-album-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/baby-milestone-album-2",
+   "v": 1797052050,
+   "hash": "645dfd4b0731477eb5b07bdd6496f0f2feec85f6"
+  },
+  "/placeholders/baby-milestone-album-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/baby-milestone-album-3",
+   "v": 1797052050,
+   "hash": "82d07e4a39752080f4cc5358f86000dfc14904d6"
+  },
+  "/placeholders/branded-notebook-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/branded-notebook-1",
+   "v": 1797052050,
+   "hash": "42729db1408d9b8273bb19c9e868d510ab747d97"
+  },
+  "/placeholders/branded-notebook-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/branded-notebook-2",
+   "v": 1797052050,
+   "hash": "a4614c9997b86c23e065d646555a6996f8dc66e0"
+  },
+  "/placeholders/branded-notebook-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/branded-notebook-3",
+   "v": 1797052050,
+   "hash": "5a6acc85cf92e6b8dc83a66b388d2eb7dc63eeb9"
+  },
+  "/placeholders/branded-steel-bottle-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/branded-steel-bottle-1",
+   "v": 1797052050,
+   "hash": "ab43825bdcdf5f273f1ecaa508abca400a545249"
+  },
+  "/placeholders/branded-steel-bottle-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/branded-steel-bottle-2",
+   "v": 1797052051,
+   "hash": "8345c3be630585ffa22e6748b5951aec64f74cd9"
+  },
+  "/placeholders/branded-steel-bottle-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/branded-steel-bottle-3",
+   "v": 1797052051,
+   "hash": "c6c828c11e11e8d024c9789574b3dfa65f193274"
+  },
+  "/placeholders/camera-film-roll-keychain-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/camera-film-roll-keychain-1",
+   "v": 1797052051,
+   "hash": "32225a35333d461502cf39f24b9b2889ef285a9e"
+  },
+  "/placeholders/camera-film-roll-keychain-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/camera-film-roll-keychain-2",
+   "v": 1797052051,
+   "hash": "d8547dc3ef84e0e0d17479421b3ecb12e2c62d92"
+  },
+  "/placeholders/camera-film-roll-keychain-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/camera-film-roll-keychain-3",
+   "v": 1797052051,
+   "hash": "e7782be930288a65c2078f877f427db7d6037f80"
+  },
+  "/placeholders/canvas-tote-bag-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/canvas-tote-bag-1",
+   "v": 1797052051,
+   "hash": "69cf1eccaf6d25a4fccb7e15dbef4093a6983809"
+  },
+  "/placeholders/canvas-tote-bag-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/canvas-tote-bag-2",
+   "v": 1797052051,
+   "hash": "05464726e49bc46f01ccb301aaa74fd768607660"
+  },
+  "/placeholders/canvas-tote-bag-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/canvas-tote-bag-3",
+   "v": 1797052051,
+   "hash": "528f7d02ee0430e2ae9fd206c9bff9d92fbeda51"
+  },
+  "/placeholders/car-hanging-photo-charm-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-hanging-photo-charm-1",
+   "v": 1797052051,
+   "hash": "e054786aaea20beeae2e60d8221a7328ace7c82a"
+  },
+  "/placeholders/car-hanging-photo-charm-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-hanging-photo-charm-2",
+   "v": 1797052052,
+   "hash": "55b20b03c92b05309daedb0e37e270210772d51a"
+  },
+  "/placeholders/car-hanging-photo-charm-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-hanging-photo-charm-3",
+   "v": 1797052052,
+   "hash": "3394f222f16f525a61e040d25af15e319542dd8e"
+  },
+  "/placeholders/car-seat-neck-pillow-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-seat-neck-pillow-1",
+   "v": 1797052052,
+   "hash": "a4d94b6d6644e994850a288a8f34936e1e2d95a5"
+  },
+  "/placeholders/car-seat-neck-pillow-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-seat-neck-pillow-2",
+   "v": 1797052052,
+   "hash": "903e1d1bdc5293461cb73649322394e8e1d49d8d"
+  },
+  "/placeholders/car-seat-neck-pillow-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-seat-neck-pillow-3",
+   "v": 1797052052,
+   "hash": "5f820eb2656bee9ae11103c9dd1637f59a9d67ce"
+  },
+  "/placeholders/car-sun-shade-photo-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-sun-shade-photo-1",
+   "v": 1797052052,
+   "hash": "da8b14aed86c01275580dad6d1f01747fa997112"
+  },
+  "/placeholders/car-sun-shade-photo-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-sun-shade-photo-2",
+   "v": 1797052052,
+   "hash": "b00f943cff302f16764d6427f63e5e7d37d7d93d"
+  },
+  "/placeholders/car-sun-shade-photo-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/car-sun-shade-photo-3",
+   "v": 1797052052,
+   "hash": "7efcc13882939a16e4d1d6cf5bd8ac2a69b6e422"
+  },
+  "/placeholders/cash-receipt-books-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/cash-receipt-books-1",
+   "v": 1797052053,
+   "hash": "54bbc9d1eab4a0bde33343c47ffa10e9f902b56d"
+  },
+  "/placeholders/cash-receipt-books-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/cash-receipt-books-2",
+   "v": 1797052053,
+   "hash": "0a0f2653af8fdac030755455c0fd52a4907f32de"
+  },
+  "/placeholders/cash-receipt-books-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/cash-receipt-books-3",
+   "v": 1797052053,
+   "hash": "b89fe08ecbd5f8831719963d18615788f06c0421"
+  },
+  "/placeholders/category-business-needs.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-business-needs",
+   "v": 1797052053,
+   "hash": "efa035e7dba3da837c02d7f89fec5fc55693529b"
+  },
+  "/placeholders/category-car-accessories.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-car-accessories",
+   "v": 1797052053,
+   "hash": "a83a4635db6e3767ba18daaee010a6d0e19d3c29"
+  },
+  "/placeholders/category-desk-decoratives.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-desk-decoratives",
+   "v": 1797052053,
+   "hash": "c0f03d952426cab9334a022b063e299bef3e4992"
+  },
+  "/placeholders/category-fashion-accessories.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-fashion-accessories",
+   "v": 1797052053,
+   "hash": "9be6fed0415f1e93bef3a3b61446a6d1b32107c0"
+  },
+  "/placeholders/category-gifting.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-gifting",
+   "v": 1797052053,
+   "hash": "047a75c9812f36e9cd351ce6d136c1962f9e36c7"
+  },
+  "/placeholders/category-home-decoratives.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-home-decoratives",
+   "v": 1797052054,
+   "hash": "8d8d05d4e2a742a1f3a64ac2d379391a740d56dd"
+  },
+  "/placeholders/category-kids-zone.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-kids-zone",
+   "v": 1797052054,
+   "hash": "80ec5381a2797e7e40503e70a79e9a618c415154"
+  },
+  "/placeholders/category-mobile-accessories.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-mobile-accessories",
+   "v": 1797052054,
+   "hash": "c3c9d96be65c096a0cfdd146fdec48e10d844757"
+  },
+  "/placeholders/category-new-in.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-new-in",
+   "v": 1797052054,
+   "hash": "c988e17accf232a3361a2ebd75665ec2af47fe14"
+  },
+  "/placeholders/category-photo-albums-prints.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-photo-albums-prints",
+   "v": 1797052054,
+   "hash": "b4dd4b7ee83abd86042fa4a2d9752e3e30c0e067"
+  },
+  "/placeholders/category-popular-products.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-popular-products",
+   "v": 1797052054,
+   "hash": "5037471ad0f42238557ed0662dd7ea1b84c34f6e"
+  },
+  "/placeholders/category-wall-decoratives.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-wall-decoratives",
+   "v": 1797052054,
+   "hash": "eb9009c877e9750bddb1eadc65201c30df24d6fd"
+  },
+  "/placeholders/category-wall-photo-frames.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-wall-photo-frames",
+   "v": 1797052055,
+   "hash": "87459caf304eb597419c5ec2c5a0485b601de1da"
+  },
+  "/placeholders/classic-photo-prints-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-photo-prints-1",
+   "v": 1797052055,
+   "hash": "108180efeb4af4485895d2e6c44f7ebb5911c6bc"
+  },
+  "/placeholders/classic-photo-prints-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-photo-prints-2",
+   "v": 1797052055,
+   "hash": "b93d2c3eba15cbf19a123df4a56e46511f3c3603"
+  },
+  "/placeholders/classic-photo-prints-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-photo-prints-3",
+   "v": 1797052055,
+   "hash": "2bdc49238c436dc1fa89661c2a89e66edf061f87"
+  },
+  "/placeholders/classic-white-photo-mug-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-white-photo-mug-1",
+   "v": 1797052055,
+   "hash": "44894f2121bd6845924861e1a39c80c19a621628"
+  },
+  "/placeholders/classic-white-photo-mug-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-white-photo-mug-2",
+   "v": 1797052055,
+   "hash": "4b3b26bef4c4e94ff5107b86a25a57940a211ed0"
+  },
+  "/placeholders/classic-white-photo-mug-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-white-photo-mug-3",
+   "v": 1797052055,
+   "hash": "c3017ef92f163d5d24553ea23cd278cb327239f2"
+  },
+  "/placeholders/classic-wood-photo-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-wood-photo-frame-1",
+   "v": 1797052055,
+   "hash": "210f9690f0ea8e14ac74e262811df4604d803cbc"
+  },
+  "/placeholders/classic-wood-photo-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-wood-photo-frame-2",
+   "v": 1797052055,
+   "hash": "a54c418326907b46b611dc36ef3cf4be3ac17ba5"
+  },
+  "/placeholders/classic-wood-photo-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/classic-wood-photo-frame-3",
+   "v": 1797052056,
+   "hash": "45e796cb4f5e81261b21940ea2c7aa50ee68f27c"
+  },
+  "/placeholders/corporate-welcome-kit-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/corporate-welcome-kit-1",
+   "v": 1797052056,
+   "hash": "12c545b551f228471430069da69d6762e222e310"
+  },
+  "/placeholders/corporate-welcome-kit-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/corporate-welcome-kit-2",
+   "v": 1797052056,
+   "hash": "0639c23a31a370dded7d017fbebb194fe317e410"
+  },
+  "/placeholders/corporate-welcome-kit-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/corporate-welcome-kit-3",
+   "v": 1797052056,
+   "hash": "e091ea1a791abbbbfda82a64183bdd79d6ae20a2"
+  },
+  "/placeholders/couple-hoodie-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/couple-hoodie-1",
+   "v": 1797052056,
+   "hash": "1fbfda59b351fec3e573ec6d314cb373ec05c805"
+  },
+  "/placeholders/couple-hoodie-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/couple-hoodie-2",
+   "v": 1797052056,
+   "hash": "8b597b78ab01ccf019eb5bcfad6644a8d8c88b13"
+  },
+  "/placeholders/couple-hoodie-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/couple-hoodie-3",
+   "v": 1797052056,
+   "hash": "9549a7700608305926e26d93d0e33c3e392205a3"
+  },
+  "/placeholders/custom-bill-books-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/custom-bill-books-1",
+   "v": 1797052056,
+   "hash": "4174684d6dbffd9a707aa3eed21b7d093ab1f3bb"
+  },
+  "/placeholders/custom-bill-books-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/custom-bill-books-2",
+   "v": 1797052057,
+   "hash": "f46c319514ab29d2e506c0c81a999ceaf451070e"
+  },
+  "/placeholders/custom-bill-books-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/custom-bill-books-3",
+   "v": 1797052057,
+   "hash": "41ad1a4f0c96cae7d5b36df0b2cc1a9e6dbef533"
+  },
+  "/placeholders/custom-logo-stickers-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/custom-logo-stickers-1",
+   "v": 1797052057,
+   "hash": "87baac594bc1b56d0fa0862e9e73d6c4ff78d924"
+  },
+  "/placeholders/custom-logo-stickers-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/custom-logo-stickers-2",
+   "v": 1797052057,
+   "hash": "ab14aa9e7d98e6f5a938d3c11b59c0db5a90223b"
+  },
+  "/placeholders/custom-logo-stickers-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/custom-logo-stickers-3",
+   "v": 1797052057,
+   "hash": "ff807a6903770a1a7cac3f877be1a65d9ca7184a"
+  },
+  "/placeholders/dashboard-photo-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/dashboard-photo-frame-1",
+   "v": 1797052057,
+   "hash": "d4bf2503bdaf042b54e90e3d1d391e9d7890f66e"
+  },
+  "/placeholders/dashboard-photo-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/dashboard-photo-frame-2",
+   "v": 1797052058,
+   "hash": "033d1fcc5fc1460db3469c53ed33bb31605717b6"
+  },
+  "/placeholders/dashboard-photo-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/dashboard-photo-frame-3",
+   "v": 1797052058,
+   "hash": "1cd387d610a27f6c99617d128de0f9e140213ea6"
+  },
+  "/placeholders/desk-calendar-2027-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/desk-calendar-2027-1",
+   "v": 1797052058,
+   "hash": "2a1772e912bd4c150bbd6cebd977926d5a34f08d"
+  },
+  "/placeholders/desk-calendar-2027-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/desk-calendar-2027-2",
+   "v": 1797052058,
+   "hash": "19c748ab7a9e5e195ed23b689238eb4f21a1546d"
+  },
+  "/placeholders/desk-calendar-2027-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/desk-calendar-2027-3",
+   "v": 1797052058,
+   "hash": "65172475d0c38c558b504e7d810d6659822f24ec"
+  },
+  "/placeholders/engraved-metal-name-pen-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/engraved-metal-name-pen-1",
+   "v": 1797052058,
+   "hash": "190b817f0da97dd3e78e11bfe64ec3a7682d12fa"
+  },
+  "/placeholders/engraved-metal-name-pen-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/engraved-metal-name-pen-2",
+   "v": 1797052058,
+   "hash": "d0475cc15059e26ae953d5a7c05d32cf04ec1ad2"
+  },
+  "/placeholders/engraved-metal-name-pen-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/engraved-metal-name-pen-3",
+   "v": 1797052059,
+   "hash": "6a5071bf057fa1d2332fe4b9a848e9a6f016af1e"
+  },
+  "/placeholders/extra-large-acrylic-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/extra-large-acrylic-frame-1",
+   "v": 1797052059,
+   "hash": "ef227bf5ecd61c37070b63d42c5b9dad9ecc036f"
+  },
+  "/placeholders/extra-large-acrylic-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/extra-large-acrylic-frame-2",
+   "v": 1797052059,
+   "hash": "4bacd6a49e96f35e0884b695cf36b4ee8cfa85af"
+  },
+  "/placeholders/extra-large-acrylic-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/extra-large-acrylic-frame-3",
+   "v": 1797052059,
+   "hash": "1dc27940917187d2a2201487894e58ddebbb406f"
+  },
+  "/placeholders/floating-glass-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/floating-glass-frame-1",
+   "v": 1797052059,
+   "hash": "8d6cfc91e49e0677f019661dc46d1cebd1dc52f8"
+  },
+  "/placeholders/floating-glass-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/floating-glass-frame-2",
+   "v": 1797052059,
+   "hash": "d8dca4bb3c1f07614663e55e241ad8660f32a472"
+  },
+  "/placeholders/floating-glass-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/floating-glass-frame-3",
+   "v": 1797052060,
+   "hash": "cbeb46525bec137669acdb43fb470ea0c93454ec"
+  },
+  "/placeholders/four-photo-collage-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/four-photo-collage-frame-1",
+   "v": 1797052060,
+   "hash": "9431fa4e44163189de04e753043460a61457e6bd"
+  },
+  "/placeholders/four-photo-collage-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/four-photo-collage-frame-2",
+   "v": 1797052060,
+   "hash": "3df21ee6012999129177493285d06e05179e3b38"
+  },
+  "/placeholders/four-photo-collage-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/four-photo-collage-frame-3",
+   "v": 1797052060,
+   "hash": "732e872793895acba9d21c6b58be4ee8567d4b7e"
+  },
+  "/placeholders/gallery-wall-set-of-5-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/gallery-wall-set-of-5-1",
+   "v": 1797052060,
+   "hash": "5b2d6f5561deb14aa27f0e476bf6ec7d2171a5ce"
+  },
+  "/placeholders/gallery-wall-set-of-5-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/gallery-wall-set-of-5-2",
+   "v": 1797052060,
+   "hash": "16fd417670d54572c1101bbcff2ca0b2518d6fe8"
+  },
+  "/placeholders/gallery-wall-set-of-5-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/gallery-wall-set-of-5-3",
+   "v": 1797052060,
+   "hash": "6acd03e4e4167666e47db1a937aa346a097318be"
+  },
+  "/placeholders/gallery-wrap-canvas-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/gallery-wrap-canvas-1",
+   "v": 1797052061,
+   "hash": "d6229635cf4b1bc03104003b65fc1bc3b1afb343"
+  },
+  "/placeholders/gallery-wrap-canvas-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/gallery-wrap-canvas-2",
+   "v": 1797052061,
+   "hash": "ef227bf5ecd61c37070b63d42c5b9dad9ecc036f"
+  },
+  "/placeholders/gallery-wrap-canvas-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/gallery-wrap-canvas-3",
+   "v": 1797052061,
+   "hash": "e5b68d8ea45c47005f08e525dbb2c16d37684387"
+  },
+  "/placeholders/glass-photo-phone-case-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glass-photo-phone-case-1",
+   "v": 1797052061,
+   "hash": "00cc720138f42fc24b5744870a3951e4de4bdc9b"
+  },
+  "/placeholders/glass-photo-phone-case-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glass-photo-phone-case-2",
+   "v": 1797052061,
+   "hash": "8bf6c3f7bb71469abbb0decd98073c9355e4e32f"
+  },
+  "/placeholders/glass-photo-phone-case-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glass-photo-phone-case-3",
+   "v": 1797052061,
+   "hash": "1ceaa2755e0124efbbcff1f144f880344505e756"
+  },
+  "/placeholders/glitter-photo-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glitter-photo-frame-1",
+   "v": 1797052061,
+   "hash": "8d6cfc91e49e0677f019661dc46d1cebd1dc52f8"
+  },
+  "/placeholders/glitter-photo-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glitter-photo-frame-2",
+   "v": 1797052061,
+   "hash": "6ee8d07e9bd513323b639e1e4a33f585ca110e81"
+  },
+  "/placeholders/glitter-photo-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glitter-photo-frame-3",
+   "v": 1797052061,
+   "hash": "53e62f7ccb6cae72082a4bab41ac4dca6cf3e84b"
+  },
+  "/placeholders/glossy-photo-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glossy-photo-frame-1",
+   "v": 1797052062,
+   "hash": "45e796cb4f5e81261b21940ea2c7aa50ee68f27c"
+  },
+  "/placeholders/glossy-photo-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glossy-photo-frame-2",
+   "v": 1797052062,
+   "hash": "3cd34ff77f4b963fefb86b14c959ff94ef315f5b"
+  },
+  "/placeholders/glossy-photo-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/glossy-photo-frame-3",
+   "v": 1797052062,
+   "hash": "e7590d3e880f4be14bd55a14117484eab4463563"
+  },
+  "/placeholders/hanging-acrylic-photo-stand-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hanging-acrylic-photo-stand-1",
+   "v": 1797052062,
+   "hash": "ba2284733a9c9567d5e071a22908f8a1e66db3dd"
+  },
+  "/placeholders/hanging-acrylic-photo-stand-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hanging-acrylic-photo-stand-2",
+   "v": 1797052062,
+   "hash": "851829848d656d83d197172b0105473f044539be"
+  },
+  "/placeholders/hanging-acrylic-photo-stand-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hanging-acrylic-photo-stand-3",
+   "v": 1797052063,
+   "hash": "30c59dc8516fb1eeb8a3a2076d60be6fcaef05a6"
+  },
+  "/placeholders/hard-shell-photo-phone-case-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hard-shell-photo-phone-case-1",
+   "v": 1797052063,
+   "hash": "354e084fcdeb42c074f184f8471866c567e94ee9"
+  },
+  "/placeholders/hard-shell-photo-phone-case-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hard-shell-photo-phone-case-2",
+   "v": 1797052063,
+   "hash": "f872155229bc8371a479c3016bdae7e96d57ba4b"
+  },
+  "/placeholders/hard-shell-photo-phone-case-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hard-shell-photo-phone-case-3",
+   "v": 1797052063,
+   "hash": "d710231119f6f5a61824c5ae723a128aa4ef8520"
+  },
+  "/placeholders/hardcover-photo-book-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hardcover-photo-book-1",
+   "v": 1797052063,
+   "hash": "1d799d499c491b6c4d44e598fa6b5e7ba80c1c6f"
+  },
+  "/placeholders/hardcover-photo-book-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hardcover-photo-book-2",
+   "v": 1797052063,
+   "hash": "90cabb1a7223b217c3fb2bd49493ec168c9a5753"
+  },
+  "/placeholders/hardcover-photo-book-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hardcover-photo-book-3",
+   "v": 1797052063,
+   "hash": "4e1ffedf90a9c6658049cd3fa5008d4ab27f586f"
+  },
+  "/placeholders/heart-collage-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/heart-collage-frame-1",
+   "v": 1797052064,
+   "hash": "5311e35884eced69b41ac4d475787eba0b74c51e"
+  },
+  "/placeholders/heart-collage-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/heart-collage-frame-2",
+   "v": 1797052064,
+   "hash": "fcc2e7ebba5b10bc02cef2a9e3f1b458440f891a"
+  },
+  "/placeholders/heart-collage-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/heart-collage-frame-3",
+   "v": 1797052063,
+   "hash": "9431fa4e44163189de04e753043460a61457e6bd"
+  },
+  "/placeholders/hearts-effect-photo-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hearts-effect-photo-frame-1",
+   "v": 1797052064,
+   "hash": "64fa1e3d771f3b4cf26af24a4c0fceade83f14e4"
+  },
+  "/placeholders/hearts-effect-photo-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hearts-effect-photo-frame-2",
+   "v": 1797052064,
+   "hash": "1592ee74623b1bbb137af8c210c60d9ea1aa4435"
+  },
+  "/placeholders/hearts-effect-photo-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hearts-effect-photo-frame-3",
+   "v": 1797052064,
+   "hash": "c967f61101378f0eb6bb047986e61ca2ae0ef267"
+  },
+  "/placeholders/hero-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hero-1",
+   "v": 1797052064,
+   "hash": "fb0285a54e30304f6e0fbd761d6d8f8dee5e3bb7"
+  },
+  "/placeholders/hero-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hero-2",
+   "v": 1797052064,
+   "hash": "a3066020d18fada5aec3216f2dee1927c5513c35"
+  },
+  "/placeholders/hero-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/hero-3",
+   "v": 1797052064,
+   "hash": "8abbc414a742974ef2594d3fdb3f1485fbe00623"
+  },
+  "/placeholders/instant-style-prints-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/instant-style-prints-1",
+   "v": 1797052065,
+   "hash": "8d873369bc1b2559abc3e0c1d6423e982cd68517"
+  },
+  "/placeholders/instant-style-prints-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/instant-style-prints-2",
+   "v": 1797052065,
+   "hash": "701c018fbcbde500f311fbe8adf5a9ea2de474ad"
+  },
+  "/placeholders/instant-style-prints-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/instant-style-prints-3",
+   "v": 1797052065,
+   "hash": "e16311b42323e0f42d7a44e1726f302b5ad3a025"
+  },
+  "/placeholders/kids-growth-chart-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-growth-chart-1",
+   "v": 1797052065,
+   "hash": "4ff92358cab09d04450598fe3be720e2c1d72d95"
+  },
+  "/placeholders/kids-growth-chart-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-growth-chart-2",
+   "v": 1797052065,
+   "hash": "eb38594d57ad19dbccdffe3b13f0ad140b000711"
+  },
+  "/placeholders/kids-growth-chart-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-growth-chart-3",
+   "v": 1797052065,
+   "hash": "231f929def69404358070d39dcbadb4f2d054e49"
+  },
+  "/placeholders/kids-steel-bottle-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-steel-bottle-1",
+   "v": 1797052065,
+   "hash": "eab434319bd65bb198e68f5a435b439c284b9cd1"
+  },
+  "/placeholders/kids-steel-bottle-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-steel-bottle-2",
+   "v": 1797052065,
+   "hash": "fd9f213528dcf49dc16999d7243fbea7a92ed286"
+  },
+  "/placeholders/kids-steel-bottle-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-steel-bottle-3",
+   "v": 1797052065,
+   "hash": "1fa04bd9bbe427b3d618dd21c2c5bc9227fccb7e"
+  },
+  "/placeholders/kids-tiffin-box-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-tiffin-box-1",
+   "v": 1797052066,
+   "hash": "7c3063bc022f2713657365e5b9205084e88a7533"
+  },
+  "/placeholders/kids-tiffin-box-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-tiffin-box-2",
+   "v": 1797052066,
+   "hash": "d2b2e9553de43b1fa0d65e1c06001687cfcf59c9"
+  },
+  "/placeholders/kids-tiffin-box-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/kids-tiffin-box-3",
+   "v": 1797052066,
+   "hash": "c4d731b2a1dce7d586b0bf7c69e515d18bbf8224"
+  },
+  "/placeholders/leather-flip-phone-case-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/leather-flip-phone-case-1",
+   "v": 1797052066,
+   "hash": "7c89d2e0a2cf6ccafcb2cb8ca9086741a37c6195"
+  },
+  "/placeholders/leather-flip-phone-case-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/leather-flip-phone-case-2",
+   "v": 1797052066,
+   "hash": "c238cc8a27f85ba1f43197ac0810a31b058ddf41"
+  },
+  "/placeholders/leather-flip-phone-case-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/leather-flip-phone-case-3",
+   "v": 1797052066,
+   "hash": "49c8b26545b987b86c85bb48d3c82596aa230a1e"
+  },
+  "/placeholders/leather-photo-wallet-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/leather-photo-wallet-1",
+   "v": 1797052066,
+   "hash": "67b9528a991ebc99301fbd1e2f3df845eb40ca53"
+  },
+  "/placeholders/leather-photo-wallet-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/leather-photo-wallet-2",
+   "v": 1797052067,
+   "hash": "c1e36ca916ab81f2cc985319f1018a056e44a10e"
+  },
+  "/placeholders/leather-photo-wallet-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/leather-photo-wallet-3",
+   "v": 1797052067,
+   "hash": "d2aa8e58a52342ace46adfae44a9742b00cb54f6"
+  },
+  "/placeholders/letterheads-pack-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/letterheads-pack-1",
+   "v": 1797052067,
+   "hash": "8eff43aa04eb98c6e8984842d72dcfb369abb557"
+  },
+  "/placeholders/letterheads-pack-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/letterheads-pack-2",
+   "v": 1797052067,
+   "hash": "a2c620cfdf860081871b4e495f9418a2550aab65"
+  },
+  "/placeholders/letterheads-pack-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/letterheads-pack-3",
+   "v": 1797052067,
+   "hash": "69a4bae6d11690dc380b120ee81ece6249e3b59f"
+  },
+  "/placeholders/logo-pin-badges-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/logo-pin-badges-1",
+   "v": 1797052067,
+   "hash": "f87a3151c34dfbfce01358673380abb6478c09b6"
+  },
+  "/placeholders/logo-pin-badges-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/logo-pin-badges-2",
+   "v": 1797052067,
+   "hash": "f82a4701a9c1744247fb1fd2164d433b58faa11b"
+  },
+  "/placeholders/logo-pin-badges-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/logo-pin-badges-3",
+   "v": 1797052067,
+   "hash": "279c65e8571c2f4bf34ea792b1a3cd8cf13afea0"
+  },
+  "/placeholders/logo-polo-t-shirt-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/logo-polo-t-shirt-1",
+   "v": 1797052067,
+   "hash": "2b621c50962440da29c2730d817a30e226d657ea"
+  },
+  "/placeholders/logo-polo-t-shirt-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/logo-polo-t-shirt-2",
+   "v": 1797052067,
+   "hash": "1a4915688d44fcf58d898c04c1d60d7593228612"
+  },
+  "/placeholders/logo-polo-t-shirt-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/logo-polo-t-shirt-3",
+   "v": 1797052068,
+   "hash": "d8434c94b456f61eb08e240d321e21af04117350"
+  },
+  "/placeholders/love-letters-photo-wall-art-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/love-letters-photo-wall-art-1",
+   "v": 1797052068,
+   "hash": "994c9585d6985ffdc23308afc759fc10d4fa2441"
+  },
+  "/placeholders/love-letters-photo-wall-art-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/love-letters-photo-wall-art-2",
+   "v": 1797052068,
+   "hash": "292a3f79bdd21a6154344227adc0949ed24a0598"
+  },
+  "/placeholders/love-letters-photo-wall-art-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/love-letters-photo-wall-art-3",
+   "v": 1797052068,
+   "hash": "473afa45baa128a8bbc928189f011a0355a6ea04"
+  },
+  "/placeholders/magic-colour-change-mug-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/magic-colour-change-mug-1",
+   "v": 1797052068,
+   "hash": "c46b399af811a01c1f0cd99979cea3a2a07994b7"
+  },
+  "/placeholders/magic-colour-change-mug-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/magic-colour-change-mug-2",
+   "v": 1797052068,
+   "hash": "a4d07660690972ea429cd95871d60649d0f5da4a"
+  },
+  "/placeholders/magic-colour-change-mug-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/magic-colour-change-mug-3",
+   "v": 1797052068,
+   "hash": "b8d87dba16fd13ef85f1de2666871861719329e5"
+  },
+  "/placeholders/magic-photo-cup-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/magic-photo-cup-1",
+   "v": 1797052068,
+   "hash": "e2618e9a92d708a94e7ccf74ce74bae21448b686"
+  },
+  "/placeholders/magic-photo-cup-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/magic-photo-cup-2",
+   "v": 1797052069,
+   "hash": "a4ba73be4aa6fc37e8e9a6f00c6781f0f8aa3f2b"
+  },
+  "/placeholders/magic-photo-cup-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/magic-photo-cup-3",
+   "v": 1797052069,
+   "hash": "a7a84d464c639a83bae0a75604059016b3cd156c"
+  },
+  "/placeholders/matte-photo-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/matte-photo-frame-1",
+   "v": 1797052069,
+   "hash": "3115f698722485edd205e63bc0bdf89878e8c050"
+  },
+  "/placeholders/matte-photo-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/matte-photo-frame-2",
+   "v": 1797052069,
+   "hash": "eedffd80663a6a15c062d6fa625e402db70d9974"
+  },
+  "/placeholders/matte-photo-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/matte-photo-frame-3",
+   "v": 1797052069,
+   "hash": "8c6697a9fa787e3a7816e04f2e37205626a341f2"
+  },
+  "/placeholders/metal-photo-keychain-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/metal-photo-keychain-1",
+   "v": 1797052069,
+   "hash": "4dd029ac4bb2cadee529ba35a1514b0a755797c2"
+  },
+  "/placeholders/metal-photo-keychain-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/metal-photo-keychain-2",
+   "v": 1797052069,
+   "hash": "10e52536ff05b10f3e6f8eabe758871bd9b30d44"
+  },
+  "/placeholders/metal-photo-keychain-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/metal-photo-keychain-3",
+   "v": 1797052069,
+   "hash": "6147c582e30416acaa9968a8d62e1bb63cbbff5a"
+  },
+  "/placeholders/mini-easel-canvas-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/mini-easel-canvas-1",
+   "v": 1797052069,
+   "hash": "52a3315f646e60bde9f5124d80831bff2e378c2c"
+  },
+  "/placeholders/mini-easel-canvas-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/mini-easel-canvas-2",
+   "v": 1797052070,
+   "hash": "626cfcfad5a1c98d381c9f8f3b29b96b282f773c"
+  },
+  "/placeholders/mini-easel-canvas-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/mini-easel-canvas-3",
+   "v": 1797052070,
+   "hash": "adc99a911ed6f2e6ff26a1f4c22ae5b4df61be2a"
+  },
+  "/placeholders/miniature-photo-stand-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/miniature-photo-stand-1",
+   "v": 1797052070,
+   "hash": "fcc2e7ebba5b10bc02cef2a9e3f1b458440f891a"
+  },
+  "/placeholders/miniature-photo-stand-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/miniature-photo-stand-2",
+   "v": 1797052070,
+   "hash": "1cd387d610a27f6c99617d128de0f9e140213ea6"
+  },
+  "/placeholders/miniature-photo-stand-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/miniature-photo-stand-3",
+   "v": 1797052070,
+   "hash": "d07c9ba832a821e4498db12cb41cd2ae3620922a"
+  },
+  "/placeholders/moon-photo-lamp-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/moon-photo-lamp-1",
+   "v": 1797052070,
+   "hash": "4151eb8b27b842a941ac5e95e2d57c958912369e"
+  },
+  "/placeholders/moon-photo-lamp-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/moon-photo-lamp-2",
+   "v": 1797052070,
+   "hash": "38bdc699dcf583f240a6705db35587b43a21b51b"
+  },
+  "/placeholders/moon-photo-lamp-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/moon-photo-lamp-3",
+   "v": 1797052070,
+   "hash": "ad17d3b24e3254cb4e938c3d7d267150f331e177"
+  },
+  "/placeholders/name-pen-keychain-set-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/name-pen-keychain-set-1",
+   "v": 1797052070,
+   "hash": "091d4fc0e6867d07d9f41b473189cdd3e4842cf3"
+  },
+  "/placeholders/name-pen-keychain-set-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/name-pen-keychain-set-2",
+   "v": 1797052071,
+   "hash": "801c407f6dc8b7ae7721047595f4d2209e44ad61"
+  },
+  "/placeholders/name-pen-keychain-set-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/name-pen-keychain-set-3",
+   "v": 1797052071,
+   "hash": "9f160f7028bff62ce415ba3101f9ec4241b1eec5"
+  },
+  "/placeholders/nine-photo-memory-grid-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/nine-photo-memory-grid-1",
+   "v": 1797052071,
+   "hash": "c91610a27748eb168b4bc2fc3258ffd265b5b4f0"
+  },
+  "/placeholders/nine-photo-memory-grid-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/nine-photo-memory-grid-2",
+   "v": 1797052071,
+   "hash": "473afa45baa128a8bbc928189f011a0355a6ea04"
+  },
+  "/placeholders/nine-photo-memory-grid-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/nine-photo-memory-grid-3",
+   "v": 1797052071,
+   "hash": "cd9dbe313e500d4fb68fcfb3aacf818f62f2e868"
+  },
+  "/placeholders/payment-voucher-books-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/payment-voucher-books-1",
+   "v": 1797052071,
+   "hash": "534f23806fe82a51e11cfdde80af89ca12b2ec5f"
+  },
+  "/placeholders/payment-voucher-books-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/payment-voucher-books-2",
+   "v": 1797052071,
+   "hash": "124f77d4f34c7c1f9a4d488d4546c575a3ee4115"
+  },
+  "/placeholders/payment-voucher-books-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/payment-voucher-books-3",
+   "v": 1797052071,
+   "hash": "f557b30286fb47c37d812d66736197e8c653939e"
+  },
+  "/placeholders/personalised-exam-board-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-exam-board-1",
+   "v": 1797052071,
+   "hash": "3429df8e650d4f1923595f14ef13b52fc3ebf55c"
+  },
+  "/placeholders/personalised-exam-board-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-exam-board-2",
+   "v": 1797052071,
+   "hash": "badb32e4b77658421808d3b9f2475dcba681019d"
+  },
+  "/placeholders/personalised-exam-board-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-exam-board-3",
+   "v": 1797052071,
+   "hash": "603d8db66c78712a5540d45b7b6c3c558845545a"
+  },
+  "/placeholders/personalised-name-pencils-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-name-pencils-1",
+   "v": 1797052072,
+   "hash": "5cea665bfeb61df3d1a2406b8bdd5ef29db3d19b"
+  },
+  "/placeholders/personalised-name-pencils-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-name-pencils-2",
+   "v": 1797052072,
+   "hash": "83102fdc90a1142605193920a369ca9566d9d689"
+  },
+  "/placeholders/personalised-name-pencils-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-name-pencils-3",
+   "v": 1797052072,
+   "hash": "748c6c7fa553b6a33d9b21a172910d7f5be1bc27"
+  },
+  "/placeholders/personalised-name-slips-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-name-slips-1",
+   "v": 1797052072,
+   "hash": "7827c3a0725a5f3a5b052eb96216476bd23e195f"
+  },
+  "/placeholders/personalised-name-slips-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-name-slips-2",
+   "v": 1797052072,
+   "hash": "f2765dd67d1590b8b5befa4bcebc128fc6f0dc1b"
+  },
+  "/placeholders/personalised-name-slips-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/personalised-name-slips-3",
+   "v": 1797052072,
+   "hash": "32b3a8b01ff57b5b1cd34300b0e20d2b2ff000ea"
+  },
+  "/placeholders/photo-airpods-case-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-airpods-case-1",
+   "v": 1797052072,
+   "hash": "df72485d0b21b9f34e2c4252af8451ce85b302a9"
+  },
+  "/placeholders/photo-airpods-case-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-airpods-case-2",
+   "v": 1797052072,
+   "hash": "81fda80a78bb2c092579edb2a444675b57257379"
+  },
+  "/placeholders/photo-airpods-case-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-airpods-case-3",
+   "v": 1797052073,
+   "hash": "8efe1626187cdf6b075589509e4f0567982dd940"
+  },
+  "/placeholders/photo-bedsheet-set-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-bedsheet-set-1",
+   "v": 1797052073,
+   "hash": "56276d3b9d815a6e9bf6dde2eaacc1a0a4756657"
+  },
+  "/placeholders/photo-bedsheet-set-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-bedsheet-set-2",
+   "v": 1797052073,
+   "hash": "e5660641b8151672b04aa8f3fb8bf1cd7c308b53"
+  },
+  "/placeholders/photo-bedsheet-set-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-bedsheet-set-3",
+   "v": 1797052073,
+   "hash": "311384965d22d86ab4ce5ea881cd07a5f3ac65f3"
+  },
+  "/placeholders/photo-charm-bracelet-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-charm-bracelet-1",
+   "v": 1797052073,
+   "hash": "821a1f83c032fa83a796df6912a8a2b30b078bcb"
+  },
+  "/placeholders/photo-charm-bracelet-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-charm-bracelet-2",
+   "v": 1797052073,
+   "hash": "66604a4867d2ba78cd895b2fbb066283c8ab8663"
+  },
+  "/placeholders/photo-charm-bracelet-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-charm-bracelet-3",
+   "v": 1797052073,
+   "hash": "b09255c84b06413f47f2c249dac13a7b4a0e3b05"
+  },
+  "/placeholders/photo-christmas-ornament-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-christmas-ornament-1",
+   "v": 1797052074,
+   "hash": "1f7340a8b32711489fa6b6d9fcb5a0e0573240b6"
+  },
+  "/placeholders/photo-christmas-ornament-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-christmas-ornament-2",
+   "v": 1797052073,
+   "hash": "e8560694695bc2b1fc70c0d66ca3d88d508a2632"
+  },
+  "/placeholders/photo-christmas-ornament-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-christmas-ornament-3",
+   "v": 1797052073,
+   "hash": "25c4882208f699ec728dbcd5e317650351ab1112"
+  },
+  "/placeholders/photo-coasters-set-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-coasters-set-1",
+   "v": 1797052074,
+   "hash": "49740490df85163ce03dc252895a1fba706e84b2"
+  },
+  "/placeholders/photo-coasters-set-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-coasters-set-2",
+   "v": 1797052074,
+   "hash": "6f8ad69741090889f5014babb1927fc23583b4fa"
+  },
+  "/placeholders/photo-coasters-set-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-coasters-set-3",
+   "v": 1797052074,
+   "hash": "6bf2daa42fd3951944cc3635b6385c500d6baef1"
+  },
+  "/placeholders/photo-cushion-with-filler-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-cushion-with-filler-1",
+   "v": 1797052074,
+   "hash": "38274290443653d181f29e348421e8490de28834"
+  },
+  "/placeholders/photo-cushion-with-filler-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-cushion-with-filler-2",
+   "v": 1797052074,
+   "hash": "64e909d659fc4a21a805be0ec137de799508294e"
+  },
+  "/placeholders/photo-cushion-with-filler-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-cushion-with-filler-3",
+   "v": 1797052074,
+   "hash": "e3f373eb4fd9edde1b94af044556f90ac8ba16ab"
+  },
+  "/placeholders/photo-fridge-magnets-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-fridge-magnets-1",
+   "v": 1797052074,
+   "hash": "63a9d6b1f4ffb1afacbde7c3ae2c63c4bd5c9a5e"
+  },
+  "/placeholders/photo-fridge-magnets-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-fridge-magnets-2",
+   "v": 1797052075,
+   "hash": "24ed6cc18838764e3dd0e1ac69fbd779112d40cd"
+  },
+  "/placeholders/photo-fridge-magnets-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-fridge-magnets-3",
+   "v": 1797052075,
+   "hash": "184c13cbbfb6ca7aabd5917bd72382259730c538"
+  },
+  "/placeholders/photo-jigsaw-puzzle-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-jigsaw-puzzle-1",
+   "v": 1797052075,
+   "hash": "302317c8a6ef17f7c54b9d9402c462322fac05d8"
+  },
+  "/placeholders/photo-jigsaw-puzzle-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-jigsaw-puzzle-2",
+   "v": 1797052075,
+   "hash": "06a42021668477bf7d719d5ad5e16b40ac265733"
+  },
+  "/placeholders/photo-jigsaw-puzzle-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-jigsaw-puzzle-3",
+   "v": 1797052075,
+   "hash": "f7c76090a9e6a996711f76c4fe5cc21036d9d8b9"
+  },
+  "/placeholders/photo-luggage-tags-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-luggage-tags-1",
+   "v": 1797052075,
+   "hash": "8fa98e82274423131c78cb7a04a0f2fc9ff2cfc7"
+  },
+  "/placeholders/photo-luggage-tags-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-luggage-tags-2",
+   "v": 1797052075,
+   "hash": "d05f31fd8e3264ef164702e2767fb7e6a43d3c6e"
+  },
+  "/placeholders/photo-luggage-tags-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-luggage-tags-3",
+   "v": 1797052075,
+   "hash": "2814420e17bf1ffb9a71f8a4190a681cdcf466d0"
+  },
+  "/placeholders/photo-mouse-pad-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-mouse-pad-1",
+   "v": 1797052075,
+   "hash": "9c768554de149ba8105f83312faeba35b8360bf5"
+  },
+  "/placeholders/photo-mouse-pad-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-mouse-pad-2",
+   "v": 1797052075,
+   "hash": "9cd793e21c576e487981b3e80ba059a0725efc63"
+  },
+  "/placeholders/photo-mouse-pad-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-mouse-pad-3",
+   "v": 1797052075,
+   "hash": "70ce8259f0efadf1e988962353dc5a1392566339"
+  },
+  "/placeholders/photo-pen-stand-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-pen-stand-1",
+   "v": 1797052076,
+   "hash": "473bd65c2520d846a9896348a75d2e06166c55a2"
+  },
+  "/placeholders/photo-pen-stand-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-pen-stand-2",
+   "v": 1797052076,
+   "hash": "d700c226e027463a77d83cfc47d64b4a66d1f6f7"
+  },
+  "/placeholders/photo-pen-stand-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-pen-stand-3",
+   "v": 1797052076,
+   "hash": "3e1c7f131716c76b742c92269659ac47887cf619"
+  },
+  "/placeholders/photo-phone-charging-holder-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-phone-charging-holder-1",
+   "v": 1797052076,
+   "hash": "782b0ae414045c27b6bdbe5f7fd5cc00c449067d"
+  },
+  "/placeholders/photo-phone-charging-holder-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-phone-charging-holder-2",
+   "v": 1797052076,
+   "hash": "8cef70a82dc5283aee138ac56d2e8bb0497f75ed"
+  },
+  "/placeholders/photo-phone-charging-holder-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-phone-charging-holder-3",
+   "v": 1797052076,
+   "hash": "423c4009c55f672b8cb88a007016558b272f6667"
+  },
+  "/placeholders/photo-phone-grip-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-phone-grip-1",
+   "v": 1797052076,
+   "hash": "e439efbf9ee781a85566baa177aeacad7bd6bfaf"
+  },
+  "/placeholders/photo-phone-grip-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-phone-grip-2",
+   "v": 1797052076,
+   "hash": "c2a0195ef099131a288b6cfc22dbc71293c84a8e"
+  },
+  "/placeholders/photo-phone-grip-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-phone-grip-3",
+   "v": 1797052076,
+   "hash": "455524508f257dc8a71c9d98fd9825b15f94da89"
+  },
+  "/placeholders/photo-print-t-shirt-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-print-t-shirt-1",
+   "v": 1797052077,
+   "hash": "d8434c94b456f61eb08e240d321e21af04117350"
+  },
+  "/placeholders/photo-print-t-shirt-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-print-t-shirt-2",
+   "v": 1797052077,
+   "hash": "488a0746fb0cf317de0cd678546f9dada2e9a67f"
+  },
+  "/placeholders/photo-print-t-shirt-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-print-t-shirt-3",
+   "v": 1797052077,
+   "hash": "3cac8e6fff83aa41bcf15d60e63c2f90689cf1d5"
+  },
+  "/placeholders/photo-printed-cap-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-printed-cap-1",
+   "v": 1797052077,
+   "hash": "ede974728dcc2bf1efb8bedf407aa39aa6c70926"
+  },
+  "/placeholders/photo-printed-cap-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-printed-cap-2",
+   "v": 1797052077,
+   "hash": "4600bd9b1e8e2dd0ea404a560d0e34040c49e417"
+  },
+  "/placeholders/photo-printed-cap-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-printed-cap-3",
+   "v": 1797052077,
+   "hash": "d21547172337ad5633b5acba3ad453f661ee3d17"
+  },
+  "/placeholders/photo-sipper-bottle-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-sipper-bottle-1",
+   "v": 1797052077,
+   "hash": "210d2c480cfef241b0c9e158361aea784cc57fb2"
+  },
+  "/placeholders/photo-sipper-bottle-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-sipper-bottle-2",
+   "v": 1797052077,
+   "hash": "56392be42d58ed0b8ec41cf2c2480ac27b0a2bee"
+  },
+  "/placeholders/photo-sipper-bottle-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-sipper-bottle-3",
+   "v": 1797052077,
+   "hash": "aa9a3e3961271a5f7c56a20ef3eee192b23b3675"
+  },
+  "/placeholders/photo-strip-bookmarks-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-strip-bookmarks-1",
+   "v": 1797052077,
+   "hash": "beaab4d7e2fb80b958b13b4f17557c05f4cbddae"
+  },
+  "/placeholders/photo-strip-bookmarks-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-strip-bookmarks-2",
+   "v": 1797052078,
+   "hash": "906b3c5957f4c59a542b9f225eacf726f75acfb1"
+  },
+  "/placeholders/photo-strip-bookmarks-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-strip-bookmarks-3",
+   "v": 1797052078,
+   "hash": "06caaf6353f10ca5c64904b5a7551c55396114cf"
+  },
+  "/placeholders/photo-wall-clock-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-wall-clock-1",
+   "v": 1797052078,
+   "hash": "d634bb53a84622405512fec9bd9fd0e3051222ad"
+  },
+  "/placeholders/photo-wall-clock-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-wall-clock-2",
+   "v": 1797052078,
+   "hash": "7ad0df79f5ebac12f51b8650ea19ac5c9315b332"
+  },
+  "/placeholders/photo-wall-clock-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/photo-wall-clock-3",
+   "v": 1797052078,
+   "hash": "e39fc2438e5c69ca2651d394b7f30c6f12270452"
+  },
+  "/placeholders/premium-metal-logo-keychain-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/premium-metal-logo-keychain-1",
+   "v": 1797052078,
+   "hash": "7c355508f87a93ee21f51af9545afd9f77f0136c"
+  },
+  "/placeholders/premium-metal-logo-keychain-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/premium-metal-logo-keychain-2",
+   "v": 1797052078,
+   "hash": "2aa268de77f56eb6a7f7c8c05181aa73358a8d50"
+  },
+  "/placeholders/premium-metal-logo-keychain-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/premium-metal-logo-keychain-3",
+   "v": 1797052078,
+   "hash": "5ea33686608fa7a8bbf303e5e050f8e1085f239e"
+  },
+  "/placeholders/premium-visiting-cards-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/premium-visiting-cards-1",
+   "v": 1797052079,
+   "hash": "f5b28741702b8b14b9afa3928d7f5746162324f7"
+  },
+  "/placeholders/premium-visiting-cards-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/premium-visiting-cards-2",
+   "v": 1797052079,
+   "hash": "75cc609ab04ada4bf23041370481218b5985e96c"
+  },
+  "/placeholders/premium-visiting-cards-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/premium-visiting-cards-3",
+   "v": 1797052079,
+   "hash": "3a3fc6e0475384d11d81479a4974f0926a108e79"
+  },
+  "/placeholders/prescription-pads-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/prescription-pads-1",
+   "v": 1797052079,
+   "hash": "acf5a78a9ff703af1bdcf1af8ecdadb72eb4785c"
+  },
+  "/placeholders/prescription-pads-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/prescription-pads-2",
+   "v": 1797052079,
+   "hash": "43413a175aae5d080fa866bde9898a32ef6db8c9"
+  },
+  "/placeholders/prescription-pads-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/prescription-pads-3",
+   "v": 1797052079,
+   "hash": "43c0d7f624708c76f51b6432462110b7fa9315da"
+  },
+  "/placeholders/printed-envelopes-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/printed-envelopes-1",
+   "v": 1797052079,
+   "hash": "f480dcb6c10624ad0cf4a6d73fc3ae227fe30992"
+  },
+  "/placeholders/printed-envelopes-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/printed-envelopes-2",
+   "v": 1797052079,
+   "hash": "b7ee0097d8524c1e7188559434f35c81f08bf132"
+  },
+  "/placeholders/printed-envelopes-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/printed-envelopes-3",
+   "v": 1797052079,
+   "hash": "716022c88e35871fa4a87fd06f29ba57d68ec10f"
+  },
+  "/placeholders/printed-silk-scarf-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/printed-silk-scarf-1",
+   "v": 1797052079,
+   "hash": "199a5a1ac3c8e84bbf1aa849491f13a061cf3335"
+  },
+  "/placeholders/printed-silk-scarf-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/printed-silk-scarf-2",
+   "v": 1797052080,
+   "hash": "a36b102024eb4ce7658ec25a0ba85901adc96393"
+  },
+  "/placeholders/printed-silk-scarf-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/printed-silk-scarf-3",
+   "v": 1797052080,
+   "hash": "42157c66d5602265b5dd4bca1d9f9ad45f884e81"
+  },
+  "/placeholders/royal-monogram-nameplate-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/royal-monogram-nameplate-1",
+   "v": 1797054340,
+   "hash": "16ab2679ab183155bc92a451a993dd8a8ac0e9fe"
+  },
+  "/placeholders/royal-monogram-nameplate-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/royal-monogram-nameplate-2",
+   "v": 1797054340,
+   "hash": "402fa80ca337a2589fc48c7330f0cc3279f22665"
+  },
+  "/placeholders/royal-monogram-nameplate-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/royal-monogram-nameplate-3",
+   "v": 1797054340,
+   "hash": "7b28fe0fb9d10310d6b475abc368cedf8a78bcec"
+  },
+  "/placeholders/school-name-labels-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/school-name-labels-1",
+   "v": 1797052080,
+   "hash": "f694f6186995c74c1bd70319e492cc10d1c4ec0d"
+  },
+  "/placeholders/school-name-labels-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/school-name-labels-2",
+   "v": 1797052080,
+   "hash": "3f03a6d48490a41ede7e7c141d8e9f06a8584912"
+  },
+  "/placeholders/school-name-labels-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/school-name-labels-3",
+   "v": 1797052080,
+   "hash": "b89fe08ecbd5f8831719963d18615788f06c0421"
+  },
+  "/placeholders/shaped-acrylic-photo-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/shaped-acrylic-photo-frame-1",
+   "v": 1797052080,
+   "hash": "8d2b3305a27af94dac744518d97a4e4c2f7d6d84"
+  },
+  "/placeholders/shaped-acrylic-photo-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/shaped-acrylic-photo-frame-2",
+   "v": 1797052081,
+   "hash": "87bd0d610033f7224659f14d7dee52dfba6037c4"
+  },
+  "/placeholders/shaped-acrylic-photo-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/shaped-acrylic-photo-frame-3",
+   "v": 1797052081,
+   "hash": "ae30f3724be753bc1571ede1aaf5cdeec8f2c663"
+  },
+  "/placeholders/snapbook-mini-album-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/snapbook-mini-album-1",
+   "v": 1797052081,
+   "hash": "842281b1262625cfae0d12dffd8b405c0502a6da"
+  },
+  "/placeholders/snapbook-mini-album-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/snapbook-mini-album-2",
+   "v": 1797052081,
+   "hash": "ba14a0dd836678d64d795c79965f0fc5fb47a5a9"
+  },
+  "/placeholders/snapbook-mini-album-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/snapbook-mini-album-3",
+   "v": 1797052081,
+   "hash": "4936d76c5bba359921d937a9565de4ac80487e95"
+  },
+  "/placeholders/softcover-travel-journal-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/softcover-travel-journal-1",
+   "v": 1797052081,
+   "hash": "f600a012397995ff30d869623f1b049e4c08db2b"
+  },
+  "/placeholders/softcover-travel-journal-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/softcover-travel-journal-2",
+   "v": 1797052081,
+   "hash": "f4cc4aed1a4493494c6f3b82c325fd78a934b674"
+  },
+  "/placeholders/softcover-travel-journal-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/softcover-travel-journal-3",
+   "v": 1797052081,
+   "hash": "2cd5feaebc56c3d715ff1790ea6bdb3ffb0f3a09"
+  },
+  "/placeholders/stick-on-photo-tiles-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/stick-on-photo-tiles-1",
+   "v": 1797052081,
+   "hash": "16fd417670d54572c1101bbcff2ca0b2518d6fe8"
+  },
+  "/placeholders/stick-on-photo-tiles-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/stick-on-photo-tiles-2",
+   "v": 1797052082,
+   "hash": "5b2d6f5561deb14aa27f0e476bf6ec7d2171a5ce"
+  },
+  "/placeholders/stick-on-photo-tiles-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/stick-on-photo-tiles-3",
+   "v": 1797052082,
+   "hash": "71411561da31e96007cca12f11a3cbd6bab31f90"
+  },
+  "/placeholders/story-book-starring-you-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/story-book-starring-you-1",
+   "v": 1797052082,
+   "hash": "6ddceeb638549010202a55c01918a10207489772"
+  },
+  "/placeholders/story-book-starring-you-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/story-book-starring-you-2",
+   "v": 1797052082,
+   "hash": "7854d75dd31c1070c1be09b1cc3dc6198c8fd3d7"
+  },
+  "/placeholders/story-book-starring-you-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/story-book-starring-you-3",
+   "v": 1797052082,
+   "hash": "5cddd045756a19531bf2b4867c46170c27b457a5"
+  },
+  "/placeholders/transparent-acrylic-frame-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/transparent-acrylic-frame-1",
+   "v": 1797052082,
+   "hash": "647f33af69ea198562e20795a5fda08b581b5af8"
+  },
+  "/placeholders/transparent-acrylic-frame-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/transparent-acrylic-frame-2",
+   "v": 1797052082,
+   "hash": "35f178dbe3e2c49b3469be564c46408d68936a28"
+  },
+  "/placeholders/transparent-acrylic-frame-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/transparent-acrylic-frame-3",
+   "v": 1797052082,
+   "hash": "5ef515531f7fdf5f2632dcd29b549322b344b84c"
+  },
+  "/placeholders/triptych-canvas-set-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/triptych-canvas-set-1",
+   "v": 1797052082,
+   "hash": "292a3f79bdd21a6154344227adc0949ed24a0598"
+  },
+  "/placeholders/triptych-canvas-set-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/triptych-canvas-set-2",
+   "v": 1797052083,
+   "hash": "1c388e74538817d5de8740885c7c044430adc884"
+  },
+  "/placeholders/triptych-canvas-set-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/triptych-canvas-set-3",
+   "v": 1797052083,
+   "hash": "8de81298da724afc83c04cb2ba1c71d323540114"
+  },
+  "/placeholders/wall-photo-calendar-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wall-photo-calendar-1",
+   "v": 1797052083,
+   "hash": "b2ceab2fa559fc25bdc30151a9c2e7f2295eff30"
+  },
+  "/placeholders/wall-photo-calendar-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wall-photo-calendar-2",
+   "v": 1797052083,
+   "hash": "5ddb431c4e092398660ff281ae176d6fcf99c47c"
+  },
+  "/placeholders/wall-photo-calendar-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wall-photo-calendar-3",
+   "v": 1797052083,
+   "hash": "0ddb6afd72729934f0aecb923388a84567914a91"
+  },
+  "/placeholders/wooden-desk-photo-stand-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wooden-desk-photo-stand-1",
+   "v": 1797052083,
+   "hash": "5ef515531f7fdf5f2632dcd29b549322b344b84c"
+  },
+  "/placeholders/wooden-desk-photo-stand-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wooden-desk-photo-stand-2",
+   "v": 1797052083,
+   "hash": "87bd0d610033f7224659f14d7dee52dfba6037c4"
+  },
+  "/placeholders/wooden-desk-photo-stand-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wooden-desk-photo-stand-3",
+   "v": 1797052083,
+   "hash": "ae30f3724be753bc1571ede1aaf5cdeec8f2c663"
+  },
+  "/placeholders/wooden-photo-keychain-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wooden-photo-keychain-1",
+   "v": 1797052084,
+   "hash": "3582f80e77915c5c5c0fae33a3be15d4389748c4"
+  },
+  "/placeholders/wooden-photo-keychain-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wooden-photo-keychain-2",
+   "v": 1797052084,
+   "hash": "0563b31fb620d20ae1826e51987ca2960de42917"
+  },
+  "/placeholders/wooden-photo-keychain-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/wooden-photo-keychain-3",
+   "v": 1797052084,
+   "hash": "c3500e0ebcbe767971b49b1ce94c522193ecb94c"
+  }
+ }
+}

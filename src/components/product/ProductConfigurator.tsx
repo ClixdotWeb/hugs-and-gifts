@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { Product } from "@/data/types";
 import type { EditorPreset, EditorResult } from "@/components/editor/Editor";
 import { PriceTag } from "@/components/ui/PriceTag";
+import { setProductView } from "@/lib/product-view";
 import { detailsFor } from "@/data/product-details";
 import { addToCart, useCart } from "@/lib/cart";
 import { loadDesign, type StoredDesign } from "@/lib/design-db";
@@ -16,6 +17,14 @@ import { PhonePicker } from "./PhonePicker";
 import { defaultOptions, optionsSummary, profileFor } from "@/data/product-profiles";
 import { bulkTiers, linePrice, unitPrice } from "@/lib/pricing";
 import { openCart } from "@/lib/cart-drawer";
+
+/** the 3D viewer, loaded only where it's shown (the monogram nameplate's live preview) */
+const Viewer3D = dynamic(() => import("@/components/editor/Viewer3D"), {
+  ssr: false,
+  loading: () => <div className="flex size-full items-center justify-center bg-surface text-[13px] text-muted">Building the 3D view...</div>,
+});
+/** a 1×1 white image: models that are only lettering need no photo */
+const BLANK_ART = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
 
 // The editor is a separate chunk; it starts loading as soon as the shopper points at, focuses or touches
 // a Personalise button, so it is usually ready by the time they click.
@@ -73,6 +82,9 @@ export function ProductConfigurator({ product }: { product: Product }) {
   const [missing, setMissing] = useState<number[]>([]);
   const [opts, setOpts] = useState<Record<string, string>>(() => defaultOptions(profile));
   const optSum = optionsSummary(profile, opts);
+  useEffect(() => {
+    setProductView(product.slug, { opts, sizeId, shape: shapeId });
+  }, [product.slug, opts, sizeId, shapeId]);
   const [ctaVisible, setCtaVisible] = useState(true);
 
 
@@ -136,6 +148,9 @@ export function ProductConfigurator({ product }: { product: Product }) {
     const finish = getFinish(r.finishId);
     if (own) setSizeId(own.id);
     setQty(r.quantity);
+    // the colours picked in the editor, and the finished design for the 3D view beside the options
+    if (r.options) setOpts(r.options);
+    setProductView(product.slug, { art: r.art, photos: r.photoCount, shape: r.shape, opts: r.options });
     const id = addToCart(
       {
         productSlug: product.slug,
@@ -303,6 +318,53 @@ export function ProductConfigurator({ product }: { product: Product }) {
         </fieldset>
       )}
 
+      {/* name-only products choose their options here; everything else chooses them while personalising */}
+      {nameOnly && profile.options.length > 0 && (
+        <div className="space-y-5">
+      {profile.options.map((g) => {
+        const chosen = g.choices.find((c) => c.id === (opts[g.id] ?? g.defaultId));
+        return (
+          <fieldset key={g.id}>
+            <legend className="mb-2 text-sm font-bold">
+              {g.label}: <span className="font-normal text-muted">{chosen?.label}</span>
+            </legend>
+            <div className="flex flex-wrap gap-3" role="radiogroup" aria-label={g.label}>
+              {g.choices.map((c) => {
+                const on = chosen?.id === c.id;
+                const pick = () => setOpts((o) => ({ ...o, [g.id]: c.id }));
+                return g.kind === "swatch" ? (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={c.label}
+                    title={c.label}
+                    onClick={pick}
+                    className={cn("size-10 rounded-full border border-black/10", on ? "shadow-[0_0_0_2px_#fff,0_0_0_4px_var(--color-brand)]" : "hover:shadow-[0_0_0_2px_#fff,0_0_0_4px_#BFD9F4]")}
+                    style={{ background: c.hex }}
+                  />
+                ) : (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={pick}
+                    className={cn("rounded-xl border px-3.5 py-2 text-sm", on ? "border-brand bg-brand-50 font-semibold text-brand" : "border-line hover:border-brand-200")}
+                  >
+                    {c.label}
+                    {c.priceDelta ? <span className="ml-1 text-xs font-normal text-muted">+{formatINR(c.priceDelta)}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        );
+      })}
+        </div>
+      )}
+
       {nameOnly && (
         <div className="space-y-5">
           {!multiName && (
@@ -328,47 +390,6 @@ export function ProductConfigurator({ product }: { product: Product }) {
             </p>
           </div>
           )}
-          {profile.options.map((g) => {
-            const chosen = g.choices.find((c) => c.id === (opts[g.id] ?? g.defaultId));
-            return (
-              <fieldset key={g.id}>
-                <legend className="mb-2 text-sm font-bold">
-                  {g.label}: <span className="font-normal text-muted">{chosen?.label}</span>
-                </legend>
-                <div className="flex flex-wrap gap-3" role="radiogroup" aria-label={g.label}>
-                  {g.choices.map((c) => {
-                    const on = chosen?.id === c.id;
-                    const pick = () => setOpts((o) => ({ ...o, [g.id]: c.id }));
-                    return g.kind === "swatch" ? (
-                      <button
-                        key={c.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        aria-label={c.label}
-                        title={c.label}
-                        onClick={pick}
-                        className={cn("size-10 rounded-full border border-black/10", on ? "shadow-[0_0_0_2px_#fff,0_0_0_4px_#1E88E5]" : "hover:shadow-[0_0_0_2px_#fff,0_0_0_4px_#BFD9F4]")}
-                        style={{ background: c.hex }}
-                      />
-                    ) : (
-                      <button
-                        key={c.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={pick}
-                        className={cn("rounded-xl border px-3.5 py-2 text-sm", on ? "border-brand bg-brand-50 font-semibold text-brand" : "border-line hover:border-brand-200")}
-                      >
-                        {c.label}
-                        {c.priceDelta ? <span className="ml-1 text-xs font-normal text-muted">+{formatINR(c.priceDelta)}</span> : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            );
-          })}
           {multiName && (
             <PencilNames
               names={names}
@@ -385,7 +406,13 @@ export function ProductConfigurator({ product }: { product: Product }) {
               onRemove={(id) => setNames((list) => list.filter((x) => x.id !== id))}
             />
           )}
-          {!multiName && (
+          {/* the monogram nameplate: a live 3D preview of the name in the chosen mirror finish */}
+          {!multiName && product.slug.includes("monogram") && (
+            <div className="aspect-square overflow-hidden rounded-2xl sm:aspect-[4/3]" role="img" aria-label={`3D preview of your nameplate: ${name.trim() || "Your name"}`}>
+              <Viewer3D art={BLANK_ART} model="monogram" label={name.trim()} ids={{ finish: colour?.id ?? "gold" }} w={size.widthIn} h={size.heightIn} />
+            </div>
+          )}
+          {!multiName && !product.slug.includes("monogram") && (
           <NamePreview
             text={name.trim() || "Your name"}
             kind={product.slug.includes("pencil") ? "pencil" : product.slug.includes("monogram") ? "monogram" : product.slug.includes("illusion") ? "lamp" : "pen"}
@@ -504,6 +531,9 @@ export function ProductConfigurator({ product }: { product: Product }) {
             dispatchDays: product.dispatchDays,
             description: product.description,
             highlights: product.highlights,
+            shortDescription: product.shortDescription,
+            popular: product.popular,
+            newIn: product.newIn,
             images: product.images,
             details: detailsFor(product),
           }}
@@ -513,6 +543,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
           quoteFor={quoteFor}
           shape={shape?.id ?? "rectangle"}
           preset={initialDesign ? undefined : preset}
+          startOptions={opts}
           initial={initialDesign}
           onClose={() => setEditorOpen(false)}
           onSave={onSave}

@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { SearchBox } from "@/components/layout/SearchBox";
 import { categories } from "@/data/categories";
 import { productsInCategory } from "@/data/products";
 import { RangeTabs } from "./RangeTabs";
@@ -17,21 +17,8 @@ export function SearchBand() {
       <h2 id="search-band-heading" className="text-balance text-center font-heading text-xl font-bold text-brand-900 sm:text-2xl lg:text-[28px]">
         Products, perfectly personalised for you
       </h2>
-      <form action="/search" role="search" className="mx-auto mt-4 flex max-w-3xl items-center rounded-full bg-brand-50 p-1.5 ring-1 ring-brand-200 focus-within:ring-2 focus-within:ring-brand-300 sm:mt-5">
-        <label htmlFor="home-search" className="sr-only">
-          Search products
-        </label>
-        <input
-          id="home-search"
-          name="q"
-          type="search"
-          placeholder="Search for photo frames, mugs, name pencils…"
-          className="h-11 min-w-0 flex-1 bg-transparent px-4 text-[15px] text-ink placeholder:text-muted/80 focus:outline-none sm:h-12"
-        />
-        <button type="submit" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-900 text-white transition-colors hover:bg-brand-700 sm:size-12" aria-label="Search">
-          <Search className="size-5" aria-hidden="true" />
-        </button>
-      </form>
+      {/* live suggestions from the first letter (same search as the header) */}
+      <SearchBox variant="band" className="mx-auto mt-4 max-w-3xl sm:mt-5" />
     </section>
   );
 }

@@ -226,7 +226,7 @@ async function CollectionContent({ params }: Pick<PageProps<"/collections/[slug]
           <div className="grid gap-6 lg:grid-cols-2 lg:gap-12">
             {/* desktop: the photos stay in view while the options scroll beside them */}
             <div className="lg:sticky lg:top-28 lg:self-start">
-              <ProductGallery images={main.images} name={main.name} />
+              <ProductGallery images={main.images} name={main.name} product={main} />
             </div>
             <div className="space-y-5">
               <div>

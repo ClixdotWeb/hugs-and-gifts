@@ -136,7 +136,8 @@ export function renderDesign(
     const photo = st?.photoId ? photos.get(st.photoId) : undefined;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(r.x, r.y, r.w, r.h);
+    if (design.decor === "slip") rr(ctx, r.x, r.y, r.w, r.h, Math.min(r.w, r.h) * 0.1);
+    else ctx.rect(r.x, r.y, r.w, r.h);
     ctx.clip();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
@@ -165,13 +166,34 @@ export function renderDesign(
 
   if (design.title) drawTitle(ctx, design.title, W, H, bg, opts.fonts);
 
+  // a name slip's printed dashed border
+  if (design.decor === "slip") {
+    const m = H * 0.04;
+    ctx.save();
+    ctx.strokeStyle = "rgba(29,53,87,0.55)";
+    ctx.lineWidth = Math.max(1, H * 0.008);
+    ctx.setLineDash([H * 0.03, H * 0.02]);
+    rr(ctx, m, m, W - 2 * m, H - 2 * m, H * 0.06);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // free text layers (older designs)
   for (const t of design.texts) {
     const f = opts.fonts.find((x) => x.id === t.fontId) ?? opts.fonts[0];
-    const px = t.size * H;
+    let px = t.size * H;
     ctx.font = fontStr(f, px);
+    // left-aligned lines (a name slip's) shrink to stay inside the print's right edge
+    if (t.align === "left") {
+      const room = W * 0.93 - t.x * W;
+      const wide = Math.max(...t.text.split(/\r?\n/).map((l) => ctx.measureText(l).width));
+      if (wide > room) {
+        px *= room / wide;
+        ctx.font = fontStr(f, px);
+      }
+    }
     ctx.fillStyle = t.color;
-    ctx.textAlign = "center";
+    ctx.textAlign = t.align ?? "center";
     ctx.textBaseline = "middle";
     const lines = t.text.split("\n");
     lines.forEach((line, li) => {
@@ -221,7 +243,7 @@ export function textBounds(ctx: CanvasRenderingContext2D, t: DesignState["texts"
   const w = Math.max(...lines.map((l) => ctx.measureText(l).width), px);
   ctx.restore();
   const h = px * 1.15 * lines.length;
-  return { x: t.x * W - w / 2 - 6, y: t.y * H - h / 2 - 4, w: w + 12, h: h + 8 };
+  return { x: (t.align === "left" ? t.x * W : t.x * W - w / 2) - 6, y: t.y * H - h / 2 - 4, w: w + 12, h: h + 8 };
 }
 
 /* ───────────── mockups ───────────── */

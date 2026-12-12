@@ -1,4 +1,5 @@
 import { ALL_PHONE_MODELS } from "./phone-models";
+import { phoneSpec } from "./phone-specs";
 import type {
   MockupKind,
   Occasion,
@@ -79,7 +80,11 @@ const TEE_SIZES = [
   size("xxl", "XXL", 12, 14, 649, 799),
 ];
 /** every phone model we make cases for (data/phone-models.ts); the case price is the same for all */
-const PHONE_SIZES = ALL_PHONE_MODELS.map((x) => size(x.id, x.name, 2.8, 5.9, 449, 599));
+// each case is printed to its phone's real back (see phone-specs.ts)
+const PHONE_SIZES = ALL_PHONE_MODELS.map((x) => {
+  const sp = phoneSpec(x.id);
+  return size(x.id, x.name, sp.w, sp.h, 449, 599);
+});
 const KEYCHAIN_SIZES = [size("std", "Standard (2 in)", 2, 2, 199, 299)];
 const ONE = (price: number, mrp: number | undefined, w: number, h: number, label = "One size") => [
   size("std", label, w, h, price, mrp),
@@ -597,12 +602,30 @@ export const products: Product[] = [
 
   /* Home Decoratives */
   p({
+    slug: "magic-photo-cup",
+    name: "Magic Photo Cup",
+    category: "home-decoratives",
+    subcategory: "mugs",
+    type: "Mug",
+    short: "Sparkly black when it's cold — pour in something hot and your photo appears.",
+    long: "A heat-sensitive sparkle coating hides your photos and message. Pour in tea or coffee and the colour melts away to reveal them, then returns as the cup cools. Finished with a heart-shaped handle and a white glazed inside. Hand-wash to keep the magic lasting.",
+    highlights: ["Reveals with a hot drink", "Heart-shaped handle", "Sparkle finish, 330 ml"],
+    sizes: [size("11oz", "11 oz (330 ml)", 8, 3.2, 449, 599)],
+    mockup: "mug",
+    occasions: ["valentines", "anniversary", "birthday"],
+    recipients: ["partner", "friend"],
+    newIn: true,
+    rating: 4.8,
+    reviews: 312,
+    dispatch: 1,
+  }),
+  p({
     slug: "magic-colour-change-mug",
     name: "Colour-Reveal Photo Mug",
     category: "home-decoratives",
     subcategory: "mugs",
     type: "Mug",
-    short: "Looks plain black — pour in something hot and your photo appears.",
+    short: "Looks like a plain coloured mug — pour in something hot and your photo appears.",
     long: "Heat-sensitive coating reveals your design as the mug warms up. A small surprise every morning. Hand-wash to keep the effect lasting.",
     highlights: ["Heat-reveal coating", "330 ml ceramic", "Gift box included"],
     sizes: MUG_SIZES.slice(0, 1),
@@ -1021,6 +1044,8 @@ export const products: Product[] = [
     long: "Printed on glossy, tear-resistant sticker paper that peels off cleanly and sticks flat on any book cover. Add your child's photo, name, class, school and subject.",
     highlights: ["36 slips per pack", "Glossy, tear-resistant", "Photo, name, class & subject"],
     sizes: [size("36", "36 slips", 3.5, 2, 249, 349), size("72", "72 slips", 3.5, 2, 449, 649)],
+    // the photo on the left; the name, class, roll no, subject and school print beside it
+    slots: [{ x: 0.06, y: 0.12, w: 0.3, h: 0.76 }],
     unit: "Each Pack",
     packSize: 36,
     mockup: "card",

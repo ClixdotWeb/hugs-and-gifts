@@ -9,10 +9,12 @@ import { FINISHES, type FeatureIcon, type FinishId } from "@/data/finishes";
 import { TEE_SIZE_CHART, type OptionGroup, type ProductProfile } from "@/data/product-profiles";
 import type { SizeOption } from "@/data/types";
 import { PriceTag } from "@/components/ui/PriceTag";
+import { Badge } from "@/components/ui/Badge";
+import { bulkTiers } from "@/lib/pricing";
 import { ProductDetailRows } from "@/components/product/ProductDetailRows";
 import type { DetailRow } from "@/data/product-details";
 import { cn, formatINR } from "@/lib/format";
-import { mugDims } from "./mug";
+import { mugShape } from "./mug";
 import { viewerLook } from "./model-look";
 
 
@@ -65,6 +67,7 @@ export function SizeFinishStep({
   onOrientation,
   printW,
   shape,
+  slots,
   photoCount = 1,
   printH,
   qty,
@@ -99,12 +102,14 @@ export function SizeFinishStep({
   onOrientation: (o: Orientation) => void;
   /** current print size in inches (after orientation) */
   /** product text for the details card (description, highlights) */
-  about?: { slug: string; description?: string; highlights?: string[] };
+  about?: { slug: string; name?: string; short?: string; popular?: boolean; newIn?: boolean; description?: string; highlights?: string[] };
   /** photo rows explaining the product (the same section as on its product page) */
   details?: { rows: DetailRow[]; images: string[]; name: string };
   printW: number;
   /** the print's outline (round clocks and keychains) */
   shape?: string;
+  /** where each photo sits (multi-frame sets) */
+  slots?: { x: number; y: number; w: number; h: number }[];
   /** photos in the design (mugs show a button per side) */
   photoCount?: number;
   printH: number;
@@ -173,6 +178,8 @@ export function SizeFinishStep({
                 art={art}
                 {...look}
                 shape={shape}
+                slots={slots}
+                phone={profile.id === "phone" ? sizeId : undefined}
                 sides={photoCount}
                 w={printW}
                 h={printH}
@@ -188,6 +195,51 @@ export function SizeFinishStep({
 
       {/* ── configurator ── */}
       <div className="min-w-0 space-y-6">
+        {/* the same header as the product page */}
+        {about?.name && (
+          <div>
+            {(about.popular || about.newIn || !!quote.mrp) && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {about.popular && <Badge tone="brand">Bestseller</Badge>}
+                {about.newIn && <Badge tone="new">New</Badge>}
+                {!!quote.mrp && <Badge tone="sale">Sale</Badge>}
+              </div>
+            )}
+            <p className="font-heading text-[22px] font-bold leading-tight text-brand-900 sm:text-[30px] lg:text-4xl">{about.name}</p>
+            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted">
+              <span className="flex" role="img" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star key={n} className={cn("size-4", n <= Math.round(rating) ? "fill-brand-500 text-brand-500" : "text-line")} aria-hidden="true" />
+                ))}
+              </span>
+              {rating.toFixed(1)} · {reviewCount} reviews
+            </p>
+            {about.short && <p className="mt-2 text-sm text-muted sm:mt-3 sm:text-base">{about.short}</p>}
+          </div>
+        )}
+
+        {/* price, as on the product page */}
+        <div className="space-y-1">
+          <PriceTag price={quote.unit} mrp={quote.mrp} unit="Each" size="lg" />
+          <p className="text-xs text-muted">Inclusive of all taxes · Free shipping</p>
+        </div>
+
+        {/* buy more, save more */}
+        <div className="rounded-2xl bg-brand-50 px-4 py-3.5 ring-1 ring-brand-200">
+          <p className="text-sm font-bold uppercase tracking-[0.08em] text-brand-900">Buy more, save more</p>
+          <ul className="mt-1.5 space-y-1 text-sm">
+            {bulkTiers
+              .slice()
+              .reverse()
+              .map((t) => (
+                <li key={t.min} className="flex items-center gap-2">
+                  <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+                  Buy any <b>{t.min} or more</b> @ <b className="tabular-nums">{formatINR(Math.round(quote.unit * (1 - t.percentOff / 100)))}</b> each
+                </li>
+              ))}
+          </ul>
+        </div>
+
         {finishes && (
           <div className="border-b border-line pb-6">
             <p className="mb-2 text-sm font-bold">Finish</p>
@@ -299,11 +351,7 @@ export function SizeFinishStep({
           <OptionPicker key={g.id} group={g} value={options[g.id] ?? g.defaultId} onChange={(c) => onOption(g.id, c)} />
         ))}
 
-        {/* price, as on the product page */}
-        <div className="space-y-1">
-          <PriceTag price={quote.unit} mrp={quote.mrp} unit="Each" size="lg" />
-          <p className="text-xs text-muted">Inclusive of all taxes · Free shipping</p>
-        </div>
+
 
         {features.length > 0 && (
           <ul className="flex flex-wrap items-center gap-x-1 gap-y-2 rounded-2xl bg-surface px-2 py-3">
@@ -418,7 +466,7 @@ function ProductInfo({
   colour,
   dispatchDays,
 }: {
-  about?: { slug: string; description?: string; highlights?: string[] };
+  about?: { slug: string; name?: string; short?: string; popular?: boolean; newIn?: boolean; description?: string; highlights?: string[] };
   profile: ProductProfile;
   sizeLabel?: string;
   printW: number;
@@ -432,7 +480,7 @@ function ProductInfo({
   const inch = (n: number) => `${+n.toFixed(1)} in`;
   const specs: [string, string][] = mug
     ? (() => {
-        const { r, H } = mugDims(printW, printH);
+        const { r, H } = mugShape(printW, printH, profile.look);
         return [
           ["Capacity", sizeLabel ?? "11 oz (330 ml)"],
           ["Mug size", `${inch(r * 2)} across · ${inch(H)} tall`],

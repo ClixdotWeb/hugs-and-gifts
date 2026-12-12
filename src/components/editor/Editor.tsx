@@ -36,6 +36,7 @@ import { cn, formatINR } from "@/lib/format";
 import { editorFonts } from "./fonts";
 import { frameSlots, largestCell, layoutsFor, titleBandHeight, TITLE_SUGGESTIONS, type BorderSize, type GapSize, type Layout } from "./layouts";
 import { LowResWarning, SizeFinishStep, type Orientation, type Quote } from "./SizeFinishStep";
+import cloudinaryLoader from "@/lib/cloudinary-loader";
 import { viewerLook } from "./model-look";
 import { drawMockup, fontStr, printDims, qualityOf, renderDesign, slotDpi, slotRect, textBounds } from "./render";
 import { emptySlot, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type TextLayer } from "./types";
@@ -55,6 +56,9 @@ export interface EditorProduct {
   /** shown as product details beside the preview in step 2 */
   description?: string;
   highlights?: string[];
+  shortDescription?: string;
+  popular?: boolean;
+  newIn?: boolean;
   /** product photos and "Product details" rows, shown under step 2 */
   images?: string[];
   details?: { title: string; text: string }[];
@@ -83,6 +87,11 @@ export interface EditorResult {
   /** chosen product options, for the cart line ("Mug colour: Sky Blue") */
   optionsLabel?: string;
   quantity: number;
+  /** the chosen option ids and the finished design, so the product page can show it in 3D */
+  options?: Record<string, string>;
+  art?: string;
+  photoCount?: number;
+  shape?: string;
 }
 
 type Panel = "photos" | "layout" | "style" | "text";
@@ -104,7 +113,8 @@ const Viewer3D = dynamic(() => import("./Viewer3D"), {
 });
 
 const SAMPLE_PHOTOS = ["gifting", "kids-zone", "photo-albums-prints", "desk-decoratives", "popular-products", "wall-decoratives", "mobile-accessories", "car-accessories"].map(
-  (s) => `/_next/image?url=${encodeURIComponent(`/placeholders/category-${s}.webp`)}&w=640&q=70`,
+  // through the site's image loader: the Cloudinary copy (resized), or the file in public/ when not synced
+  (s) => cloudinaryLoader({ src: `/placeholders/category-${s}.webp`, width: 640, quality: 70 }),
 );
 
 const BACKGROUNDS = [
@@ -118,6 +128,8 @@ const BACKGROUNDS = [
 function loadImage(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
+    // images from another site (Cloudinary) must allow cross-origin use, or the design canvas can't be exported
+    if (/^https?:/.test(url)) img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Could not read that image"));
     img.src = url;
@@ -131,6 +143,13 @@ function photoRange(product: EditorProduct) {
   return { min: 1, max: profileOf(product).maxPhotos };
 }
 
+/** keep a product's ready-made text (a name slip's name, class…) when an older saved design has none */
+function withStartTexts(d: DesignState, fresh: DesignState): DesignState {
+  const start = fresh.texts.filter((t) => t.id.startsWith("start-"));
+  if (!start.length || d.texts.some((t) => t.id.startsWith("start-"))) return d;
+  return { ...d, texts: [...start, ...d.texts], background: d.background ?? fresh.background, decor: d.decor ?? fresh.decor };
+}
+
 const profileOf = (p: EditorProduct) => profileFor({ slug: p.slug, category: p.category, personalisation: { photoSlots: p.slots, allowText: p.allowText, mockup: p.mockup } });
 
 export default function Editor({
@@ -142,6 +161,7 @@ export default function Editor({
   shape,
   initial,
   preset,
+  startOptions,
   onClose,
   onSave,
 }: {
@@ -154,12 +174,14 @@ export default function Editor({
   shape: PrintShape;
   initial?: StoredDesign;
   preset?: EditorPreset;
+  /** options already chosen on the product page (e.g. the mug colour) */
+  startOptions?: Record<string, string>;
   onClose: () => void;
   onSave: (r: EditorResult) => void;
 }) {
   const range = photoRange(product);
   const profile = profileOf(product);
-  const [opts, setOpts] = useState<Record<string, string>>(() => ({ ...defaultOptions(profile), ...initial?.design.options }));
+  const [opts, setOpts] = useState<Record<string, string>>(() => ({ ...defaultOptions(profile), ...startOptions, ...initial?.design.options }));
   const optSum = optionsSummary(profile, opts);
   // frame mockups take the chosen frame / edge colour (gradient swatches map to a flat tone)
   const frameColour = (() => {
@@ -209,7 +231,10 @@ export default function Editor({
   /* ── design state with undo / redo ── */
   const [design, setDesign] = useState<DesignState>(() => {
     const startCount = product.slots.length > 1 ? product.slots.length : (profileOf(product).startPhotos ?? product.slots.length);
-    const base: DesignState = { shape, landscape: false, slots: Array.from({ length: startCount }, emptySlot), texts: [] };
+    // some products start with ready-made text to fill in (a name slip's name, class, roll no…)
+    const pf = profileOf(product);
+    const startTexts = (pf.startTexts ?? []).map((t, i) => ({ text: t.text, fontId: t.fontId, color: t.color, size: t.size, x: t.x, y: t.y, align: t.align, id: `start-${i}` }));
+    const base: DesignState = { shape, landscape: false, slots: Array.from({ length: startCount }, emptySlot), texts: startTexts, background: pf.startBackground, decor: pf.startDecor };
     if (!initial && preset) {
       const r = photoRange(product);
       const n = Math.max(r.min, Math.min(r.max, preset.count ?? product.slots.length));
@@ -226,7 +251,7 @@ export default function Editor({
       };
     }
     if (!initial) return base;
-    return { ...base, ...initial.design, shape, slots: initial.design.slots.length ? initial.design.slots : base.slots };
+    return withStartTexts({ ...base, ...initial.design, shape, slots: initial.design.slots.length ? initial.design.slots : base.slots }, base);
   });
   const hist = useRef({ past: [] as DesignState[], future: [] as DesignState[], stable: design, skip: false, timer: 0 });
   const [histSize, setHistSize] = useState({ past: 0, future: 0 });
@@ -307,7 +332,8 @@ export default function Editor({
   const dims = printDims(baseSpec, !!design.landscape, !!design.square);
   const aspect = dims.w / dims.h;
   const layouts = useMemo(
-    () => layoutsFor(count, aspect, count === product.slots.length && product.slots.length > 1 ? product.slots : undefined),
+    // the product's own photo spaces: a collage, or one photo that sits beside printed text (name slips)
+    () => layoutsFor(count, aspect, count === product.slots.length && (product.slots.length > 1 || product.slots[0].w < 0.99 || product.slots[0].h < 0.99) ? product.slots : undefined),
     [count, aspect, product.slots],
   );
   const layout: Layout = layouts.find((l) => l.id === design.layoutId) ?? layouts[0];
@@ -329,7 +355,9 @@ export default function Editor({
   const [view3d, setView3d] = useState(false);
   const showSamples = photos.size === 0 && samples.length > 0 && !isMug;
   // orientation choices only where the print can be hung or stood either way
-  const orientable = design.shape === "rectangle" && widthIn !== heightIn && ["frame", "canvas", "acrylic", "plain", "card", "album", "cushion", "lamp"].includes(product.mockup);
+  // products with a fixed build (wallets, calendars, clocks, bottles…) have no orientation to choose
+  const fixedBuild = !!profile.model3d && !["frame", "acrylic", "canvas"].includes(profile.model3d);
+  const orientable = !fixedBuild && design.shape === "rectangle" && widthIn !== heightIn && ["frame", "canvas", "acrylic", "plain", "card", "album", "cushion", "lamp"].includes(product.mockup);
   const naturalLandscape = widthIn > heightIn;
   const orientation = design.square || dims.w === dims.h ? "Square" : dims.w > dims.h ? "Landscape" : "Portrait";
 
@@ -792,7 +820,22 @@ export default function Editor({
         updatedAt: nowMs(),
       });
       if (!initial) deleteDesign(draftId).catch(() => {});
-      onSave({ designId: id, thumbnail, lowRes: anyLow, sizeId: size.id, sizeLabel, unitPrice: quote.unit, unitMrp: quote.mrp, finishId, optionsLabel: optSum.label || undefined, quantity: qty });
+      onSave({
+        designId: id,
+        thumbnail,
+        lowRes: anyLow,
+        sizeId: size.id,
+        sizeLabel,
+        unitPrice: quote.unit,
+        unitMrp: quote.mrp,
+        finishId,
+        optionsLabel: optSum.label || undefined,
+        quantity: qty,
+        options: opts,
+        art: renderArt(1600).toDataURL("image/jpeg", 0.92),
+        photoCount: count,
+        shape: design.shape,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong saving your design.");
       setSaving(false);
@@ -828,7 +871,7 @@ export default function Editor({
     }
     setPhotos(map);
     hist.current.skip = true;
-    setDesign((cur) => ({ ...cur, ...d.design, shape: cur.shape }));
+    setDesign((cur) => withStartTexts({ ...cur, ...d.design, shape: cur.shape }, cur));
     setActiveSlot(0);
   };
   const startFresh = () => {
@@ -1058,7 +1101,7 @@ export default function Editor({
             )}
             {has3d && view3d && art3d && (
               <div className="absolute inset-x-4 bottom-3 top-16 overflow-hidden rounded-2xl sm:inset-x-20" role="img" aria-label="Your design in 3D. Drag to turn it.">
-                <Viewer3D art={art3d} {...viewerLook(profile, opts, finishes ? finishId : undefined)} shape={design.shape} sides={count} w={+dims.w.toFixed(1)} h={+dims.h.toFixed(1)} />
+                <Viewer3D art={art3d} {...viewerLook(profile, opts, finishes ? finishId : undefined)} shape={design.shape} slots={slots} phone={profile.id === "phone" ? sizeId : undefined} sides={count} w={+dims.w.toFixed(1)} h={+dims.h.toFixed(1)} />
               </div>
             )}
             {layouts.length > 1 && !panel && !view3d && (
@@ -1113,7 +1156,7 @@ export default function Editor({
               <section aria-labelledby="panel-title" className="mb-3 max-h-[44dvh] overflow-y-auto rounded-3xl border border-line bg-white p-4 shadow-[0_18px_50px_-30px_rgba(29,53,87,0.5)] sm:p-5">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h3 id="panel-title" className="text-lg font-bold">
-                    {panel === "photos" ? "Your photos" : panel === "layout" ? "Layout" : panel === "style" ? "Style" : "Text on the frame"}
+                    {panel === "photos" ? "Your photos" : panel === "layout" ? "Layout" : panel === "style" ? "Style" : profile.startTexts?.some((t) => t.field) ? "Slip details" : "Text on the frame"}
                   </h3>
                   <button type="button" onClick={() => setPanel(null)} className="flex size-9 items-center justify-center rounded-full border border-line hover:bg-surface" aria-label="Close panel">
                     <X className="size-4" aria-hidden="true" />
@@ -1336,7 +1379,33 @@ export default function Editor({
                   </div>
                 )}
 
-                {panel === "text" && (
+                {panel === "text" && profile.startTexts?.some((t) => t.field) && (
+                  // ready-made lines to fill in (a name slip): one box per line; empty shows the blank line
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {profile.startTexts.map((st, i) => {
+                      if (!st.field) return null;
+                      const { label, prefix, blank } = st.field;
+                      const layer = design.texts.find((t) => t.id === `start-${i}`);
+                      if (!layer) return null;
+                      const raw = layer.text.startsWith(prefix) ? layer.text.slice(prefix.length) : layer.text;
+                      const value = raw === blank ? "" : raw;
+                      return (
+                        <label key={i} className={cn("block", i === 0 && "sm:col-span-2")}>
+                          <span className="mb-1 block text-sm font-bold">{label}</span>
+                          <input
+                            className="input"
+                            maxLength={i === 0 ? 24 : 28}
+                            placeholder={i === 0 ? "e.g. Aarav Sharma" : "Leave empty to write by hand"}
+                            value={value}
+                            onChange={(e) => updateText(layer.id, { text: prefix + (e.target.value || blank) })}
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {panel === "text" && !profile.startTexts?.some((t) => t.field) && (
                   <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="block">
@@ -1448,7 +1517,7 @@ export default function Editor({
             art={artUrl}
             rating={product.rating}
             reviewCount={product.reviewCount}
-            about={{ slug: product.slug, description: product.description, highlights: product.highlights }}
+            about={{ slug: product.slug, name: product.name, short: product.shortDescription, popular: product.popular, newIn: product.newIn, description: product.description, highlights: product.highlights }}
             details={product.details && product.images ? { rows: product.details, images: product.images, name: product.name } : undefined}
             dispatchDays={product.dispatchDays}
             finishes={finishes}
@@ -1467,6 +1536,7 @@ export default function Editor({
             printH={+dims.h.toFixed(1)}
             photoCount={count}
             shape={design.shape}
+            slots={slots}
             qty={qty}
             maxQty={product.maxQuantity}
             onQty={setQty}

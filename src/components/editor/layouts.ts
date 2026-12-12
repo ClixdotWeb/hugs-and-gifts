@@ -52,7 +52,7 @@ function pattern(n: number, perRow: number[]): PhotoSlot[] {
  * `original` (the product's own slots) comes first when it has the same number of photos.
  */
 export function layoutsFor(n: number, aspect: number, original?: PhotoSlot[]): Layout[] {
-  if (n <= 1) return [{ id: "single", name: "Single", cells: [FULL] }];
+  if (n <= 1) return [{ id: "single", name: "Single", cells: original?.length === 1 ? original : [FULL] }];
   const portrait = aspect < 0.95;
   const gridCols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * aspect))));
   const rest = n - 1;

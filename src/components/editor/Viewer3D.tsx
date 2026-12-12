@@ -5,7 +5,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { FinishId } from "@/data/finishes";
-import { mugDims } from "./mug";
+import { phoneSpec } from "@/data/phone-specs";
+import { BELLY_PROFILE, bellyDims, mugShape } from "./mug";
 
 /**
  * Real-time 3D model of the print in its finish (1 unit = 1 inch). Drag to orbit 360° around Y and
@@ -481,8 +482,8 @@ function LBracket({ x, y, z, sx, sy, color }: { x: number; y: number; z: number;
   );
 }
 
-function FrameModel({ art, w, h, white, wood = false }: { art: HTMLCanvasElement; w: number; h: number; white: boolean; wood?: boolean }) {
-  const f = 0.9; // moulding face width
+function FrameModel({ art, w, h, white, wood = false, glitter = false, face = 0.9 }: { art: HTMLCanvasElement; w: number; h: number; white: boolean; wood?: boolean; glitter?: boolean; face?: number }) {
+  const f = face; // moulding face width
   const lip = 0.15;
   const D = 1; // moulding depth
   const recess = 3 * IN_MM;
@@ -491,8 +492,8 @@ function FrameModel({ art, w, h, white, wood = false }: { art: HTMLCanvasElement
   const mats = useMemo(() => {
     const rib = ribNormal();
     const moulding = new THREE.MeshPhysicalMaterial({
-      ...(wood ? { map: woodTex("#7A4E2D", "#4e2f19", [0.5, 0.5], 3) } : {}),
-      color: wood ? "#ffffff" : white ? "#F4F4F1" : "#1A1A1A",
+      ...(wood ? { map: woodTex("#7A4E2D", "#4e2f19", [0.5, 0.5], 3) } : glitter ? { map: sparkleTex(white ? "#e9e6ee" : "#2a2a30"), metalness: 0.55, roughness: 0.3 } : {}),
+      color: wood || glitter ? "#ffffff" : white ? "#F4F4F1" : "#1A1A1A",
       roughness: white ? 0.5 : 0.55,
       normalMap: rib,
       normalScale: new THREE.Vector2(0.9, 0.9),
@@ -509,7 +510,7 @@ function FrameModel({ art, w, h, white, wood = false }: { art: HTMLCanvasElement
       roughness: 0.92,
     });
     return { moulding, lipMat, backWood, rebate };
-  }, [white, wood]);
+  }, [white, wood, glitter]);
   const kraft = useMemo(() => boardTex("#9C6B4C", w, h), [w, h]);
   const iw = w + 2 * lip; // opening behind the moulding
   const ih = h + 2 * lip;
@@ -709,7 +710,7 @@ function MugTurn({ angle, children }: { angle: number; children: React.ReactNode
  * shading from the curve (so it reads as round) but only a soft, wide gloss, never a white glare.
  */
 function MugModel({ art, w, h, tint, body }: { art: HTMLCanvasElement; w: number; h: number; tint: string; body?: string }) {
-  const { r, H, span } = mugDims(w, h);
+  const { r, H, span } = mugShape(w, h);
   const wall = 0.11;
   const map = useMemo(() => {
     const t = artTexFrom(art);
@@ -961,15 +962,17 @@ function BottleModel({ art, w, h, body, variant = "cap" }: { art: HTMLCanvasElem
   );
 }
 
-/* ── phone case ── */
-function PhoneModel({ art, w, h, variant = "hard" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+/* ── phone case: the phone's own size, corners and camera layout (see data/phone-specs.ts) ── */
+function PhoneModel({ art, w, h, variant = "hard", phone }: { art: HTMLCanvasElement; w: number; h: number; variant?: string; phone?: string }) {
+  const spec = useMemo(() => phoneSpec(phone), [phone]);
+  // the case is a hair bigger than the phone; the print covers its back
   const W = w + 0.1;
   const Hh = h + 0.1;
   const d = 0.42;
-  const r = W * 0.17;
+  const r = Math.min(W * spec.r + 0.05, W / 2);
   const map = useMemo(() => artTexFrom(art), [art]);
   const shell = useMemo(() => slabGeo(outline(W, Hh, r), d, 0.08), [W, Hh, r]);
-  const back = useMemo(() => faceGeo(outline(W - 0.12, Hh - 0.12, r - 0.06), W - 0.12, Hh - 0.12), [W, Hh, r]);
+  const back = useMemo(() => faceGeo(outline(W - 0.12, Hh - 0.12, Math.max(0.02, r - 0.06)), W - 0.12, Hh - 0.12), [W, Hh, r]);
   const leather = useLeather("#6E4429");
   const rim = useMemo(
     () =>
@@ -984,120 +987,186 @@ function PhoneModel({ art, w, h, variant = "hard" }: { art: HTMLCanvasElement; w
   );
   const lensGlass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#0b0c0f", roughness: 0.05, clearcoat: 1, metalness: 0.2 }), []);
   const ring = useMemo(() => metal("silver"), []);
-  const camW = W * 0.44;
-  const cx = -W / 2 + 0.2 + camW / 2;
-  const cy = Hh / 2 - 0.2 - camW / 2;
+  const islandMat = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#17181b", roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }), []);
+  // camera positions are fractions of the width from the top-left of the back
+  const px = (fx: number) => -W / 2 + fx * W;
+  const py = (fy: number) => Hh / 2 - fy * W;
+  const isl = spec.cam.island;
+  const islandGeo = useMemo(() => {
+    if (!isl) return null;
+    const iw = isl.w * W;
+    const ih = isl.h * W;
+    const shape = isl.shape === "circle" ? outline(iw, ih, iw, "circle") : outline(iw, ih, isl.shape === "pill" ? Math.min(iw, ih) / 2 : Math.min(iw, ih) * (isl.full ? 0.22 : 0.26));
+    return slabGeo(shape, spec.flip ? 0.03 : 0.09, 0.02);
+  }, [isl, W, spec.flip]);
+  const top = d / 2 + (isl ? (spec.flip ? 0.03 : 0.09) : 0.005);
   return (
     <group>
       <mesh geometry={shell} material={variant === "leather" ? leather : rim} />
       <mesh geometry={back} material={face} position={[0, 0, d / 2 + 0.002]} />
-      {/* camera island with a raised lip */}
-      <mesh position={[cx, cy, d / 2 + 0.04]}>
-        <primitive object={slabGeo(outline(camW, camW, camW * 0.28), 0.09, 0.02)} attach="geometry" />
-        <meshPhysicalMaterial color="#17181b" roughness={0.25} clearcoat={1} clearcoatRoughness={0.1} />
-      </mesh>
-      {[
-        [-0.22, 0.22],
-        [-0.22, -0.22],
-        [0.22, 0],
-      ].map(([lx, ly], i) => (
-        <group key={i} position={[cx + lx * camW, cy + ly * camW, d / 2 + 0.1]}>
+      {/* the camera island (or the cover screen of a flip phone) */}
+      {isl && islandGeo && (
+        <mesh geometry={islandGeo} position={[px(isl.x + isl.w / 2), py(isl.y + isl.h / 2), d / 2 + (spec.flip ? 0.017 : 0.047)]} material={islandMat} />
+      )}
+      {spec.cam.lenses.map((l, i) => (
+        <group key={i} position={[px(l.x), py(l.y), top]}>
           <mesh rotation={[Math.PI / 2, 0, 0]} material={ring}>
-            <cylinderGeometry args={[camW * 0.17, camW * 0.17, 0.06, 40]} />
+            <cylinderGeometry args={[l.r * W, l.r * W, 0.06, 40]} />
           </mesh>
           <mesh position={[0, 0, 0.032]} material={lensGlass}>
-            <circleGeometry args={[camW * 0.13, 40]} />
+            <circleGeometry args={[l.r * W * 0.76, 40]} />
           </mesh>
         </group>
       ))}
-      <mesh position={[cx + 0.22 * camW, cy + 0.3 * camW, d / 2 + 0.09]}>
-        <circleGeometry args={[camW * 0.06, 24]} />
-        <meshStandardMaterial color="#f4f1e6" emissive="#f4efe0" emissiveIntensity={0.3} />
-      </mesh>
+      {spec.cam.flash && (
+        <mesh position={[px(spec.cam.flash.x), py(spec.cam.flash.y), top + 0.002]}>
+          <circleGeometry args={[W * 0.03, 24]} />
+          <meshStandardMaterial color="#f4f1e6" emissive="#f4efe0" emissiveIntensity={0.3} />
+        </mesh>
+      )}
     </group>
   );
 }
 
 /* ── leather bi-fold wallet, open, the photo behind its window ── */
 function WalletModel({ art, w, h, body }: { art: HTMLCanvasElement; w: number; h: number; body?: string }) {
-  const PW = w + 0.95;
-  const PH = h + 1.1;
-  const t = 0.14;
-  const open = 0.32; // each half turned back from flat
-  const leather = useLeather(body ?? "#A8683A");
-  const lining = useLeather(new THREE.Color(body ?? "#A8683A").multiplyScalar(0.78).getStyle());
+  const colour = body ?? "#A8683A";
+  const PW = w + 0.95; // one half: 4.45 in
+  const PH = h + 1.1; // 3.6 in tall
+  const t = 0.1; // outer leather
+  const open = 0.62; // each half turned towards you, like a book standing open
+  const r = 0.26; // corner radius
+  const leather = useLeather(colour);
+  const lining = useLeather(new THREE.Color(colour).multiplyScalar(0.82).getStyle());
+  // edge paint: the cut edges are sealed a little darker and glossier
+  const edge = useMemo(() => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(colour).multiplyScalar(0.55), roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.25 }), [colour]);
   const map = useMemo(() => artTexFrom(art), [art]);
+  // one half's outline, square at the spine and rounded at the outer corners
+  const halfShape = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(0, -PH / 2);
+    s.lineTo(PW - r, -PH / 2);
+    s.quadraticCurveTo(PW, -PH / 2, PW, -PH / 2 + r);
+    s.lineTo(PW, PH / 2 - r);
+    s.quadraticCurveTo(PW, PH / 2, PW - r, PH / 2);
+    s.lineTo(0, PH / 2);
+    s.lineTo(0, -PH / 2);
+    return s;
+  }, [PW, PH]);
+  const shell = useMemo(() => slabGeo(halfShape, t, 0.03), [halfShape]);
+  // stitching: a dashed line just inside the edge, on both faces
   const stitch = useMemo(
     () =>
-      canvasTex(512, Math.round((512 * PH) / PW), (c) => {
+      canvasTex(1024, Math.round((1024 * PH) / PW), (c) => {
         const W = c.canvas.width;
         const Hc = c.canvas.height;
+        const inset = 26;
+        const rr = (r / PW) * W;
         c.clearRect(0, 0, W, Hc);
-        c.strokeStyle = "rgba(245,232,210,0.85)";
-        c.lineWidth = 3;
-        c.setLineDash([10, 8]);
-        c.strokeRect(14, 14, W - 28, Hc - 28);
+        c.strokeStyle = "rgba(240,226,200,0.9)";
+        c.lineWidth = 4;
+        c.setLineDash([14, 9]);
+        c.beginPath();
+        c.moveTo(0, inset);
+        c.lineTo(W - inset - rr, inset);
+        c.quadraticCurveTo(W - inset, inset, W - inset, inset + rr);
+        c.lineTo(W - inset, Hc - inset - rr);
+        c.quadraticCurveTo(W - inset, Hc - inset, W - inset - rr, Hc - inset);
+        c.lineTo(0, Hc - inset);
+        c.stroke();
       }),
     [PW, PH],
   );
-  const half = (side: 1 | -1, children: React.ReactNode) => (
-    <group rotation={[0, side * open, 0]}>
-      <group position={[(side * PW) / 2, 0, 0]}>
-        <mesh material={leather}>
-          <boxGeometry args={[PW, PH, t]} />
-        </mesh>
-        <mesh position={[0, 0, t / 2 + 0.001]} material={lining}>
-          <planeGeometry args={[PW - 0.04, PH - 0.04]} />
-        </mesh>
-        <mesh position={[0, 0, t / 2 + 0.003]}>
+  // the debossed mark on the outside
+  const mark = useMemo(
+    () =>
+      canvasTex(512, 256, (c) => {
+        c.clearRect(0, 0, 512, 256);
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.font = "700 120px Georgia, serif";
+        c.fillStyle = "rgba(255,255,255,0.16)";
+        c.fillText("H&G", 258, 134);
+        c.fillStyle = "rgba(0,0,0,0.38)";
+        c.fillText("H&G", 256, 130);
+      }),
+    [],
+  );
+  // the photo frame: leather with a rounded window cut out
+  const frameGeo = useMemo(() => {
+    const s = outline(PW - 0.3, PH - 0.3, 0.18);
+    s.holes.push(outline(w, h, 0.12) as unknown as THREE.Path);
+    return slabGeo(s, 0.05, 0.012);
+  }, [PW, PH, w, h]);
+  const windowGeo = useMemo(() => faceGeo(outline(w, h, 0.12), w, h), [w, h]);
+  const cardColours = ["#2F5FA8", "#C9A96A", "#C8CDD3"];
+
+  const half = (side: 1 | -1, inside: React.ReactNode) => (
+    <group rotation={[0, side * -open, 0]}>
+      {/* the half reaches out from the spine (x = 0) */}
+      <group scale={[side, 1, 1]}>
+        <mesh geometry={shell} material={[leather, edge]} />
+        <mesh position={[PW / 2, 0, -t / 2 - 0.002]} rotation={BACK}>
           <planeGeometry args={[PW, PH]} />
           <meshBasicMaterial map={stitch} transparent depthWrite={false} />
         </mesh>
-        {children}
+      </group>
+      {/* lining and its stitching, facing in */}
+      <group position={[(side * PW) / 2, 0, t / 2 + 0.002]}>
+        <mesh material={lining}>
+          <planeGeometry args={[PW - 0.06, PH - 0.06]} />
+        </mesh>
+        <mesh position={[0, 0, 0.001]} scale={[side, 1, 1]}>
+          <planeGeometry args={[PW, PH]} />
+          <meshBasicMaterial map={stitch} transparent depthWrite={false} />
+        </mesh>
+        {inside}
       </group>
     </group>
   );
+
   return (
-    <group position={[0, 0, -0.4]}>
-      {/* left: card slots */}
+    // centred on its middle (the open halves reach towards you), so it turns in place
+    <group position={[0, 0, -(PW / 2) * Math.sin(open)]}>
+      {/* rounded fold where the halves meet */}
+      <mesh position={[0, 0, -0.01]} material={leather}>
+        <cylinderGeometry args={[t * 0.75, t * 0.75, PH - 0.02, 32]} />
+      </mesh>
+      {/* left: three card pockets with cards peeking out */}
       {half(
         -1,
-        [0.55, 0.05, -0.45].map((y, i) => (
-          <group key={i} position={[0, y, t / 2 + 0.02 + i * 0.012]}>
-            <mesh material={leather}>
-              <boxGeometry args={[PW - 0.3, PH * 0.42, 0.03]} />
-            </mesh>
-            <mesh position={[0, PH * 0.21 - 0.02, 0.018]}>
-              <planeGeometry args={[PW - 0.36, 0.02]} />
-              <meshBasicMaterial color="#000" transparent opacity={0.25} />
-            </mesh>
-          </group>
-        )),
-      )}
-      {/* right: the photo behind a clear window, framed in leather */}
-      {half(
-        1,
-        <group position={[0, 0, t / 2 + 0.01]}>
-          <mesh position={[0, 0, 0.002]} material={printMat(map, 0.2)}>
-            <planeGeometry args={[w, h]} />
-          </mesh>
-          <mesh position={[0, 0, 0.012]}>
-            <planeGeometry args={[w, h]} />
-            <meshPhysicalMaterial transparent opacity={0.08} roughness={0.04} clearcoat={1} envMapIntensity={0.8} depthWrite={false} />
-          </mesh>
-          {/* leather frame round the window */}
-          {[
-            [0, h / 2 + 0.24, PW - 0.2, 0.48],
-            [0, -h / 2 - 0.24, PW - 0.2, 0.48],
-            [-w / 2 - 0.22, 0, 0.44, h],
-            [w / 2 + 0.22, 0, 0.44, h],
-          ].map(([x, y, bw, bh], i) => (
-            <mesh key={i} position={[x, y, 0.01]} material={leather}>
-              <boxGeometry args={[bw, bh, 0.03]} />
-            </mesh>
+        <group position={[0.08, 0, 0.01]}>
+          {[0.62, 0.02, -0.58].map((y, i) => (
+            <group key={i} position={[0, y, i * 0.018]}>
+              <mesh position={[0, PH * 0.2, -0.004]}>
+                <boxGeometry args={[PW - 0.7, 0.5, 0.02]} />
+                <meshPhysicalMaterial color={cardColours[i]} roughness={0.3} clearcoat={0.8} metalness={i === 1 ? 0.5 : 0.1} />
+              </mesh>
+              <mesh material={[lining, edge]} geometry={slabGeo(outline(PW - 0.36, PH * 0.42, 0.06), 0.035, 0.01)} />
+            </group>
           ))}
         </group>,
       )}
+      {/* right: the photo behind a clear window, in a stitched leather frame */}
+      {half(
+        1,
+        <group position={[0, 0, 0.01]}>
+          <mesh position={[0, 0, 0.004]} material={printMat(map, 0.25)}>
+            <planeGeometry args={[w + 0.1, h + 0.1]} />
+          </mesh>
+          <mesh geometry={frameGeo} position={[0, 0, 0.03]} material={[lining, edge]} />
+          <mesh geometry={windowGeo} position={[0, 0, 0.032]}>
+            <meshPhysicalMaterial transparent opacity={0.1} roughness={0.05} clearcoat={1} clearcoatRoughness={0.04} envMapIntensity={1.4} depthWrite={false} />
+          </mesh>
+        </group>,
+      )}
+      {/* debossed mark on the outside of the left half */}
+      <group rotation={[0, open, 0]}>
+        <mesh position={[-PW / 2, -PH * 0.18, -t / 2 - 0.004]} rotation={BACK}>
+          <planeGeometry args={[1.4, 0.7]} />
+          <meshBasicMaterial map={mark} transparent depthWrite={false} />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -1554,6 +1623,429 @@ function MetalPanelModel({ art, w, h, edge = "silver" }: { art: HTMLCanvasElemen
   );
 }
 
+/**
+ * The rounded "belly" mug (Classic White Photo Mug): turned from a smooth profile — a curved
+ * base, widest just below the middle, a rim a little narrower — with a big rounded loop handle.
+ * The photo is printed on the belly and follows its curve both ways.
+ */
+function BellyMugModel({ art, w, h, tint, body }: { art: HTMLCanvasElement; w: number; h: number; tint: string; body?: string }) {
+  const { r: R, H, band, span } = bellyDims(w, h);
+  const wall = 0.11;
+  const y0 = -H / 2;
+  const map = useMemo(() => {
+    const t = artTexFrom(art);
+    t.wrapS = THREE.ClampToEdgeWrapping;
+    return t;
+  }, [art]);
+  // the profile as (radius fraction, height fraction) samples, rising from the base
+  const samples = useMemo(() => new THREE.SplineCurve(BELLY_PROFILE.map(([r, t]) => new THREE.Vector2(r, t))).getPoints(96), []);
+  const rAt = useMemo(
+    () => (t: number) => {
+      for (let i = 1; i < samples.length; i++) {
+        const a = samples[i - 1];
+        const b = samples[i];
+        if (t <= b.y) return a.x + ((b.x - a.x) * (t - a.y)) / Math.max(1e-6, b.y - a.y);
+      }
+      return samples[samples.length - 1].x;
+    },
+    [samples],
+  );
+  const rimR = samples[samples.length - 1].x * R;
+  const outer = useMemo(() => {
+    const pts = [new THREE.Vector2(0, y0 + 0.05), new THREE.Vector2(samples[0].x * R - 0.06, y0 + 0.05), new THREE.Vector2(samples[0].x * R - 0.02, y0)];
+    for (const s of samples) pts.push(new THREE.Vector2(s.x * R, y0 + s.y * H));
+    // rounded lip over to the inside
+    for (let i = 1; i <= 10; i++) {
+      const a = (i / 10) * Math.PI;
+      pts.push(new THREE.Vector2(rimR - wall / 2 + Math.cos(a) * (wall / 2), y0 + H + Math.sin(a) * 0.05));
+    }
+    return new THREE.LatheGeometry(pts, 144);
+  }, [samples, R, H, y0, rimR]);
+  const inner = useMemo(() => {
+    const floorT = 0.12;
+    const pts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = 1 - (i / 40) * (1 - floorT - 0.06);
+      pts.push(new THREE.Vector2(Math.max(0.05, rAt(t) * R - wall), y0 + t * H));
+    }
+    const last = pts[pts.length - 1];
+    for (let i = 1; i <= 8; i++) {
+      const a = (i / 8) * (Math.PI / 2);
+      pts.push(new THREE.Vector2(last.x - 0.18 + Math.cos(a) * 0.18, last.y - Math.sin(a) * 0.18));
+    }
+    pts.push(new THREE.Vector2(0, pts[pts.length - 1].y));
+    return new THREE.LatheGeometry(pts, 144);
+  }, [rAt, R, H, y0]);
+  // the print band on the belly, a hair proud of the glaze
+  const print = useMemo(() => {
+    const mid = 0.47;
+    const half = band / H / 2;
+    const pts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 48; i++) {
+      const t = mid - half + (2 * half * i) / 48;
+      pts.push(new THREE.Vector2(rAt(t) * R + 0.004, y0 + t * H));
+    }
+    return new THREE.LatheGeometry(pts, 192, -span / 2, span);
+  }, [rAt, R, H, y0, band, span]);
+  // a big rounded loop handle at the back, its ends sunk into the body
+  const handle = useMemo(() => {
+    const tTop = 0.8;
+    const tBot = 0.28;
+    const yTop = y0 + tTop * H;
+    const yBot = y0 + tBot * H;
+    const rTop = rAt(tTop) * R;
+    const rBot = rAt(tBot) * R;
+    const out = R * 0.6;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, yTop, -(rTop - 0.1)),
+      new THREE.Vector3(0, yTop + 0.1, -(rTop + out * 0.45)),
+      new THREE.Vector3(0, yTop - 0.12, -(R + out * 0.92)),
+      new THREE.Vector3(0, (yTop + yBot) / 2 - 0.04, -(R + out * 1.04)),
+      new THREE.Vector3(0, yBot + 0.12, -(R + out * 0.85)),
+      new THREE.Vector3(0, yBot - 0.06, -(rBot + out * 0.38)),
+      new THREE.Vector3(0, yBot, -(rBot - 0.1)),
+    ]);
+    return new THREE.TubeGeometry(curve, 120, 0.17, 28, false);
+  }, [rAt, R, H, y0]);
+
+  const ceramic = useMemo(() => new THREE.MeshPhysicalMaterial({ color: body ?? "#FCFCFB", roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }), [body]);
+  const accent = useMemo(() => new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }), [tint]);
+  const printMaterial = useMemo(() => new THREE.MeshPhysicalMaterial({ map, roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.45, envMapIntensity: 0.18, side: THREE.DoubleSide }), [map]);
+  return (
+    <group>
+      <mesh geometry={outer} material={ceramic} />
+      <mesh geometry={inner} material={accent} />
+      <mesh geometry={print} material={printMaterial} />
+      <mesh geometry={handle} material={accent} />
+    </group>
+  );
+}
+
+/** sparkle coating: the colour with fine glitter flecks */
+function sparkleTex(color: string) {
+  return canvasTex(
+    512,
+    512,
+    (c) => {
+      c.fillStyle = color;
+      c.fillRect(0, 0, 512, 512);
+      let seed = 3;
+      const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+      for (let i = 0; i < 2600; i++) {
+        c.globalAlpha = 0.15 + rnd() * 0.75;
+        c.fillStyle = rnd() > 0.85 ? "#ffffff" : "#d9dce3";
+        const s = 0.5 + rnd() * 1.4;
+        c.fillRect(rnd() * 512, rnd() * 512, s, s);
+      }
+      c.globalAlpha = 1;
+    },
+    true,
+    [4, 2],
+  );
+}
+
+/** heat mask (alpha map): coating fully on in the top half, a soft fade, gone in the bottom half */
+function heatMask() {
+  const t = canvasTex(
+    4,
+    1024,
+    (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 1024);
+      // cold shows only the white half (fully covered); hot slides to the fade, which then sits under the rim
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.5, "#ffffff");
+      g.addColorStop(0.68, "#000000");
+      g.addColorStop(1, "#000000");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 4, 1024);
+    },
+    false,
+  );
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.repeat.set(1, 0.5);
+  t.offset.set(0, 0.5); // starts cold: the coating covers everything
+  return t;
+}
+
+/**
+ * The Magic Photo Cup: a straight 11 oz cup with a heart-shaped handle and a white inside.
+ * Cold, a sparkle coating hides the photos; hot, it melts away from the bottom up and leaves a
+ * soft dark fade under the rim, like the real thing with a hot drink inside.
+ */
+function MagicCupModel({ art, w, h, coat = "#1B1B1F", hot }: { art: HTMLCanvasElement; w: number; h: number; coat?: string; hot: boolean }) {
+  const { r, H, span } = mugShape(w, h);
+  const wall = 0.11;
+  const map = useMemo(() => {
+    const t = artTexFrom(art);
+    t.wrapS = THREE.ClampToEdgeWrapping;
+    return t;
+  }, [art]);
+  const outer = useMemo(() => {
+    const y0 = -H / 2;
+    const pts: THREE.Vector2[] = [new THREE.Vector2(0, y0 + 0.04), new THREE.Vector2(r - 0.32, y0 + 0.04), new THREE.Vector2(r - 0.26, y0)];
+    for (let i = 0; i <= 8; i++) {
+      const t = (i / 8) * (Math.PI / 2);
+      pts.push(new THREE.Vector2(r - 0.12 + Math.sin(t) * 0.12, y0 + 0.12 - Math.cos(t) * 0.12));
+    }
+    pts.push(new THREE.Vector2(r, H / 2 - 0.05));
+    for (let i = 0; i <= 10; i++) {
+      const t = (i / 10) * Math.PI;
+      pts.push(new THREE.Vector2(r - wall / 2 + Math.cos(t) * (wall / 2), H / 2 - 0.05 + Math.sin(t) * 0.05));
+    }
+    return new THREE.LatheGeometry(pts, 128);
+  }, [r, H]);
+  const inner = useMemo(() => {
+    const ri = r - wall;
+    const pts: THREE.Vector2[] = [new THREE.Vector2(ri, H / 2 - 0.05), new THREE.Vector2(ri, -H / 2 + 0.45)];
+    for (let i = 0; i <= 8; i++) {
+      const t = (i / 8) * (Math.PI / 2);
+      pts.push(new THREE.Vector2(ri - 0.15 + Math.cos(t) * 0.15, -H / 2 + 0.45 - Math.sin(t) * 0.15));
+    }
+    pts.push(new THREE.Vector2(0, -H / 2 + 0.3));
+    return new THREE.LatheGeometry(pts, 128);
+  }, [r, H]);
+  // heart handle: tilted so the lobes rise outward and the point tucks into the lower body
+  const handle = useMemo(() => {
+    const s = 0.95;
+    const a = -Math.PI / 4;
+    const u0 = r + 0.62;
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < 96; i++) {
+      const t = (i / 96) * Math.PI * 2;
+      const hx = (16 * Math.sin(t) ** 3) / 17;
+      const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17;
+      const u = (hx * Math.cos(a) - hy * Math.sin(a)) * s;
+      const y = (hx * Math.sin(a) + hy * Math.cos(a)) * s;
+      pts.push(new THREE.Vector3(0, y + 0.05, -(u0 + u)));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 192, 0.13, 20, true);
+  }, [r]);
+
+  const ceramic = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#FAFAF8", roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }), []);
+  const inside = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#F6F6F3", roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }), []);
+  const handleMat = useMemo(() => new THREE.MeshPhysicalMaterial({ color: coat, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 }), [coat]);
+  const printMaterial = useMemo(() => new THREE.MeshPhysicalMaterial({ map, roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.45, envMapIntensity: 0.18 }), [map]);
+  const sparkle = useMemo(() => sparkleTex(coat), [coat]);
+  const mask = useMemo(() => heatMask(), []);
+  const coatingRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  // the heat: the coating's window slides down as the drink warms the cup
+  useFrame((_, dt) => {
+    const m = coatingRef.current?.alphaMap;
+    if (!m) return;
+    const target = hot ? 0.02 : 0.5;
+    m.offset.y += (target - m.offset.y) * Math.min(1, dt * 1.4);
+  });
+
+  return (
+    <group>
+      <mesh geometry={outer} material={ceramic} />
+      <mesh geometry={inner} material={inside} />
+      <mesh material={printMaterial}>
+        <cylinderGeometry args={[r + 0.003, r + 0.003, h, 192, 1, true, -span / 2, span]} />
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[r + 0.008, r + 0.008, H - 0.12, 192, 1, true]} />
+        <meshPhysicalMaterial ref={coatingRef} map={sparkle} alphaMap={mask} transparent roughness={0.35} clearcoat={0.8} clearcoatRoughness={0.2} depthWrite={false} />
+      </mesh>
+      <mesh geometry={handle} material={handleMat} />
+    </group>
+  );
+}
+
+/* ── gallery wall: five framed photos, laid out as the set is hung ── */
+function GalleryModel({ art, w, h, slots, tone }: { art: HTMLCanvasElement; w: number; h: number; slots: { x: number; y: number; w: number; h: number }[]; tone?: string }) {
+  // each frame gets its own part of the design
+  const pieces = useMemo(
+    () =>
+      slots.map((s) => {
+        const c = document.createElement("canvas");
+        c.width = Math.max(2, Math.round(s.w * art.width));
+        c.height = Math.max(2, Math.round(s.h * art.height));
+        c.getContext("2d")!.drawImage(art, s.x * art.width, s.y * art.height, s.w * art.width, s.h * art.height, 0, 0, c.width, c.height);
+        return { c, pw: s.w * w, ph: s.h * h, cx: (s.x + s.w / 2) * w - w / 2, cy: h / 2 - (s.y + s.h / 2) * h };
+      }),
+    [art, slots, w, h],
+  );
+  // spread the frames a little so the mouldings sit apart, as on a real wall
+  const k = 1.3;
+  return (
+    <group>
+      {pieces.map((p, i) => (
+        <group key={i} position={[p.cx * k, p.cy * k, 0]}>
+          <FrameModel art={p.c} w={p.pw} h={p.ph} white={tone === "white"} wood={tone === "wood"} face={0.7} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* ── birch wood block: the photo printed straight onto the wood, a little grain showing ── */
+function WoodBlockModel({ art, w, h, shape = "rectangle" }: { art: HTMLCanvasElement; w: number; h: number; shape?: string }) {
+  const T = 0.75;
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const out = useMemo(() => outline(w, h, Math.min(w, h) * 0.04, shape === "square" ? "rectangle" : shape), [w, h, shape]);
+  const block = useMemo(() => slabGeo(out, T, 0.04), [out]);
+  const face = useMemo(() => faceGeo(out, w, h), [out, w, h]);
+  const birch = useMemo(() => new THREE.MeshStandardMaterial({ map: woodTex("#ead3ad", "#c9a679", [1, 1], 6), roughness: 0.7 }), []);
+  // only the grain lines, on a clear background, so a little wood shows through the print
+  const grain = useMemo(
+    () =>
+      canvasTex(256, 256, (c) => {
+        c.clearRect(0, 0, 256, 256);
+        let r = 12 * 9301 + 49297;
+        const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+        for (let i = 0; i < 46; i++) {
+          const y0 = rnd() * 256;
+          c.strokeStyle = "#8a6a45";
+          c.globalAlpha = 0.25 + rnd() * 0.4;
+          c.lineWidth = 0.6 + rnd() * 1.6;
+          c.beginPath();
+          for (let x = 0; x <= 256; x += 8) c.lineTo(x, y0 + Math.sin(x / (20 + rnd() * 30) + i) * 2.4);
+          c.stroke();
+        }
+      }),
+    [],
+  );
+  return (
+    <group position={[0, 0, 0]}>
+      <mesh geometry={block} material={birch} />
+      <mesh geometry={face} position={[0, 0, T / 2 + 0.002]} material={printMat(map, 0.15)} />
+      {/* the natural grain showing faintly through the print */}
+      <mesh geometry={face} position={[0, 0, T / 2 + 0.004]}>
+        <meshBasicMaterial map={grain} transparent opacity={0.22} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/* ── a small print on board, resting on a wooden easel ── */
+function EaselModel({ art, w, h }: { art: HTMLCanvasElement; w: number; h: number }) {
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const wood = useMemo(() => new THREE.MeshStandardMaterial({ map: woodTex("#d7b483", "#a77d4c", [1, 1], 8), roughness: 0.65 }), []);
+  const tilt = 0.26;
+  const bottom = -h / 2 - 0.55;
+  const legH = (h + 0.85) / Math.cos(tilt); // reaches just above the board
+  const legX = w * 0.34; // feet apart; the legs meet at the top
+  const lean = Math.atan((legX - 0.08) / legH);
+  return (
+    <group position={[0, 0.25, 0]}>
+      {/* two front legs leaning back, meeting at the top */}
+      {[-1, 1].map((sx) => (
+        <mesh key={sx} position={[(sx * (legX + 0.08)) / 2, bottom + (legH * Math.cos(tilt)) / 2, -0.2 - (legH * Math.sin(tilt)) / 2]} rotation={[-tilt, 0, sx * lean]} material={wood}>
+          <boxGeometry args={[0.16, legH, 0.12]} />
+        </mesh>
+      ))}
+      {/* back leg */}
+      <mesh position={[0, bottom + legH * 0.4, -0.75 - legH * 0.18]} rotation={[0.42, 0, 0]} material={wood}>
+        <boxGeometry args={[0.16, legH * 0.85, 0.12]} />
+      </mesh>
+      {/* ledge the board rests on */}
+      <mesh position={[0, -h / 2 - 0.12, 0.02]} rotation={[-tilt, 0, 0]} material={wood}>
+        <boxGeometry args={[w * 0.95, 0.12, 0.42]} />
+      </mesh>
+      {/* the board with its glossy print */}
+      <group rotation={[-tilt, 0, 0]} position={[0, 0.05, 0]}>
+        <mesh position={[0, 0, -0.06]}>
+          <boxGeometry args={[w, h, 0.12]} />
+          <meshStandardMaterial color="#f4f2ee" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 0, 0.001]} material={printMat(map, 0.6)}>
+          <planeGeometry args={[w, h]} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/* ── royal monogram nameplate: a mirror-acrylic initial with the name in a band across it ── */
+const MONO_TONES: Record<string, { face: string; edge: string }> = {
+  gold: { face: "#E2BE62", edge: "#9C7A2A" },
+  silver: { face: "#DDE1E6", edge: "#8C939B" },
+  rose: { face: "#E7AE98", edge: "#A86F5D" },
+};
+
+/** a white-on-clear cut-out mask (alpha map) of some text */
+function textMask(text: string, w: number, h: number, font: string, spacing = 0) {
+  const t = canvasTex(
+    w,
+    h,
+    (c) => {
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = "#ffffff";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = font;
+      if (spacing) c.letterSpacing = `${spacing}px`;
+      // shrink to fit the width
+      const m = c.measureText(text);
+      if (m.width > w * 0.92) {
+        const px = parseFloat(font.match(/(\d+)px/)?.[1] ?? "100");
+        c.font = font.replace(/\d+px/, `${Math.floor((px * w * 0.92) / m.width)}px`);
+      }
+      c.fillText(text, w / 2, h * 0.53);
+    },
+    false,
+  );
+  return t;
+}
+
+function MonogramModel({ w, h, label = "", tone = "gold" }: { w: number; h: number; label?: string; tone?: string }) {
+  const name = label.trim() || "Your Name";
+  const letter = name[0].toUpperCase();
+  const S = Math.min(w, h) * 0.95;
+  const T = 0.22; // mirror acrylic thickness
+  const colours = MONO_TONES[tone] ?? MONO_TONES.gold;
+  const letterMask = useMemo(() => textMask(letter, 1024, 1024, `700 900px Georgia, "Times New Roman", serif`), [letter]);
+  const nameMask = useMemo(() => textMask(name.toUpperCase(), 2048, 256, `700 190px Georgia, "Times New Roman", serif`, 22), [name]);
+  const mirror = useMemo(
+    // polished but not a pure mirror, so the colour reads from the front as well as at an angle
+    () => new THREE.MeshPhysicalMaterial({ color: colours.face, metalness: 0.55, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06, emissive: colours.face, emissiveIntensity: 0.12, alphaMap: letterMask, alphaTest: 0.5, side: THREE.DoubleSide, envMapIntensity: 1.6 }),
+    [colours.face, letterMask],
+  );
+  const edge = useMemo(() => new THREE.MeshStandardMaterial({ color: colours.edge, metalness: 0.9, roughness: 0.3, alphaMap: letterMask, alphaTest: 0.5, side: THREE.DoubleSide }), [colours.edge, letterMask]);
+  const nameMat = useMemo(
+    () => new THREE.MeshPhysicalMaterial({ color: colours.face, metalness: 0.45, roughness: 0.25, clearcoat: 1, emissive: colours.face, emissiveIntensity: 0.35, alphaMap: nameMask, alphaTest: 0.5, envMapIntensity: 1.6 }),
+    [colours.face, nameMask],
+  );
+  const bandH = S * 0.18;
+  const layers = 12;
+  return (
+    <group>
+      {/* clear back plate on steel standoffs */}
+      <group position={[0, 0, -T - 0.55]}>
+        <mesh material={clearSlab()}>
+          <primitive object={slabGeo(outline(w, h, 0.3), 0.12, 0.02)} attach="geometry" />
+        </mesh>
+        {[
+          [-1, 1],
+          [1, 1],
+          [-1, -1],
+          [1, -1],
+        ].map(([sx, sy]) => (
+          <Standoff key={`${sx}${sy}`} x={sx * (w / 2 - 0.6)} y={sy * (h / 2 - 0.6)} panelT={0.12} />
+        ))}
+      </group>
+      {/* the initial: a mirror face over a stack of cut layers that make its thickness */}
+      <mesh material={mirror} position={[0, 0, 0.001]}>
+        <planeGeometry args={[S, S]} />
+      </mesh>
+      {Array.from({ length: layers }, (_, i) => (
+        <mesh key={i} material={edge} position={[0, 0, -((i + 1) / layers) * T]}>
+          <planeGeometry args={[S, S]} />
+        </mesh>
+      ))}
+      {/* the name band across it: glossy black acrylic, the name in the same mirror finish */}
+      <mesh position={[0, -S * 0.03, 0.09]}>
+        <primitive object={slabGeo(outline(S * 1.04, bandH, bandH * 0.18), 0.12, 0.02)} attach="geometry" />
+        <meshPhysicalMaterial color="#161618" roughness={0.12} clearcoat={1} clearcoatRoughness={0.04} />
+      </mesh>
+      <mesh material={nameMat} position={[0, -S * 0.03, 0.152]}>
+        <planeGeometry args={[S * 0.98, bandH * 0.98]} />
+      </mesh>
+    </group>
+  );
+}
+
 /** non-wall products: a plain print board */
 function PlainModel({ art, w, h }: { art: HTMLCanvasElement; w: number; h: number }) {
   const map = useMemo(() => artTexFrom(art), [art]);
@@ -1573,13 +2065,13 @@ function PlainModel({ art, w, h }: { art: HTMLCanvasElement; w: number; h: numbe
 
 /** overall outer size of a finish, for fitting the camera and placing the contact shadow */
 /** the product models this viewer can build besides the wall finishes */
-export type ProductModel = "mug" | "bottle" | "phone" | "wallet" | "calendar" | "desk-calendar" | "clock" | "board" | "keychain" | "nameslip" | "nameplate" | "frame";
+export type ProductModel = "mug" | "bottle" | "phone" | "wallet" | "calendar" | "desk-calendar" | "clock" | "board" | "keychain" | "nameslip" | "nameplate" | "frame" | "gallery" | "woodblock" | "easel" | "monogram";
 /** models that stand on a table (a floor shadow and a camera a little higher) */
-const STANDING: Partial<Record<ProductModel, number>> = { mug: 13, bottle: 9, "desk-calendar": 12 };
+const STANDING: Partial<Record<ProductModel, number>> = { mug: 13, bottle: 9, "desk-calendar": 12, wallet: 14, woodblock: 9, easel: 10 };
 
 function outerSize(finish: FinishId | undefined, w: number, h: number, model?: ProductModel, variant?: string) {
   if (model === "mug") {
-    const { r, H } = mugDims(w, h);
+    const { r, H } = mugShape(w, h, variant);
     return [r * 2 + 1.1, H];
   }
   if (model === "bottle") {
@@ -1587,7 +2079,7 @@ function outerSize(finish: FinishId | undefined, w: number, h: number, model?: P
     return [r * 2 + 1.4, h + 5.2];
   }
   if (model === "phone") return [w + 0.9, h + 0.6];
-  if (model === "wallet") return [(w + 0.95) * 2 * Math.cos(0.32) + 0.5, h + 1.6];
+  if (model === "wallet") return [(w + 0.95) * 2 * Math.cos(0.62) + 0.3, h + 1.4];
   if (model === "calendar") return [w + 0.8, h + 1.8];
   if (model === "desk-calendar") return [w + 0.8, h * 1.05];
   if (model === "clock") return [Math.min(w, h) + 0.8, Math.min(w, h) + 0.8];
@@ -1599,6 +2091,10 @@ function outerSize(finish: FinishId | undefined, w: number, h: number, model?: P
   }
   if (model === "nameplate") return [w + 0.8, h + 0.8];
   if (model === "frame") return variant === "metal" ? [w + 0.4, h + 0.4] : [w + 2.1, h + 2.1];
+  if (model === "gallery") return [w * 1.3 + 2, h * 1.3 + 2];
+  if (model === "woodblock") return [w + 0.6, h];
+  if (model === "easel") return [w + 0.8, h + 1.1];
+  if (model === "monogram") return [w + 1, h + 1];
   if (finish === "black" || finish === "white") return [w + 2.1, h + 2.1];
   if (finish === "floating") return [w * 1.1, h + w * 0.1];
   return [w, h];
@@ -1684,7 +2180,11 @@ export default function Viewer3D({
   variant,
   ids = {},
   shape,
+  phone,
+  label,
+  slots,
   sides = 1,
+  sideButtons = true,
 }: {
   art: string;
   finish?: FinishId;
@@ -1697,22 +2197,34 @@ export default function Viewer3D({
   ids?: Record<string, string>;
   /** the print's outline (clocks and keychains can be round, square or heart) */
   shape?: string;
+  /** phone cases: the phone model id (each has its own size and camera layout) */
+  phone?: string;
+  /** name-only products (the monogram nameplate): the name to show */
+  label?: string;
+  /** where each photo sits in the design (0–1), for multi-frame sets */
+  slots?: { x: number; y: number; w: number; h: number }[];
   tint?: string;
   /** mugs: the outside colour when the whole mug is coloured (white otherwise) */
   body?: string;
   /** mugs: how many photos go round it (two = one each side), for the side buttons */
   sides?: number;
+  /** show the Photo 1 / Photo 2 buttons (off on the product page) */
+  sideButtons?: boolean;
 }) {
   const [ow, oh] = outerSize(finish, w, h, model, variant);
   const mug = model === "mug";
   const standing = model ? STANDING[model] : undefined;
   const [side, setSide] = useState(0);
+  const magic = mug && variant === "magic-heart";
+  const [hot, setHot] = useState(false);
   // mugs: each photo's centre turned to face you; one photo sits a little turned so the handle shows
-  const mugSpan = mug ? mugDims(w, h).span : 0;
-  const mugAngles = sides >= 2 ? [mugSpan / 4, -mugSpan / 4] : [0.95];
+  const mugSpan = mug ? mugShape(w, h, variant).span : 0;
+  // the belly mug turns a little further for each photo so its handle shows beside the body
+  const extra = variant === "belly" ? 0.4 : 0;
+  const mugAngles = sides >= 2 ? [mugSpan / 4 + extra, -mugSpan / 4 - extra] : [0.95];
   const [boxRef, artPx] = useArtPixels(ow, oh, w, h);
   const artCanvas = useArtCanvas(art, w / h, artPx);
-  const key = `${model ?? finish}-${variant ?? ""}-${w}-${h}`;
+  const key = `${model ?? finish}-${variant ?? ""}-${phone ?? ""}-${w}-${h}`;
   const [shownKey, setShownKey] = useState<string | null>(null);
   // a short "building" state on every change of finish or size, then a 250 ms fade-in
   useEffect(() => {
@@ -1721,6 +2233,11 @@ export default function Viewer3D({
     return () => window.clearTimeout(t);
   }, [key, artCanvas]);
   const ready = !!artCanvas && shownKey === key;
+  useEffect(() => {
+    if (!magic || !ready) return;
+    const t = window.setTimeout(() => setHot(true), 1800);
+    return () => window.clearTimeout(t);
+  }, [magic, ready]);
   const cool = finish === "white";
 
   return (
@@ -1774,7 +2291,7 @@ export default function Viewer3D({
               {finish === "floating" && <FloatingModel art={artCanvas} w={w} h={h} />}
               {!finish && !model && <PlainModel art={artCanvas} w={w} h={h} />}
               {model === "bottle" && <BottleModel art={artCanvas} w={w} h={h} body={body} variant={variant} />}
-              {model === "phone" && <PhoneModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "phone" && <PhoneModel art={artCanvas} w={w} h={h} variant={variant} phone={phone} />}
               {model === "wallet" && <WalletModel art={artCanvas} w={w} h={h} body={body} />}
               {model === "calendar" && <CalendarModel art={artCanvas} w={w} h={h} />}
               {model === "desk-calendar" && <DeskCalendarModel art={artCanvas} w={w} h={h} />}
@@ -1787,16 +2304,26 @@ export default function Viewer3D({
                 (variant === "metal" ? (
                   <MetalPanelModel art={artCanvas} w={w} h={h} edge={ids.edge} />
                 ) : (
-                  <FrameModel art={artCanvas} w={w} h={h} white={ids.frame === "white"} wood={ids.frame === "wood"} />
+                  <FrameModel art={artCanvas} w={w} h={h} white={ids.frame === "white"} wood={ids.frame === "wood"} glitter={variant === "glitter"} />
                 ))}
+              {model === "gallery" && slots && <GalleryModel art={artCanvas} w={w} h={h} slots={slots} tone={ids.frame} />}
+              {model === "woodblock" && <WoodBlockModel art={artCanvas} w={w} h={h} shape={shape} />}
+              {model === "easel" && <EaselModel art={artCanvas} w={w} h={h} />}
+              {model === "monogram" && <MonogramModel w={w} h={h} label={label} tone={ids.finish} />}
             </Swing>
             {mug && (
               <MugTurn angle={mugAngles[Math.min(side, mugAngles.length - 1)]}>
-                <MugModel art={artCanvas} w={w} h={h} tint={tint} body={body} />
+                {variant === "belly" ? (
+                  <BellyMugModel art={artCanvas} w={w} h={h} tint={tint} body={body} />
+                ) : variant === "magic-heart" ? (
+                  <MagicCupModel art={artCanvas} w={w} h={h} coat={body} hot={hot} />
+                ) : (
+                  <MugModel art={artCanvas} w={w} h={h} tint={tint} body={body} />
+                )}
               </MugTurn>
             )}
             {standing ? (
-              <ContactShadows position={[0, (model === "bottle" ? -(h + 3.6) / 2 - 0.45 : model === "desk-calendar" ? -h / 2 - 0.1 : -oh / 2) - 0.005, 0]} opacity={0.75} scale={ow * 2} blur={1.8} far={1.5} resolution={512} />
+              <ContactShadows position={[0, (model === "bottle" ? -(h + 3.6) / 2 - 0.45 : model === "desk-calendar" ? -h / 2 - 0.1 : model === "wallet" ? -(h + 1.1) / 2 : model === "woodblock" ? -h / 2 : model === "easel" ? -h / 2 - 0.3 : -oh / 2) - 0.005, 0]} opacity={0.75} scale={ow * 2} blur={1.8} far={1.5} resolution={512} />
             ) : (
               <ContactShadows position={[0, -oh / 2 - 0.6, 0]} opacity={0.3} scale={Math.max(ow, oh) * 2.2} blur={2.6} far={oh} />
             )}
@@ -1814,7 +2341,25 @@ export default function Viewer3D({
           </Canvas>
         )}
       </div>
-      {mug && ready && mugAngles.length > 1 && (
+      {magic && ready && (
+        <div className="absolute right-3 top-3 flex rounded-full bg-white/85 p-1 shadow-[0_6px_20px_-8px_rgba(29,53,87,0.35)] ring-1 ring-black/5 backdrop-blur" role="group" aria-label="Drink temperature">
+          {[
+            { on: !hot, label: "Cold", set: false },
+            { on: hot, label: "Hot drink", set: true },
+          ].map((b) => (
+            <button
+              key={b.label}
+              type="button"
+              aria-pressed={b.on}
+              onClick={() => setHot(b.set)}
+              className={`h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${b.on ? "bg-brand text-white" : "text-ink hover:bg-black/5"}`}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {mug && ready && sideButtons && mugAngles.length > 1 && (
         <div className="absolute inset-x-0 bottom-3 flex justify-center">
           <div className="flex rounded-full bg-white/85 p-1 shadow-[0_6px_20px_-8px_rgba(29,53,87,0.35)] ring-1 ring-black/5 backdrop-blur" role="group" aria-label="Turn the mug">
             {mugAngles.map((_, i) => (

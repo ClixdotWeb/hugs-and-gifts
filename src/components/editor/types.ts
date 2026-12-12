@@ -32,9 +32,10 @@ export interface TextLayer {
   color: string;
   /** font size as a fraction of the print area's height */
   size: number;
-  /** centre position, 0–1 of the print area */
+  /** centre position, 0–1 of the print area (the left edge when align is "left") */
   x: number;
   y: number;
+  align?: "left";
 }
 
 export interface DesignTitle {
@@ -59,6 +60,8 @@ export interface DesignState {
   gap?: "none" | "thin" | "wide";
   border?: "none" | "slim" | "wide";
   background?: string;
+  /** a printed finish around the design: "slip" = rounded photo and a dashed border (name slips) */
+  decor?: "slip";
   title?: DesignTitle;
   /** product options chosen in step 2 (mug colour, pages…), see data/product-profiles.ts */
   options?: Record<string, string>;

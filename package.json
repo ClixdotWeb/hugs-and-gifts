@@ -3,12 +3,15 @@
     "version": "0.1.0",
     "private": true,
     "scripts": {
+        "predev": "node scripts/cloudinary-sync.mjs || echo Cloudinary image sync skipped",
         "dev": "node node_modules/next/dist/bin/next dev",
+        "prebuild": "node scripts/cloudinary-sync.mjs || echo Cloudinary image sync skipped",
         "build": "node node_modules/next/dist/bin/next build",
         "start": "node node_modules/next/dist/bin/next start",
         "lint": "node node_modules/eslint/bin/eslint.js",
         "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
         "photos": "node scripts/install-stock-photos.mjs",
+        "cloudinary:sync": "node scripts/cloudinary-sync.mjs",
         "placeholders:drawn": "node scripts/generate-placeholders.ts"
     },
     "dependencies": {
