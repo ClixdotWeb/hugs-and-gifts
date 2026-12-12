@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getCatalog } from "@/lib/catalog";
 import { priceCartOnServer, type PricingLine } from "@/lib/server-pricing";
 
 /**
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
 
   let totals;
   try {
-    totals = priceCartOnServer({ ...body, payment: "online" });
+    totals = priceCartOnServer({ ...body, payment: "online", catalog: await getCatalog() });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }

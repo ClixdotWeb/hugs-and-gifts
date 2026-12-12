@@ -206,6 +206,7 @@ export function SizeFinishStep({
               </div>
             )}
             <p className="font-heading text-[22px] font-bold leading-tight text-brand-900 sm:text-[30px] lg:text-4xl">{about.name}</p>
+            {reviewCount > 0 ? (
             <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted">
               <span className="flex" role="img" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -214,6 +215,9 @@ export function SizeFinishStep({
               </span>
               {rating.toFixed(1)} · {reviewCount} reviews
             </p>
+            ) : (
+              <p className="mt-2 text-sm text-muted">New in · no reviews yet</p>
+            )}
             {about.short && <p className="mt-2 text-sm text-muted sm:mt-3 sm:text-base">{about.short}</p>}
           </div>
         )}
@@ -428,7 +432,13 @@ export function SizeFinishStep({
               <DeliveryEstimator dispatchDays={dispatchDays} />
               <p className="flex items-center gap-2 text-sm">
                 <Star className="size-4 fill-brand text-brand" aria-hidden="true" />
-                <b>{rating.toFixed(1)}</b> from {reviewCount} reviews of this product
+                {reviewCount > 0 ? (
+                  <>
+                    <b>{rating.toFixed(1)}</b> from {reviewCount} reviews of this product
+                  </>
+                ) : (
+                  "No reviews yet"
+                )}
               </p>
               <ul className="space-y-2 text-sm text-ink">
                 <li className="flex gap-2">

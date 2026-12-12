@@ -22,7 +22,7 @@ const Viewer3D = dynamic(() => import("@/components/editor/Viewer3D"), {
 });
 
 /** sample photos for the 3D view before personalising (two side by side for a two-photo mug) */
-function useSampleArt(
+export function useSampleArt(
   enabled: boolean,
   two: boolean,
   aspect: number,
@@ -144,7 +144,7 @@ export function ProductGallery({ images, name, product }: { images: string[]; na
 
   const profile = useMemo(() => (product ? profileFor(product) : undefined), [product]);
   const finishes = product ? hasFinishes(product) : false;
-  const has3d = !!profile && (profile.views.includes("3d") || finishes);
+  const has3d = !!profile && profile.views.includes("3d");
   const view = useProductView(product?.slug ?? "");
   const size = product?.sizes.find((x) => x.id === view.sizeId) ?? product?.sizes[0];
   const [mode, setMode] = useState<"photos" | "3d">("photos");
@@ -155,8 +155,21 @@ export function ProductGallery({ images, name, product }: { images: string[]; na
     setSeenArt(view.art);
     if (view.art) setMode("3d");
   }
-  const sample = useSampleArt(has3d && mode === "3d" && !view.art, (profile?.startPhotos ?? 1) >= 2, size ? size.widthIn / size.heightIn : 1, product?.personalisation.photoSlots, sampleTemplate);
-  const art3d = view.art ?? sample;
+  const sample = useSampleArt(has3d && mode === "3d" && !view.art && !profile?.panels, (profile?.startPhotos ?? 1) >= 2, size ? size.widthIn / size.heightIn : 1, product?.personalisation.photoSlots, sampleTemplate);
+  // the three-panel mug shows a sample of its own: a photo, a calendar and a collage
+  const [panelSample, setPanelSample] = useState<string>();
+  const wantPanel = !!profile?.panels && has3d && mode === "3d" && !view.art && !panelSample;
+  useEffect(() => {
+    if (!wantPanel || !size) return;
+    let live = true;
+    import("@/components/editor/panel-mug")
+      .then((m) => m.panelSampleArt(size.widthIn / size.heightIn, [3, 7, 9, 2, 5].map((n) => `/pictures/samples/family-${n}.webp`)))
+      .then((url) => live && setPanelSample(url));
+    return () => {
+      live = false;
+    };
+  }, [wantPanel, size]);
+  const art3d = view.art ?? (profile?.panels ? panelSample : sample);
   const show3d = has3d && mode === "3d";
 
   return (
@@ -171,7 +184,7 @@ export function ProductGallery({ images, name, product }: { images: string[]; na
               slots={product!.personalisation.photoSlots}
               phone={profile.id === "phone" ? size.id : undefined}
               sides={view.photos ?? profile.startPhotos ?? 1}
-              sideButtons={false}
+              sideButtons={!!profile.panels}
               w={size.widthIn}
               h={size.heightIn}
             />

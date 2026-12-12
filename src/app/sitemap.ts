@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 import { brand } from "@/config/brand";
 import { categories } from "@/data/categories";
-import { products } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const products = await getCatalog();
   const base = brand.siteUrl;
   const staticPaths = ["", "/about", "/contact", "/faqs", "/terms", "/privacy", "/shipping", "/returns", "/product-finder", "/gift-finder", "/photo-tools", "/track-order"];
   return [
@@ -13,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${base}/product/${p.slug}`,
       changeFrequency: "weekly" as const,
       priority: 0.7,
-      images: p.images.map((i) => `${base}${i}`),
+      images: p.images.map((i) => (i.startsWith("http") ? i : `${base}${i}`)),
     })),
   ];
 }

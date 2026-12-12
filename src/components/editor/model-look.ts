@@ -13,7 +13,8 @@ export function viewerLook(profile: ProductProfile, options: Record<string, stri
   const ids = Object.fromEntries(profile.options.map((g) => [g.id, options[g.id] ?? g.defaultId]));
   const hexOf = (group: string) => solid(profile.options.find((g) => g.id === group)?.choices.find((c) => c.id === ids[group])?.hex);
   const m = profile.model3d;
-  const finish: FinishId | undefined = finishId ?? (m === "acrylic" || m === "canvas" ? m : undefined);
+  // a model chosen in the dashboard wins over a wall print's finish (a mug is not drawn in a frame)
+  const finish: FinishId | undefined = m === "acrylic" || m === "canvas" ? m : m ? undefined : finishId;
   const model = m && m !== "acrylic" && m !== "canvas" ? (m as ProductModel) : undefined;
   if (model === "mug") return { finish, model, ids, variant: profile.look, ...mugColours(profile, options) };
   return { finish, model, ids, variant: profile.look, body: hexOf("colour"), tint: hexOf("hands") };

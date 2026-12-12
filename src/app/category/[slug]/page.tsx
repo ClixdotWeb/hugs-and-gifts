@@ -11,7 +11,8 @@ import { ProductCard } from "@/components/ui/ProductCard";
 import { PromiseStrip } from "@/components/ui/PromiseStrip";
 import { brand } from "@/config/brand";
 import { categories, getCategory } from "@/data/categories";
-import { products, productsInCategory } from "@/data/products";
+import { productsInCategory } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 
 export function generateStaticParams() {
   return categories.map((c) => ({ slug: c.slug }));
@@ -56,8 +57,9 @@ async function CategoryContent({ params }: Pick<PageProps<"/category/[slug]">, "
   const { slug } = await params;
   const category = getCategory(slug);
   if (!category) notFound();
-  const items = productsInCategory(slug);
-  const groups = curatedGroups(category.slug, products) ?? groupByType(category.slug, items);
+  const catalog = await getCatalog();
+  const items = productsInCategory(slug, catalog);
+  const groups = curatedGroups(category.slug, catalog) ?? groupByType(category.slug, items);
 
   const listLd = {
     "@context": "https://schema.org",

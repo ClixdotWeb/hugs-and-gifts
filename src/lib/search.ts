@@ -50,7 +50,8 @@ function forms(v: string) {
   return [v];
 }
 
-const index = products.map((p) => {
+/** one product's search text (name weighted highest) */
+function rowFor(p: Product) {
   const cat = categories.find((c) => c.slug === p.category);
   const sub = cat?.subcategories.find((s) => s.slug === p.subcategory);
   return {
@@ -62,10 +63,19 @@ const index = products.map((p) => {
     meta: normalise([p.type, TYPE_WORDS[p.type], cat?.name, sub?.name, ...p.occasions, ...p.recipients].join(" ")),
     body: normalise([p.shortDescription, p.description, ...p.highlights].join(" ")),
   };
-});
+}
+type Row = ReturnType<typeof rowFor>;
 
-export function searchProducts(query: string, limit = 60): Product[] {
-  return suggest(query, limit).products;
+/** the search index for a product list (the live catalogue includes dashboard products), built once per list */
+const indexes = new WeakMap<Product[], Row[]>();
+function indexOf(list: Product[]) {
+  let rows = indexes.get(list);
+  if (!rows) indexes.set(list, (rows = list.map(rowFor)));
+  return rows;
+}
+
+export function searchProducts(query: string, limit = 60, list: Product[] = products): Product[] {
+  return suggest(query, limit, list).products;
 }
 
 /** the earlier full-text search, kept for reference */
@@ -74,7 +84,7 @@ export function searchProductsLegacy(query: string, limit = 60): Product[] {
   if (!q) return [];
   const terms = q.split(" ").filter((t) => t.length > 1 || /\d/.test(t));
   if (!terms.length) return [];
-  const scored = index
+  const scored = indexOf(products)
     .map((row) => {
       let score = 0;
       for (const t of terms) {
@@ -121,7 +131,7 @@ function nearlyEqual(a: string, b: string) {
  * How one typed word matches a product, and how directly: tier 3 = its name or product type,
  * 2 = its category, occasions or recipients, 1 = only its description or a typo.
  */
-function termMatch(row: (typeof index)[number], t: string, partial: boolean) {
+function termMatch(row: Row, t: string, partial: boolean) {
   const nameWords = words(row.name);
   const typeWords = [...words(row.type), ...words(row.direct)];
   const metaWords = words(row.meta);
@@ -171,24 +181,24 @@ export interface SuggestGroup {
  * Suggestions while typing, from the very first letter: the best-matching products (names
  * starting with the letters typed rank first) and the categories / product types that match.
  */
-export function suggest(query: string, limit = 6): { products: Product[]; groups: SuggestGroup[]; total: number } {
-  const plain = suggestFor(query, limit);
+export function suggest(query: string, limit = 6, list: Product[] = products): { products: Product[]; groups: SuggestGroup[]; total: number } {
+  const plain = suggestFor(query, limit, list);
   const q0 = normalise(query);
   // words typed apart that are one word in product names ("key chain" → keychain, "name slip" → nameslip)
   if (q0.includes(" ")) {
-    const joined = suggestFor(q0.replace(/ /g, "") + (/s$/.test(query) ? " " : ""), limit);
+    const joined = suggestFor(q0.replace(/ /g, "") + (/\s$/.test(query) ? " " : ""), limit, list);
     if (joined.total && (joined.tier > plain.tier || (joined.tier === plain.tier && joined.total > plain.total))) return joined;
   }
   return plain;
 }
 
-function suggestFor(query: string, limit: number) {
+function suggestFor(query: string, limit: number, list: Product[]) {
   const q = normalise(query);
   if (!q) return { products: [] as Product[], groups: [] as SuggestGroup[], total: 0, tier: 0 };
   const terms = words(q);
   const last = terms.length - 1;
   const typedEnd = !/\s$/.test(query); // the last word is still being typed
-  const all = index
+  const all = indexOf(list)
     .map((row) => {
       let score = 0;
       let weakest = Infinity;
@@ -218,11 +228,11 @@ function suggestFor(query: string, limit: number) {
   };
   for (const c of categories) {
     if (c.kind !== "category") continue;
-    const count = products.filter((p) => p.category === c.slug).length;
+    const count = list.filter((p) => p.category === c.slug).length;
     if (count && startsWithQuery(c.name)) groups.push({ label: c.name, href: `/category/${c.slug}`, count, kind: "category" });
   }
   const types = new Map<string, { cat: string; count: number }>();
-  for (const p of products) {
+  for (const p of list) {
     const t = types.get(p.type);
     if (t) t.count++;
     else types.set(p.type, { cat: p.category, count: 1 });

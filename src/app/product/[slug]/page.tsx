@@ -20,6 +20,7 @@ import { getCategory } from "@/data/categories";
 import { faqsFor, ratingBreakdown, reviewsFor } from "@/data/content";
 import { fromMrp, fromPrice, getProduct, products } from "@/data/products";
 import type { Product } from "@/data/types";
+import { getCatalog } from "@/lib/catalog";
 import { formatDate } from "@/lib/format";
 
 export function generateStaticParams() {
@@ -28,7 +29,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = getProduct(slug, await getCatalog());
   if (!p) return {};
   const description = `${p.shortDescription} Personalise online from ₹${fromPrice(p)}. ${p.highlights.slice(0, 2).join(". ")}.`;
   return {
@@ -62,12 +63,13 @@ function ProductSkeleton() {
 
 async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "params">) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const catalog = await getCatalog();
+  const product = getProduct(slug, catalog);
   if (!product) notFound();
   const category = getCategory(product.category)!;
   const reviews = reviewsFor(product);
   const faqs = faqsFor(product);
-  const related = products.filter((p) => p.id !== product.id && (p.category === product.category || p.type === product.type)).slice(0, 10);
+  const related = catalog.filter((p) => p.id !== product.id && (p.category === product.category || p.type === product.type)).slice(0, 10);
 
   return (
     <div className="pb-6">
@@ -88,12 +90,16 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
                 {fromMrp(product) && <Badge tone="sale">Sale</Badge>}
               </div>
               <h1 className="text-[22px] leading-tight sm:text-[30px] lg:text-4xl">{product.name}</h1>
-              <a href="#reviews" className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-brand">
-                <Stars rating={product.rating} />
-                <span>
-                  {product.rating.toFixed(1)} · {product.reviewCount} reviews
-                </span>
-              </a>
+              {product.reviewCount > 0 ? (
+                <a href="#reviews" className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-brand">
+                  <Stars rating={product.rating} />
+                  <span>
+                    {product.rating.toFixed(1)} · {product.reviewCount} reviews
+                  </span>
+                </a>
+              ) : (
+                <p className="mt-2 text-sm text-muted">New in · no reviews yet</p>
+              )}
               <p className="mt-2 text-sm text-muted sm:mt-3 sm:text-base">{product.shortDescription}</p>
             </div>
 
@@ -167,7 +173,7 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
             <h2 id="reviews-heading" className="section-title mb-3">
               Customer reviews
             </h2>
-            <ReviewSummary product={product} />
+            {product.reviewCount > 0 ? <ReviewSummary product={product} /> : <p className="rounded-2xl bg-surface p-4 text-sm text-muted">No reviews yet. Be the first to share how yours turned out.</p>}
             <ul className="mt-4 space-y-4">
               {reviews.map((r, i) => (
                 <li key={i} className="border-b border-line pb-4">

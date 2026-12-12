@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Fraunces } from "next/font/google";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { getMenu } from "@/components/layout/menu-data";
+import { StoreChrome } from "@/components/layout/StoreChrome";
 import { brand } from "@/config/brand";
 import "./globals.css";
 
@@ -51,14 +53,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-IN" className={`${brandFont.variable} antialiased`}>
       <body className="flex min-h-dvh flex-col">
-        <Header menu={menu} />
-        {/* Full-bleed white page; the floating nav pill overlaps the top of the first section. */}
-        <main id="main" className="-mt-[4.25rem] w-full flex-1 sm:-mt-[4.5rem]">
-          <div className="min-h-[60vh] overflow-clip bg-white pb-6 pt-[4.75rem] sm:pb-10 sm:pt-[5.25rem]">
-            {children}
-          </div>
-        </main>
-        <Footer />
+        <StoreChrome
+          header={
+            // the header reads the current path; pages with runtime-only addresses (the dashboard's editor) stream it in
+            <Suspense fallback={null}>
+              <Header menu={menu} />
+            </Suspense>
+          }
+          footer={<Footer />}
+        >
+          {children}
+        </StoreChrome>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
       </body>
     </html>

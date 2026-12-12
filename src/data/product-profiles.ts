@@ -76,6 +76,8 @@ export interface ProductProfile {
   sizeChart?: boolean;
   /** shown under the price */
   priceNote?: string;
+  /** the three-panel mug: designed panel by panel (photo, collage, calendar or message) in its own designer */
+  panels?: boolean;
 }
 
 /** soft, light glaze colours (no heavy darks), so the printed photos stay the star */
@@ -188,7 +190,47 @@ const SIMPLE: Omit<ProductProfile, "id"> = {
   features: [],
 };
 
-export function profileFor(p: Pick<Product, "slug" | "category" | "personalisation">): ProductProfile {
+/**
+ * What a product offers (views, options, 3D model…). The 3D view follows the product's kind
+ * unless the dashboard turned it off or picked another model (product.view3d).
+ */
+export function profileFor(p: Pick<Product, "slug" | "category" | "personalisation"> & { view3d?: Product["view3d"] }): ProductProfile {
+  const pr = baseProfile(p);
+  const v = p.view3d;
+  if (!v) return pr;
+  if (!v.enabled) {
+    const views = pr.views.filter((x) => x !== "3d");
+    return { ...pr, views: views.length ? views : ["product"], model3d: undefined, look: undefined };
+  }
+  if (v.model) return { ...pr, views: ["3d", ...pr.views.filter((x) => x !== "3d" && x !== "product")], model3d: v.model as Model3D, look: v.look ?? (v.model === pr.model3d ? pr.look : undefined) };
+  return pr.views.includes("3d") ? pr : { ...pr, views: ["3d", ...pr.views] };
+}
+
+/** the 3D models the dashboard can choose from, with a friendly name */
+export const MODEL_CHOICES: { id: Model3D; look?: string; label: string }[] = [
+  { id: "mug", look: "straight", label: "Mug" },
+  { id: "mug", look: "belly", label: "Rounded mug" },
+  { id: "mug", look: "magic-heart", label: "Magic cup" },
+  { id: "mug", look: "panel", label: "Panel mug & coaster" },
+  { id: "bottle", look: "flip", label: "Water bottle" },
+  { id: "phone", look: "hard", label: "Phone case" },
+  { id: "wallet", label: "Wallet" },
+  { id: "frame", look: "moulding", label: "Photo frame" },
+  { id: "acrylic", label: "Acrylic print" },
+  { id: "canvas", label: "Canvas" },
+  { id: "calendar", label: "Wall calendar" },
+  { id: "desk-calendar", label: "Desk calendar" },
+  { id: "clock", look: "wood", label: "Wall clock" },
+  { id: "board", look: "mdf", label: "Exam board" },
+  { id: "keychain", look: "metal", label: "Keychain" },
+  { id: "nameslip", label: "Name slips" },
+  { id: "nameplate", label: "Name plate" },
+  { id: "gallery", label: "Gallery wall" },
+  { id: "woodblock", label: "Wood block" },
+  { id: "easel", label: "Mini easel" },
+];
+
+function baseProfile(p: Pick<Product, "slug" | "category" | "personalisation">): ProductProfile {
   const m = p.personalisation.mockup;
   if (p.personalisation.photoSlots.length === 0) return nameProfile(p.slug);
   if (hasFinishes(p)) {
@@ -219,8 +261,10 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
         id: "mug",
         stepTitle: "Colour & size",
         sizeTitle: "Mug size",
-        // the Classic White Photo Mug is the rounded belly shape; the colour-change mug is straight
-        look: p.slug.includes("magic-photo-cup") ? "magic-heart" : p.slug.includes("magic") ? "straight" : "belly",
+        // the Classic White Photo Mug is the rounded belly shape; the colour-change mug is straight;
+        // the Story Panel mug is straight, on a marble coaster, designed in three panels
+        look: p.slug.includes("story-panel") ? "panel" : p.slug.includes("magic-photo-cup") ? "magic-heart" : p.slug.includes("magic") ? "straight" : "belly",
+        ...(p.slug.includes("story-panel") ? { panels: true, stepTitle: "Colour & size" } : {}),
         tools: { layout: true, style: true },
         maxPhotos: 4,
         // one photo for each side of the mug

@@ -38,6 +38,10 @@ const Editor = dynamic(loadEditor, {
   ),
 });
 
+// the three-panel mug has its own designer (photo, collage, calendar or message on each panel)
+const loadPanelEditor = () => import("@/components/editor/PanelMugEditor");
+const PanelMugEditor = dynamic(loadPanelEditor, { ssr: false });
+
 const preloadEditor = {
   onPointerEnter: () => void loadEditor(),
   onFocus: () => void loadEditor(),
@@ -515,7 +519,20 @@ export function ProductConfigurator({ product }: { product: Product }) {
         </div>
       )}
 
-      {editorOpen && (
+      {editorOpen && profile.panels && (
+        <PanelMugEditor
+          product={product}
+          details={detailsFor(product)}
+          sizeId={size.id}
+          quantity={qty}
+          quoteFor={quoteFor}
+          startOptions={opts}
+          initial={initialDesign}
+          onClose={() => setEditorOpen(false)}
+          onSave={onSave}
+        />
+      )}
+      {editorOpen && !profile.panels && (
         <Editor
           product={{
             slug: product.slug,
@@ -529,6 +546,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
             rating: product.rating,
             reviewCount: product.reviewCount,
             dispatchDays: product.dispatchDays,
+            view3d: product.view3d,
             description: product.description,
             highlights: product.highlights,
             shortDescription: product.shortDescription,

@@ -103,6 +103,11 @@ export interface Product {
   rating: number;
   reviewCount: number;
   dispatchDays: number; // production time before shipping
+  /**
+   * The 3D view, as set in the dashboard: off, or a chosen model. Left out = automatic
+   * (the model that suits the product's kind, see data/product-profiles.ts).
+   */
+  view3d?: { enabled: boolean; model?: string; look?: string };
 }
 
 export interface Subcategory {

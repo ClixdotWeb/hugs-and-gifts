@@ -65,6 +65,8 @@ export interface DesignState {
   title?: DesignTitle;
   /** product options chosen in step 2 (mug colour, pages…), see data/product-profiles.ts */
   options?: Record<string, string>;
+  /** the three-panel mug's design (see panel-mug.ts); its photos are kept with the design like any other */
+  panelMug?: import("./panel-mug").PanelDesign;
 }
 
 export interface EditorPhoto {

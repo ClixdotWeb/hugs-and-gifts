@@ -15,6 +15,7 @@ import { CategoryRail } from "@/components/ui/CategoryRail";
 import { CategoryShowcase, SearchBand } from "@/components/home/HomeExtras";
 import { brand } from "@/config/brand";
 import { getProduct, productsInCategory } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 
 /** shown first in Popular Products, under these short names; each opens its collection landing page */
 /** the New In row: six categories, each opening its own page */
@@ -43,11 +44,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
   const carousel = getCarouselData();
-  const featured = FEATURED.flatMap(([slug]) => getProduct(slug) ?? []);
-  const popular = [...featured, ...productsInCategory("popular-products").filter((p) => !featured.includes(p))].slice(0, 12);
-  const newIn = NEW_IN.flatMap(([slug]) => getProduct(slug) ?? []);
+  const catalog = await getCatalog();
+  const featured = FEATURED.flatMap(([slug]) => getProduct(slug, catalog) ?? []);
+  const popular = [...featured, ...productsInCategory("popular-products", catalog).filter((p) => !featured.includes(p))].slice(0, 12);
+  const newIn = NEW_IN.flatMap(([slug]) => getProduct(slug, catalog) ?? []);
   const websiteLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",

@@ -6,6 +6,7 @@ import { CategoryRail } from "@/components/ui/CategoryRail";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { categories } from "@/data/categories";
 import { productsInCategory } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 import { searchCategories, searchProducts } from "@/lib/search";
 
 export const metadata: Metadata = {
@@ -26,7 +27,8 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
 async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
   const sp = await searchParams;
   const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.trim() ?? "";
-  const results = searchProducts(q);
+  const catalog = await getCatalog();
+  const results = searchProducts(q, 60, catalog);
   const cats = searchCategories(q);
 
   return (
@@ -77,7 +79,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
         )}
       </div>
       {results.length === 0 && (
-        <CategoryRail id="search-popular" title="Popular right now" href="/category/popular-products" products={productsInCategory("popular-products")} />
+        <CategoryRail id="search-popular" title="Popular right now" href="/category/popular-products" products={productsInCategory("popular-products", catalog)} />
       )}
     </>
   );

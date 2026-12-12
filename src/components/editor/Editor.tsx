@@ -62,6 +62,8 @@ export interface EditorProduct {
   /** product photos and "Product details" rows, shown under step 2 */
   images?: string[];
   details?: { title: string; text: string }[];
+  /** the 3D setting from the dashboard */
+  view3d?: { enabled: boolean; model?: string; look?: string };
 }
 
 /** starting choices, e.g. from the "Try it before you upload" section */
@@ -150,7 +152,7 @@ function withStartTexts(d: DesignState, fresh: DesignState): DesignState {
   return { ...d, texts: [...start, ...d.texts], background: d.background ?? fresh.background, decor: d.decor ?? fresh.decor };
 }
 
-const profileOf = (p: EditorProduct) => profileFor({ slug: p.slug, category: p.category, personalisation: { photoSlots: p.slots, allowText: p.allowText, mockup: p.mockup } });
+const profileOf = (p: EditorProduct) => profileFor({ slug: p.slug, category: p.category, personalisation: { photoSlots: p.slots, allowText: p.allowText, mockup: p.mockup }, view3d: p.view3d });
 
 export default function Editor({
   product,
@@ -351,7 +353,7 @@ export default function Editor({
   // mugs open with an empty "Add photo" box for each side instead of sample photos, and a live 3D preview
   const isMug = profile.model3d === "mug";
   // products with a 3D model (or a wall finish) get the live 3D preview while you design
-  const has3d = profile.views.includes("3d") || !!finishes;
+  const has3d = profile.views.includes("3d");
   const [view3d, setView3d] = useState(false);
   const showSamples = photos.size === 0 && samples.length > 0 && !isMug;
   // orientation choices only where the print can be hung or stood either way

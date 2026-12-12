@@ -11,6 +11,11 @@ import images from "@/data/cloudinary-images.json";
 const versions = images.v as Record<string, number>;
 
 export default function cloudinaryLoader({ src, width, quality }: { src: string; width: number; quality?: number }) {
+  // photos uploaded in the dashboard are already on Cloudinary: just add the size
+  const up = src.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/);
+  if (up) return `${up[1]}f_auto,c_limit,w_${width},q_${quality ?? "auto"}/${up[2]}`;
+  // other full web addresses load as they are
+  if (/^https?:\/\//.test(src)) return src;
   const path = src.split("?")[0];
   const version = versions[path];
   if (!images.cloud || !version) return `${src}${src.includes("?") ? "&" : "?"}w=${width}`;

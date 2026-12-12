@@ -19,6 +19,8 @@ function hash(s: string) {
 }
 
 export function reviewsFor(p: Product): Review[] {
+  // products added in the dashboard start with no reviews (none are made up for them)
+  if (!p.reviewCount) return [];
   const h = hash(p.slug);
   return Array.from({ length: 5 }, (_, i) => {
     const r = reviewPool[(h + i * 3) % reviewPool.length];

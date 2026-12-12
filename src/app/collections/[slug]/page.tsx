@@ -16,6 +16,7 @@ import { ProductCard } from "@/components/ui/ProductCard";
 import { brand } from "@/config/brand";
 import { COLLECTIONS, getCollection, type HighlightIcon } from "@/data/collections";
 import { fromMrp, fromPrice, getProduct } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 import { formatINR } from "@/lib/format";
 
 /**
@@ -78,7 +79,8 @@ async function CollectionContent({ params }: Pick<PageProps<"/collections/[slug]
   const { slug } = await params;
   const c = getCollection(slug);
   if (!c) notFound();
-  const products = c.products.flatMap((s) => getProduct(s) ?? []);
+  const catalog = await getCatalog();
+  const products = c.products.flatMap((s) => getProduct(s, catalog) ?? []);
   const main = products[0];
   const cases = c.phoneFinder
     ? products

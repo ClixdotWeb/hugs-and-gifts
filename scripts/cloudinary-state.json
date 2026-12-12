@@ -172,6 +172,11 @@
    "v": 1797052044,
    "hash": "f41c64b0fe0a29ab9773e36e272549b7815efa5f"
   },
+  "/pictures/mug.jpeg": {
+   "id": "hugs-and-gifts/site/pictures/mug",
+   "v": 1797071309,
+   "hash": "87e6ef8e346e22ee948e0230b1066dd90a0c78b6"
+  },
   "/pictures/rbbn-band-blue.jpg": {
    "id": "hugs-and-gifts/site/pictures/rbbn-band-blue",
    "v": 1797052044,
@@ -1776,6 +1781,21 @@
    "id": "hugs-and-gifts/site/placeholders/story-book-starring-you-3",
    "v": 1797052082,
    "hash": "5cddd045756a19531bf2b4867c46170c27b457a5"
+  },
+  "/placeholders/story-panel-photo-mug-1.webp": {
+   "id": "hugs-and-gifts/site/placeholders/story-panel-photo-mug-1",
+   "v": 1797071300,
+   "hash": "1e0e46af0c5003543f93e8b42bc43bf1313351da"
+  },
+  "/placeholders/story-panel-photo-mug-2.webp": {
+   "id": "hugs-and-gifts/site/placeholders/story-panel-photo-mug-2",
+   "v": 1797071300,
+   "hash": "174f2ea0f37dde5eb4a5e9d68b988d1dbf0f6627"
+  },
+  "/placeholders/story-panel-photo-mug-3.webp": {
+   "id": "hugs-and-gifts/site/placeholders/story-panel-photo-mug-3",
+   "v": 1797071300,
+   "hash": "19538ff265a2e2622118e90937db3d9d54846b7d"
   },
   "/placeholders/transparent-acrylic-frame-1.webp": {
    "id": "hugs-and-gifts/site/placeholders/transparent-acrylic-frame-1",

@@ -703,6 +703,88 @@ function MugTurn({ angle, children }: { angle: number; children: React.ReactNode
   );
 }
 
+/** green marble with light veins, drawn once */
+function marbleTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const g = c.getContext("2d")!;
+  const base = g.createRadialGradient(256, 256, 40, 256, 256, 300);
+  base.addColorStop(0, "#3F6B57");
+  base.addColorStop(1, "#24443A");
+  g.fillStyle = base;
+  g.fillRect(0, 0, 512, 512);
+  // cloudy patches: soft lighter and darker drifts in the stone
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 40; i++) {
+    const x = rnd() * 512;
+    const y = rnd() * 512;
+    const rr = 30 + rnd() * 90;
+    const cl = g.createRadialGradient(x, y, 0, x, y, rr);
+    cl.addColorStop(0, rnd() > 0.5 ? "rgba(120,170,145,0.18)" : "rgba(10,30,24,0.22)");
+    cl.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = cl;
+    g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+  // veins: long, gently wandering lines that drift one way, each a soft glow with a crisp core
+  const vein = (bright: boolean) => {
+    let x = rnd() * 512;
+    let y = rnd() * 512;
+    let ang = -0.5 + rnd() * 0.6;
+    const pts: [number, number][] = [[x, y]];
+    for (let i = 0; i < 90; i++) {
+      ang += (rnd() - 0.5) * 0.35;
+      x += Math.cos(ang) * 6;
+      y += Math.sin(ang) * 6;
+      pts.push([x, y]);
+    }
+    const path = () => {
+      g.beginPath();
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i++) g.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+      g.stroke();
+    };
+    g.save();
+    g.filter = "blur(3px)";
+    g.strokeStyle = bright ? "rgba(200,228,214,0.28)" : "rgba(150,190,172,0.12)";
+    g.lineWidth = bright ? 7 : 4;
+    path();
+    g.filter = "blur(0.6px)";
+    g.strokeStyle = bright ? "rgba(232,246,238,0.7)" : "rgba(178,212,196,0.3)";
+    g.lineWidth = bright ? 1.4 : 0.8;
+    path();
+    g.restore();
+  };
+  for (let k = 0; k < 14; k++) vein(k % 4 === 0);
+  // tiny speckles
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.08)";
+    g.fillRect(rnd() * 512, rnd() * 512, 1.5, 1.5);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * A round green marble coaster under the three-panel mug: veined stone (drawn once into a texture),
+ * a softly bevelled edge and a gloss that catches the studio lights.
+ */
+function MarbleCoaster({ r, H }: { r: number; H: number }) {
+  const R = r * 1.55;
+  const t = 0.22;
+  const map = useMemo(() => marbleTexture(), []);
+  const stone = useMemo(() => new THREE.MeshPhysicalMaterial({ map, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 }), [map]);
+  const edge = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#2C5144", roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 }), []);
+  return (
+    <group position={[0, -H / 2 - t / 2 - 0.002, 0]}>
+      <mesh material={[edge, stone, edge]}>
+        <cylinderGeometry args={[R, R * 0.97, t, 96]} />
+      </mesh>
+    </group>
+  );
+}
+
 /**
  * Ceramic mug (11 oz: 3.2" across, 3.8" tall). A lathe-turned body with a rounded lip and a foot,
  * a coloured inside, and a D-shaped handle at the back. The print wraps the body like a
@@ -2072,6 +2154,8 @@ const STANDING: Partial<Record<ProductModel, number>> = { mug: 13, bottle: 9, "d
 function outerSize(finish: FinishId | undefined, w: number, h: number, model?: ProductModel, variant?: string) {
   if (model === "mug") {
     const { r, H } = mugShape(w, h, variant);
+    // the three-panel mug stands on a coaster wider than the mug
+    if (variant === "panel") return [r * 3.2, H + 0.25];
     return [r * 2 + 1.1, H];
   }
   if (model === "bottle") {
@@ -2185,6 +2269,7 @@ export default function Viewer3D({
   slots,
   sides = 1,
   sideButtons = true,
+  turnTo,
 }: {
   art: string;
   finish?: FinishId;
@@ -2208,6 +2293,8 @@ export default function Viewer3D({
   body?: string;
   /** mugs: how many photos go round it (two = one each side), for the side buttons */
   sides?: number;
+  /** mugs: the side to face, controlled from outside (the three-panel mug turns to the panel being edited) */
+  turnTo?: number;
   /** show the Photo 1 / Photo 2 buttons (off on the product page) */
   sideButtons?: boolean;
 }) {
@@ -2221,7 +2308,10 @@ export default function Viewer3D({
   const mugSpan = mug ? mugShape(w, h, variant).span : 0;
   // the belly mug turns a little further for each photo so its handle shows beside the body
   const extra = variant === "belly" ? 0.4 : 0;
-  const mugAngles = sides >= 2 ? [mugSpan / 4 + extra, -mugSpan / 4 - extra] : [0.95];
+  const panel = mug && variant === "panel";
+  // the three-panel mug: each panel's centre turned to face you, the side panels a little further so the handle shows
+  const mugAngles = panel ? [mugSpan / 3 + 0.3, 0, -mugSpan / 3 - 0.3] : sides >= 2 ? [mugSpan / 4 + extra, -mugSpan / 4 - extra] : [0.95];
+  const sideLabels = panel ? ["Left", "Front", "Right"] : mugAngles.map((_, i) => `Photo ${i + 1}`);
   const [boxRef, artPx] = useArtPixels(ow, oh, w, h);
   const artCanvas = useArtCanvas(art, w / h, artPx);
   const key = `${model ?? finish}-${variant ?? ""}-${phone ?? ""}-${w}-${h}`;
@@ -2312,7 +2402,7 @@ export default function Viewer3D({
               {model === "monogram" && <MonogramModel w={w} h={h} label={label} tone={ids.finish} />}
             </Swing>
             {mug && (
-              <MugTurn angle={mugAngles[Math.min(side, mugAngles.length - 1)]}>
+              <MugTurn angle={mugAngles[Math.min(turnTo ?? side, mugAngles.length - 1)]}>
                 {variant === "belly" ? (
                   <BellyMugModel art={artCanvas} w={w} h={h} tint={tint} body={body} />
                 ) : variant === "magic-heart" ? (
@@ -2322,8 +2412,9 @@ export default function Viewer3D({
                 )}
               </MugTurn>
             )}
+            {panel && <MarbleCoaster r={mugShape(w, h).r} H={mugShape(w, h).H} />}
             {standing ? (
-              <ContactShadows position={[0, (model === "bottle" ? -(h + 3.6) / 2 - 0.45 : model === "desk-calendar" ? -h / 2 - 0.1 : model === "wallet" ? -(h + 1.1) / 2 : model === "woodblock" ? -h / 2 : model === "easel" ? -h / 2 - 0.3 : -oh / 2) - 0.005, 0]} opacity={0.75} scale={ow * 2} blur={1.8} far={1.5} resolution={512} />
+              <ContactShadows position={[0, (model === "bottle" ? -(h + 3.6) / 2 - 0.45 : model === "desk-calendar" ? -h / 2 - 0.1 : model === "wallet" ? -(h + 1.1) / 2 : model === "woodblock" ? -h / 2 : model === "easel" ? -h / 2 - 0.3 : panel ? -oh / 2 - 0.11 : -oh / 2) - 0.005, 0]} opacity={0.75} scale={ow * 2} blur={1.8} far={1.5} resolution={512} />
             ) : (
               <ContactShadows position={[0, -oh / 2 - 0.6, 0]} opacity={0.3} scale={Math.max(ow, oh) * 2.2} blur={2.6} far={oh} />
             )}
@@ -2359,7 +2450,7 @@ export default function Viewer3D({
           ))}
         </div>
       )}
-      {mug && ready && sideButtons && mugAngles.length > 1 && (
+      {mug && ready && sideButtons && turnTo === undefined && mugAngles.length > 1 && (
         <div className="absolute inset-x-0 bottom-3 flex justify-center">
           <div className="flex rounded-full bg-white/85 p-1 shadow-[0_6px_20px_-8px_rgba(29,53,87,0.35)] ring-1 ring-black/5 backdrop-blur" role="group" aria-label="Turn the mug">
             {mugAngles.map((_, i) => (
@@ -2370,7 +2461,7 @@ export default function Viewer3D({
                 onClick={() => setSide(i)}
                 className={`h-8 rounded-full px-4 text-[13px] font-semibold transition-colors ${side === i ? "bg-brand text-white" : "text-ink hover:bg-black/5"}`}
               >
-                Photo {i + 1}
+                {sideLabels[i]}
               </button>
             ))}
           </div>

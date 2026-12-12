@@ -483,3 +483,17 @@
     transition: none;
   }
 }
+
+/* the dashboard (/admin) hides the store's header and footer and uses the whole screen (see StoreChrome) */
+body:has([data-admin-root]) .store-only {
+  display: none;
+}
+body:has([data-admin-root]) .store-main {
+  margin-top: 0;
+}
+body:has([data-admin-root]) .store-frame {
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}

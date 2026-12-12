@@ -1,6 +1,7 @@
 import { SearchBox } from "@/components/layout/SearchBox";
 import { categories } from "@/data/categories";
 import { productsInCategory } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 import { RangeTabs } from "./RangeTabs";
 
 /**
@@ -24,10 +25,11 @@ export function SearchBand() {
 }
 
 /** every real category as a tab with its first six products (see RangeTabs) */
-export function CategoryShowcase() {
+export async function CategoryShowcase() {
+  const catalog = await getCatalog();
   const tabs = categories
     .filter((c) => c.kind === "category")
-    .map((c) => ({ slug: c.slug, name: c.name, blurb: c.blurb, products: productsInCategory(c.slug).slice(0, 6) }))
+    .map((c) => ({ slug: c.slug, name: c.name, blurb: c.blurb, products: productsInCategory(c.slug, catalog).slice(0, 6) }))
     .filter((t) => t.products.length);
   return <RangeTabs tabs={tabs} />;
 }

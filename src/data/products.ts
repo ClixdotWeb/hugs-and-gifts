@@ -2010,22 +2010,42 @@ export const products: Product[] = [
     reviews: 143,
   }),
 
+  /* the three-panel mug (added last so earlier product ids stay the same) */
+  p({
+    slug: "story-panel-photo-mug",
+    name: "Story Panel Photo Mug",
+    category: "home-decoratives",
+    subcategory: "mugs",
+    type: "Mug",
+    short: "Three panels, your story: pick a photo, collage, calendar or message for each side.",
+    long: "Design the whole wrap of a glossy ceramic mug, panel by panel. Choose what goes on the left side, the front and the right side — a favourite photo, a collage of up to four photos, a calendar with your special day marked by a heart, or a heartfelt message. Pick a background and an accent colour, see it turn in 3D as you go, and we print it edge to edge.",
+    highlights: ["Choose each of the 3 panels", "Photo, collage, calendar or message", "Dishwasher and microwave safe"],
+    sizes: MUG_SIZES,
+    slots: grid(3, 1),
+    mockup: "mug",
+    occasions: ["birthday", "anniversary", "mothers-day", "fathers-day", "valentines"],
+    recipients: ["partner", "parents", "kids", "friend", "family"],
+    newIn: true,
+    rating: 0,
+    reviews: 0,
+    dispatch: 2,
+  }),
 ];
 
-export function getProduct(slug: string) {
-  return products.find((p) => p.slug === slug);
+export function getProduct(slug: string, list: Product[] = products) {
+  return list.find((p) => p.slug === slug);
 }
 
-export function productsInCategory(slug: string): Product[] {
+export function productsInCategory(slug: string, list: Product[] = products): Product[] {
   switch (slug) {
     case "popular-products":
-      return products.filter((p) => p.popular);
+      return list.filter((p) => p.popular);
     case "new-in":
-      return products.filter((p) => p.newIn);
+      return list.filter((p) => p.newIn);
     case "gifting":
-      return products.filter((p) => p.occasions.some((o) => o !== "corporate"));
+      return list.filter((p) => p.occasions.some((o) => o !== "corporate"));
     default:
-      return products.filter((p) => p.category === slug);
+      return list.filter((p) => p.category === slug);
   }
 }
 
