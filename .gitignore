@@ -46,3 +46,6 @@ next-env.d.ts
 
 # reference screenshots of other sites (never shipped)
 replica/screens/
+
+# the dashboard's local data (used until Supabase is connected)
+/.data/

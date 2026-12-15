@@ -6,7 +6,7 @@ import { Coins, MapPin, Package, Pencil, RotateCcw, Trash2, Truck } from "lucide
 import { useState } from "react";
 import { creditBalance, deleteAddress, saveAddress, updateProfile, useAuth } from "@/lib/auth";
 import { cn, formatDate, formatINR } from "@/lib/format";
-import { canCancel, canReturn, orderProgress, updateOrder, useOrders, type Order, type ReturnRequest } from "@/lib/orders";
+import { canCancel, canReturn, orderProgress, syncOrderToShop, updateOrder, useOrders, type Order, type ReturnRequest } from "@/lib/orders";
 import { AddressForm, emptyAddress, validateAddress, type AddressDraft } from "./AddressForm";
 import { OrderTimeline } from "./OrderTimeline";
 
@@ -145,7 +145,10 @@ function OrderCard({ order }: { order: Order }) {
               <button
                 type="button"
                 className="btn-ghost px-3 py-2 text-sale"
-                onClick={() => updateOrder(order.id, { cancelled: true })}
+                onClick={() => {
+                  updateOrder(order.id, { cancelled: true });
+                  void syncOrderToShop(order, { action: "cancel" });
+                }}
               >
                 Yes, cancel
               </button>
@@ -224,9 +227,9 @@ export function ReturnsView() {
             if (!itemIds.length) return setError("Choose at least one item.");
             if (reason !== "Changed my mind" && details.trim().length < 10) return setError("Tell us a little about the problem (10+ characters).");
             if (reason === "Changed my mind") return setError("Personalised items can't be returned for a change of mind — but message us, we'll try to help.");
-            updateOrder(order.id, {
-              returnRequest: { itemIds, reason, details, resolution, createdAt: new Date().toISOString(), status: "Requested" },
-            });
+            const returnRequest = { itemIds, reason, details, resolution, createdAt: new Date().toISOString(), status: "Requested" as const };
+            updateOrder(order.id, { returnRequest });
+            void syncOrderToShop(order, { action: "return", returnRequest });
             setDone(order.id);
             setItemIds([]);
             setDetails("");

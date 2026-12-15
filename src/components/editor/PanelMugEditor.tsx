@@ -26,6 +26,7 @@ import type { DetailRow } from "@/data/product-details";
 import { defaultOptions, mugColours, optionsSummary, profileFor } from "@/data/product-profiles";
 import type { Product } from "@/data/types";
 import cloudinaryLoader from "@/lib/cloudinary-loader";
+import { samplePhotos } from "@/data/sample-photos";
 import { deleteDesign, saveDesign, type StoredDesign } from "@/lib/design-db";
 import { cn, formatINR } from "@/lib/format";
 import { linePrice } from "@/lib/pricing";
@@ -64,7 +65,7 @@ const Viewer3D = dynamic(() => import("./Viewer3D"), {
 });
 
 /** sample photos shown in empty photo spaces until the customer adds their own */
-const SAMPLES = [3, 7, 9, 2, 5, 11, 1, 6, 8].map((n) => cloudinaryLoader({ src: `/pictures/samples/family-${n}.webp`, width: 640, quality: 70 }));
+const SAMPLES = samplePhotos(9).map((src) => cloudinaryLoader({ src, width: 640, quality: 70 }));
 
 const KIND_ICON: Record<PanelKind, typeof ImageIcon> = { photo: ImageIcon, collage: LayoutGrid, calendar: CalendarDays, message: MessageSquareQuote };
 const HEADINGS = ["Happy Birthday", "Happy Anniversary", "Our Special Day", "Save the Date", "Welcome Little One"];

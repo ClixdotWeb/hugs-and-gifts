@@ -1,3 +1,4 @@
+import { SAMPLE_PHOTOS } from "@/data/sample-photos";
 import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -212,7 +213,7 @@ async function CollectionContent({ params }: Pick<PageProps<"/collections/[slug]
                   scroll={false}
                   className="group flex flex-col items-center gap-2 rounded-3xl p-1 sm:gap-3 sm:p-2 transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
                 >
-                  <ShapedPhoto shape={shape} src={`/pictures/samples/family-${[3, 7, 9][i % 3]}.webp`} />
+                  <ShapedPhoto shape={shape} src={SAMPLE_PHOTOS[i % 3]} />
                   <span className="text-sm font-semibold text-ink group-hover:text-brand sm:text-[15px]">{shape === "circle" ? "Round" : shape === "heart" ? "Heart" : "Square"}</span>
                   <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand ring-1 ring-brand-200 group-hover:bg-brand group-hover:text-white">Choose</span>
                 </Link>

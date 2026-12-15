@@ -1,6 +1,6 @@
 import { getProduct } from "@/data/products";
 import type { Product } from "@/data/types";
-import { computeTotals, linePrice, unitPrice, type DeliverySpeed, type PaymentMethod } from "./pricing";
+import { computeTotals, linePrice, unitPrice, type DeliverySpeed, type PaymentMethod, type PricingConfig } from "./pricing";
 
 export interface PricingLine {
   productSlug: string;
@@ -23,6 +23,8 @@ export function priceCartOnServer(input: {
   credits?: number;
   delivery: DeliverySpeed;
   payment: PaymentMethod;
+  /** the dashboard's coupons and delivery charges */
+  config?: PricingConfig;
 }) {
   let subtotal = 0;
   let mrpTotal = 0;
@@ -43,5 +45,6 @@ export function priceCartOnServer(input: {
     creditsAvailable: input.credits ?? 0,
     delivery: input.delivery,
     payment: input.payment,
+    config: input.config,
   });
 }

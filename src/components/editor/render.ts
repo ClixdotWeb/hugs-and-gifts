@@ -71,6 +71,8 @@ export interface RenderOptions {
   background?: string;
   /** shown in empty photo spaces (sample photos before the shopper adds their own) */
   samples?: HTMLImageElement[];
+  /** each sample fills only its own space (the product's own photos): spaces past them stay empty */
+  samplesInOrder?: boolean;
 }
 
 /** perceived brightness 0–255 of a #rrggbb colour */
@@ -147,9 +149,9 @@ export function renderDesign(
       ctx.translate(r.x + r.w / 2 + st.offsetX * r.w, r.y + r.h / 2 + st.offsetY * r.h);
       ctx.rotate((st.rotation * Math.PI) / 180);
       ctx.drawImage(photo.img, (-photo.width * cover) / 2, (-photo.height * cover) / 2, photo.width * cover, photo.height * cover);
-    } else if (opts.samples?.length) {
+    } else if (opts.samples?.length && (!opts.samplesInOrder || opts.samples[i])) {
       // sample photo (cover fit) so the shopper sees the design before adding their own
-      const img = opts.samples[i % opts.samples.length];
+      const img = opts.samplesInOrder ? opts.samples[i] : opts.samples[i % opts.samples.length];
       const cover = Math.max(r.w / img.naturalWidth, r.h / img.naturalHeight);
       ctx.drawImage(img, r.x + (r.w - img.naturalWidth * cover) / 2, r.y + (r.h - img.naturalHeight * cover) / 2, img.naturalWidth * cover, img.naturalHeight * cover);
     } else if (opts.guides) {

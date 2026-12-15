@@ -1,9 +1,10 @@
 /**
- * The dashboard's catalogue table in Supabase (supabase/schema.sql), over its REST API.
+ * The dashboard's catalogue table in Supabase (supabase/schema.sql), over its REST API — or, until
+ * Supabase is connected, the local file store (see store.ts).
  * Server only: it uses the service-role key, which must never reach the browser.
- * Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
  */
 import type { Product } from "@/data/types";
+import { deleteRecord, getRecord, listRecords, putRecord, supabaseConfigured } from "./store";
 
 export type ProductStatus = "published" | "draft" | "hidden";
 
@@ -18,10 +19,15 @@ export interface CatalogRow {
 const url = () => process.env.SUPABASE_URL?.replace(/\/+$/, "");
 const key = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-export const dbConfigured = () => !!url() && !!key();
+/** saving always works: Supabase when connected, the local file otherwise */
+export const dbConfigured = () => true;
+export { supabaseConfigured };
+
+const LOCAL = "catalog_products";
+type LocalRow = Omit<CatalogRow, "updated_at" | "slug">;
+const fromLocal = (r: { id: string; data: LocalRow; updated_at: string }): CatalogRow => ({ slug: r.id, ...r.data, updated_at: r.updated_at });
 
 async function rest(path: string, init: RequestInit = {}) {
-  if (!dbConfigured()) throw new Error("The database isn't connected yet (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).");
   const res = await fetch(`${url()}/rest/v1/${path}`, {
     ...init,
     cache: "no-store",
@@ -43,18 +49,26 @@ async function rest(path: string, init: RequestInit = {}) {
 
 /** every row (all statuses) */
 export async function listRows(): Promise<CatalogRow[]> {
-  if (!dbConfigured()) return [];
+  if (!supabaseConfigured()) return (await listRecords<LocalRow>(LOCAL)).map(fromLocal).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   const res = await rest("catalog_products?select=*&order=updated_at.desc");
   return res.json();
 }
 
 export async function getRow(slug: string): Promise<CatalogRow | undefined> {
-  if (!dbConfigured()) return undefined;
+  if (!supabaseConfigured()) {
+    const r = await getRecord<LocalRow>(LOCAL, slug);
+    return r && fromLocal(r);
+  }
   const res = await rest(`catalog_products?select=*&slug=eq.${encodeURIComponent(slug)}`);
   return ((await res.json()) as CatalogRow[])[0];
 }
 
 export async function upsertRow(row: Omit<CatalogRow, "updated_at">) {
+  if (!supabaseConfigured()) {
+    const { slug, ...rest } = row;
+    await putRecord<LocalRow>(LOCAL, slug, rest);
+    return;
+  }
   await rest("catalog_products?on_conflict=slug", {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
@@ -63,5 +77,6 @@ export async function upsertRow(row: Omit<CatalogRow, "updated_at">) {
 }
 
 export async function deleteRow(slug: string) {
+  if (!supabaseConfigured()) return deleteRecord(LOCAL, slug);
   await rest(`catalog_products?slug=eq.${encodeURIComponent(slug)}`, { method: "DELETE" });
 }

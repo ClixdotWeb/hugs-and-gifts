@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Fraunces } from "next/font/google";
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { getMenu } from "@/components/layout/menu-data";
@@ -38,8 +39,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
-  const menu = getMenu();
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const menu = await getMenu();
   const orgLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -56,9 +57,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <StoreChrome
           header={
             // the header reads the current path; pages with runtime-only addresses (the dashboard's editor) stream it in
-            <Suspense fallback={null}>
-              <Header menu={menu} />
-            </Suspense>
+            <>
+              <AnnouncementBar />
+              <Suspense fallback={null}>
+                <Header menu={menu} />
+              </Suspense>
+            </>
           }
           footer={<Footer />}
         >

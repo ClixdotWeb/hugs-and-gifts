@@ -9,6 +9,8 @@ import { deleteRow, getRow, upsertRow, type ProductStatus } from "@/lib/admin/db
 import { getAdminProduct, isBuiltIn } from "@/lib/admin/products";
 import { ADMIN_COOKIE, SESSION_HOURS, createSession, verifySession } from "@/lib/admin/session";
 import { CATALOG_TAG } from "@/lib/catalog";
+import { suggestModel } from "@/data/product-profiles";
+import { autoModelOf } from "@/lib/admin/three-d";
 import { baseFolder, cloudinaryConfigured, destroyFolder, destroyImages, publicIdFromUrl, signedUpload } from "@/lib/cloudinary-server";
 
 /** every action checks the session itself (the proxy only guards page loads) */
@@ -19,16 +21,20 @@ async function requireAdmin() {
 
 /* ───────────── sign in / out ───────────── */
 
-export async function login(_prev: { error?: string } | undefined, form: FormData): Promise<{ error?: string }> {
+export async function login(_prev: { error?: string; email?: string } | undefined, form: FormData): Promise<{ error?: string; email?: string }> {
+  const expectedEmail = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
   const expected = process.env.ADMIN_PASSWORD;
-  if (!expected) return { error: "Set ADMIN_PASSWORD in .env.local to turn the dashboard on." };
+  if (!expected || !expectedEmail) return { error: "Set ADMIN_EMAIL and ADMIN_PASSWORD in .env.local to turn the dashboard on." };
+  const email = String(form.get("email") ?? "").trim();
   const given = String(form.get("password") ?? "");
-  // constant-time compare, and a short pause on a wrong guess to slow down guessing
-  let diff = given.length ^ expected.length;
-  for (let i = 0; i < Math.max(given.length, expected.length); i++) diff |= (given.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  // constant-time compare of email + password, and a short pause on a wrong guess to slow down guessing
+  const a = `${email.toLowerCase()}\n${given}`;
+  const b = `${expectedEmail}\n${expected}`;
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   if (diff !== 0) {
     await new Promise((r) => setTimeout(r, 700));
-    return { error: "That password isn't right." };
+    return { error: "That email or password isn't right.", email };
   }
   const jar = await cookies();
   jar.set(ADMIN_COOKIE, await createSession(), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: SESSION_HOURS * 3600 });
@@ -73,6 +79,13 @@ export async function saveProduct(input: { product: Product; status: ProductStat
   try {
     await requireAdmin();
     const p = { ...input.product };
+    // extra categories: real ones only, never the main one twice
+    p.extraCategories = (p.extraCategories ?? []).filter((c, i, all) => c !== p.category && !!getCategory(c) && all.indexOf(c) === i);
+    if (!p.extraCategories.length) delete p.extraCategories;
+    // "works like" must be a built-in product; turned-off choices are just ids
+    if (p.basedOn && !isBuiltIn(p.basedOn)) delete p.basedOn;
+    p.disabledOptions = (p.disabledOptions ?? []).filter((x) => typeof x === "string").slice(0, 20);
+    if (!p.disabledOptions.length) delete p.disabledOptions;
     p.name = p.name.trim();
     p.slug = input.originalSlug ?? (slugify(p.slug || p.name) || `product-${Date.now().toString(36)}`);
     p.id = p.id || `D${Date.now().toString(36).toUpperCase()}`;
@@ -163,4 +176,29 @@ export async function discardPhoto(url: string) {
   await requireAdmin();
   const id = publicIdFromUrl(url);
   if (id?.startsWith(`${baseFolder()}/products/`)) await destroyImages([id]);
+}
+
+/** the quick 3D switch on the product list: on picks the automatic model, or the best match */
+export async function setThreeD(slug: string, on: boolean): Promise<SaveResult> {
+  try {
+    await requireAdmin();
+    const item = await getAdminProduct(slug);
+    if (!item) return { ok: false, error: "That product no longer exists." };
+    const p = item.product;
+    if (!p.personalisation.photoSlots.length) return { ok: false, error: "Name-only products show a live name preview instead of 3D." };
+    let view3d: Product["view3d"];
+    if (!on) view3d = { enabled: false };
+    else if (autoModelOf(p).on) view3d = undefined;
+    else {
+      const s = suggestModel(p);
+      view3d = s ? { enabled: true, model: s.model, look: s.look } : { enabled: true, model: "frame", look: "moulding" };
+    }
+    const { view3d: _old, ...rest } = p;
+    void _old;
+    await upsertRow({ slug, data: view3d ? { ...rest, view3d } : rest, status: item.status, built_in: isBuiltIn(slug) });
+    updateTag(CATALOG_TAG);
+    return { ok: true, slug };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { samplePhotos } from "@/data/sample-photos";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, RectangleHorizontal, RectangleVertical, Shuffle, Square, Upload } from "lucide-react";
@@ -20,7 +21,7 @@ import { cn } from "@/lib/format";
 
 const ROOM_ASPECT = 1440 / 1125;
 const WALL = { cx: 0.6, bottom: 0.415, maxH: 0.34, maxW: 0.3 }; // fractions of the room photo
-const SAMPLES = Array.from({ length: 12 }, (_, i) => `/pictures/samples/family-${i + 1}.webp`);
+const SAMPLES = samplePhotos(12);
 const MIN = 2;
 const MAX = 12;
 const PRODUCT = "four-photo-collage-frame";

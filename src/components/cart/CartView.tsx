@@ -10,7 +10,8 @@ import { cartSums, removeFromCart, setCoupon, setUseCredits, updateQuantity, use
 import { deleteDesign } from "@/lib/design-db";
 import { formatINR } from "@/lib/format";
 import { useHydrated } from "@/lib/persisted-store";
-import { computeTotals, coupons, linePrice } from "@/lib/pricing";
+import { computeTotals, linePrice } from "@/lib/pricing";
+import { useStoreConfig } from "@/lib/store-config-client";
 import { TrustBadges } from "@/components/ui/TrustBadges";
 import { PriceBreakdown } from "./PriceBreakdown";
 
@@ -19,6 +20,7 @@ export function CartView() {
   const cart = useCart();
   const { user, credits } = useAuth();
   const [code, setCode] = useState("");
+  const { pricing, offers } = useStoreConfig();
   const balance = user ? creditBalance(credits) : 0;
   const sums = cartSums(cart.items);
   const totals = computeTotals({
@@ -28,6 +30,7 @@ export function CartView() {
     creditsToUse: cart.useCredits ? balance : 0,
     creditsAvailable: balance,
     delivery: "standard",
+    config: pricing,
   });
 
   if (!hydrated) return <div className="h-64 animate-pulse rounded-2xl bg-surface" aria-busy="true" aria-label="Loading cart" />;
@@ -157,7 +160,7 @@ export function CartView() {
           <details className="mt-2 text-xs">
             <summary className="cursor-pointer font-semibold text-brand">View available offers</summary>
             <ul className="mt-2 space-y-1.5">
-              {coupons.map((c) => (
+              {offers.map((c) => (
                 <li key={c.code} className="flex items-center justify-between gap-2">
                   <span>
                     <strong>{c.code}</strong> — {c.label}

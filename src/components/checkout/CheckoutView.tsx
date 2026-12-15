@@ -15,6 +15,7 @@ import { newOrderId, saveOrder, type Order } from "@/lib/orders";
 import { uploadOrderPhotos } from "@/lib/photo-upload";
 import { useHydrated } from "@/lib/persisted-store";
 import { computeTotals, type DeliverySpeed, type PaymentMethod } from "@/lib/pricing";
+import { useStoreConfig } from "@/lib/store-config-client";
 import { brand } from "@/config/brand";
 
 declare global {
@@ -34,6 +35,18 @@ function loadRazorpayScript() {
   });
 }
 
+async function sendOrderToShop(order: Order) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(order) });
+      if (res.ok || res.status === 400) return;
+    } catch {
+      /* try again */
+    }
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+  }
+}
+
 export function CheckoutView() {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -51,6 +64,8 @@ export function CheckoutView() {
   const [mockPay, setMockPay] = useState<{ total: number; resolve: (ok: boolean) => void } | null>(null);
   const [payError, setPayError] = useState<string>();
 
+  const { pricing, config } = useStoreConfig();
+  const payments = config?.payments;
   const balance = user ? creditBalance(credits) : 0;
   const sums = cartSums(cart.items);
   const totals = computeTotals({
@@ -61,6 +76,7 @@ export function CheckoutView() {
     creditsAvailable: balance,
     delivery,
     payment,
+    config: pricing,
   });
 
   const addrId = selectedAddr || addresses.find((a) => a.isDefault)?.id || (addresses.length ? addresses[0].id : "new");
@@ -83,7 +99,9 @@ export function CheckoutView() {
   // Dates are only computed in the browser (after the hydration guard above).
   const eta = (speed: DeliverySpeed) => estimateDelivery(address.pincode, dispatchDays, speed === "express");
   const etaStd = eta("standard");
-  const codAllowed = !etaStd.ok || etaStd.codAvailable;
+  const codOff = payments ? !payments.codEnabled : false;
+  const codOverLimit = !!payments && payments.codMaxOrder > 0 && totals.total > payments.codMaxOrder;
+  const codAllowed = (!etaStd.ok || etaStd.codAvailable) && !codOff && !codOverLimit;
 
   const placeOrder = async () => {
     setPayError(undefined);
@@ -93,6 +111,10 @@ export function CheckoutView() {
     setErrors(e);
     if (Object.keys(e).length) {
       document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+      return;
+    }
+    if (payment === "cod" && !codAllowed) {
+      setPayError("Cash on delivery isn't available for this order. Please pay online.");
       return;
     }
     setPlacing(true);
@@ -197,6 +219,10 @@ export function CheckoutView() {
       estimatedDelivery: est.ok ? est.latest.toISOString() : new Date(Date.now() + 7 * 864e5).toISOString(),
     };
     saveOrder(order);
+    // send the order to the shop (the dashboard's Orders); the customer has already paid, so a
+    // failure here doesn't stop them — the order is still on their account page
+    setUploadStatus("Confirming your order…");
+    await sendOrderToShop(order);
     if (user) {
       if (totals.credits > 0) addCredit(-totals.credits, `Used on order ${orderId}`);
       addCredit(Math.floor(totals.total * 0.05), `5% back on order ${orderId}`);
@@ -286,7 +312,7 @@ export function CheckoutView() {
                       {speed === "express" && <Zap className="size-4 text-accent-700" aria-hidden="true" />}
                       {speed === "standard" ? "Standard" : "Express"}
                       <span className="font-normal text-muted">
-                        · {speed === "standard" ? (totals.subtotal >= brand.freeShippingThreshold || totals.coupon?.kind === "shipping" ? "Free" : formatINR(brand.shippingFee)) : `+${formatINR(brand.expressFee)}`}
+                        · {speed === "standard" ? (totals.subtotal >= pricing.freeShippingThreshold || totals.coupon?.kind === "shipping" ? "Free" : formatINR(pricing.shippingFee)) : `+${formatINR(pricing.expressFee)}`}
                       </span>
                     </span>
                     <span className="block text-muted">
@@ -316,9 +342,9 @@ export function CheckoutView() {
               <input type="radio" name="pay" disabled={!codAllowed} checked={payment === "cod"} onChange={() => setPayment("cod")} className="mt-1 accent-brand" />
               <span className="text-sm">
                 <span className="flex items-center gap-1.5 font-semibold">
-                  <Banknote className="size-4" aria-hidden="true" /> Cash on delivery <span className="font-normal text-muted">· +{formatINR(brand.codFee)}</span>
+                  <Banknote className="size-4" aria-hidden="true" /> Cash on delivery <span className="font-normal text-muted">· +{formatINR(pricing.codFee)}</span>
                 </span>
-                <span className="block text-muted">{codAllowed ? "Pay when your order arrives" : "Not available for this PIN code"}</span>
+                <span className="block text-muted">{codAllowed ? "Pay when your order arrives" : codOff ? "Not available right now" : codOverLimit ? `Available on orders up to ${formatINR(payments!.codMaxOrder)}` : "Not available for this PIN code"}</span>
               </span>
             </label>
           </fieldset>

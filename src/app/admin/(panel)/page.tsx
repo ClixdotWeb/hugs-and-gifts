@@ -5,7 +5,14 @@ import { PageHeader } from "@/components/admin/AdminShell";
 import { StatusPill, Thumb } from "@/components/admin/bits";
 import { realCategories } from "@/data/categories";
 import { fromPrice } from "@/data/products";
-import { dbConfigured } from "@/lib/admin/db";
+import { connection } from "next/server";
+import { IndianRupee, ShoppingBag, Truck, WandSparkles } from "lucide-react";
+import { StatTile } from "@/components/admin/ui";
+import { StorageNotice } from "@/components/admin/StorageNotice";
+import { SampleDataCard } from "@/components/admin/SampleDataCard";
+import { ensureSampleData, sampleDataState } from "@/lib/admin/sample-data";
+import { listOrders } from "@/lib/admin/orders";
+import { storageMode } from "@/lib/admin/store";
 import { listAdminProducts } from "@/lib/admin/products";
 import { threeDOf } from "@/lib/admin/three-d";
 import { formatINR } from "@/lib/format";
@@ -32,7 +39,23 @@ export default function OverviewPage() {
 }
 
 async function Overview() {
+  await connection();
+  // the first time the dashboard opens, fill it with sample data so every page has something to show
+  let samples: Awaited<ReturnType<typeof sampleDataState>> = "none";
+  try {
+    await ensureSampleData();
+    samples = await sampleDataState();
+  } catch {}
   const { items, error } = await listAdminProducts();
+  let orders: Awaited<ReturnType<typeof listOrders>> = [];
+  try {
+    orders = await listOrders();
+  } catch {}
+  const weekAgo = new Date(new Date().setHours(0, 0, 0, 0) - 6 * 864e5);
+  const week = orders.filter((o) => o.stage !== "Cancelled" && new Date(o.createdAt) >= weekAgo);
+  const toCheck = orders.filter((o) => o.stage !== "Cancelled").reduce((n, o) => n + Object.values(o.itemChecks ?? {}).filter((c) => c !== "approved").length, 0);
+  const fresh = orders.filter((o) => o.stage === "New" || o.stage === "Checking photos").length;
+  const toShip = orders.filter((o) => o.stage === "Packed").length;
   const live = items.filter((i) => i.status === "published");
   const withThreeD = live.filter((i) => threeDOf(i.product).on);
   const drafts = items.filter((i) => i.status === "draft");
@@ -50,7 +73,16 @@ async function Overview() {
 
   return (
     <div className="space-y-6">
-      {(!dbConfigured() || error) && <DatabaseNotice error={error} />}
+      {error ? <DatabaseNotice error={error} /> : storageMode() === "file" && <StorageNotice />}
+      <SampleDataCard state={samples} />
+
+      {/* orders */}
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile Icon={ShoppingBag} label="New orders" value={fresh} note="Waiting to start" tone="blue" href="/admin/orders" />
+        <StatTile Icon={WandSparkles} label="Photos to check" value={toCheck} note="In the personalisation queue" tone="amber" href="/admin/personalisation" />
+        <StatTile Icon={Truck} label="Ready to ship" value={toShip} note="Packed, waiting for the courier" tone="teal" href="/admin/dispatch" />
+        <StatTile Icon={IndianRupee} label="Sales this week" value={formatINR(week.reduce((n, o) => n + o.totals.total, 0))} note={`${week.length} order${week.length === 1 ? "" : "s"} in 7 days`} tone="green" href="/admin/reports?days=7" />
+      </ul>
 
       {/* stats */}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -185,11 +217,11 @@ function DatabaseNotice({ error }: { error?: string }) {
           {error ? <AlertTriangle className="size-5" aria-hidden="true" /> : <Database className="size-5" aria-hidden="true" />}
         </span>
         <div>
-          <h2 className="font-heading text-lg font-bold text-white">{error ? "The database needs a look" : "Connect your database to start saving"}</h2>
+          <h2 className="font-heading text-lg font-bold text-white">{error ? "The database needs a look" : "Saving on this computer for now"}</h2>
           {error ? (
             <p className="mt-1 text-sm text-white/80">{error}</p>
           ) : (
-            <p className="mt-1 text-sm text-white/80">You can browse everything now. To add or change products, connect a free Supabase database:</p>
+            <p className="mt-1 text-sm text-white/80">Everything you save is kept in <code className="rounded bg-white/10 px-1">.data/store.json</code> in the project folder. That works on your computer, but most web hosts can&apos;t save files, so connect a free Supabase database before the site goes live:</p>
           )}
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-white/90">
             <li>Create a free project at supabase.com.</li>

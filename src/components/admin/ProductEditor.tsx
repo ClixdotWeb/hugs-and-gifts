@@ -19,6 +19,7 @@ import {
   Sparkles,
   Star,
   Trash2,
+  TriangleAlert,
   Type,
   Wand2,
   X,
@@ -27,12 +28,17 @@ import { deleteProduct, discardPhoto, restoreBuiltIn, saveProduct, signPhotoUplo
 import { StatusPill } from "@/components/admin/bits";
 import { viewerLook } from "@/components/editor/model-look";
 import { useSampleArt } from "@/components/product/ProductGallery";
+import { useArrangedPhotos } from "@/components/product/arranged-photos";
 import { SelectMenu } from "@/components/ui/SelectMenu";
 import { categories } from "@/data/categories";
 import { defaultFinish, hasFinishes } from "@/data/finishes";
-import { MODEL_CHOICES, defaultOptions, profileFor } from "@/data/product-profiles";
+import { MODEL_CHOICES, defaultOptions, profileFor, suggestModel } from "@/data/product-profiles";
+import { modelReference, sizeFits } from "@/data/model-reference";
 import type { MockupKind, Occasion, PhotoSlot, Product, Recipient, SizeOption } from "@/data/types";
-import { autoModelOf } from "@/lib/admin/three-d";
+import { autoModelOf, threeDOf } from "@/lib/admin/three-d";
+import { typeCatalog, typeInfo } from "@/data/type-catalog";
+import { likeProduct } from "@/data/start-from";
+import { products as builtInProducts } from "@/data/products";
 import { cn } from "@/lib/format";
 
 const Viewer3D = dynamic(() => import("@/components/editor/Viewer3D"), {
@@ -41,6 +47,9 @@ const Viewer3D = dynamic(() => import("@/components/editor/Viewer3D"), {
 });
 
 type Status = "published" | "draft" | "hidden";
+
+/** the "Something else" choice in the product-type list */
+const CUSTOM = "__custom__";
 
 const OCCASIONS: { id: Occasion; label: string }[] = [
   { id: "birthday", label: "Birthday" },
@@ -82,19 +91,6 @@ const MOCKUPS: { value: MockupKind; label: string }[] = [
   { value: "plain", label: "Plain print" },
 ];
 
-/** photo spaces laid out in a simple grid (1 = the whole print) */
-function gridSlots(n: number): PhotoSlot[] {
-  if (n <= 0) return [];
-  if (n === 1) return [{ x: 0, y: 0, w: 1, h: 1 }];
-  const cols = n <= 2 ? 2 : n <= 4 ? 2 : 3;
-  const rows = Math.ceil(n / cols);
-  const g = 0.02;
-  return Array.from({ length: n }, (_, i) => {
-    const c = i % cols;
-    const r = Math.floor(i / cols);
-    return { x: c / cols + g / 2, y: r / rows + g / 2, w: 1 / cols - g, h: 1 / rows - g };
-  });
-}
 
 const slugify = (s: string) =>
   s
@@ -147,69 +143,175 @@ export function ProductEditor({ init }: { init: EditorInit }) {
     });
   };
 
+  // what's done and what's still needed, for the step ticks, the progress list and the Publish box
+  const sizesOk = p.sizes.length > 0 && p.sizes.every((x) => x.label.trim() && x.price > 0 && x.widthIn > 0 && x.heightIn > 0);
+  const threeDOn = profileFor(p).views.includes("3d");
+  const steps: EditorStep[] = [
+    { id: "step-basics", title: "What you're adding", done: !!(p.name.trim() && p.category && p.type.trim()), missing: !p.name.trim() ? "Give the product a name" : !p.type.trim() ? "Say what kind of product it is (e.g. Mug)" : undefined },
+    { id: "step-photos", title: "Photos", done: p.images.length > 0, missing: "Add at least one photo" },
+    { id: "step-sizes", title: "Sizes & prices", done: sizesOk, missing: "Give every size a name, width, height and price" },
+    { id: "step-personal", title: "What customers personalise", optional: true, done: true },
+    { id: "step-3d", title: "3D view", optional: true, done: threeDOn },
+    { id: "step-desc", title: "Description", optional: true, done: !!p.shortDescription.trim() },
+    { id: "step-shop", title: "Where it shows in the shop", optional: true, done: p.occasions.length + p.recipients.length > 0 || !!p.popular || !!p.newIn },
+  ];
+  const missing = steps.filter((x) => !x.optional && !x.done);
+  const [showAddress, setShowAddress] = useState(false);
+  const [customType, setCustomType] = useState(false);
+  const [showCategory, setShowCategory] = useState(false);
+  // "Keep it here" on the category reminder, for this kind of product and category
+  const [keptCategory, setKeptCategory] = useState<string>();
+  const usual = typeInfo(p.type);
+  const threeD = threeDOf(p);
+  const typeOptions = useMemo(
+    () => [
+      ...typeCatalog().map((t) => ({ value: t.type, label: t.type, badge: t.where })),
+      ...init.types.filter((t) => !typeInfo(t)).map((t) => ({ value: t, label: t })),
+      { value: CUSTOM, label: "Something else… (type your own)" },
+    ],
+    [init.types],
+  );
+
+  /**
+   * Picking a kind of product sets the new product up like the same products already in the shop:
+   * category, photo layout and 3D model, and its sizes (with prices left for you) while they're
+   * still untouched. A kind the shop doesn't sell yet gets the 3D model that looks most like it.
+   */
+  const applyType = (t: string, fromList = true) =>
+    setP((x) => {
+      const info = fromList ? typeInfo(t) : undefined;
+      if (!info) {
+        const guess = suggestModel({ ...x, type: t });
+        return { ...x, type: t, basedOn: undefined, view3d: guess && !autoModelOf({ ...x, type: t }).on ? { enabled: true, model: guess.model, look: guess.look } : x.view3d };
+      }
+      return likeProduct(x, info.template, info.category, info.subcategory);
+    });
+  /** "Start from" one of the shop's products: set up exactly like it */
+  const startFrom = (tpl: Product) => setP((x) => likeProduct(x, tpl, tpl.category, tpl.subcategory));
+
+
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <div className="space-y-6">
-        {/* ───── basics ───── */}
-        <Card title="Basics" subtitle="What the product is and where it lives in the shop">
+        {/* ───── 1. what it is ───── */}
+        <Card id="step-basics" step={1} done={steps[0].done} title="What are you adding?" subtitle="Pick the kind of product first — everything else is set up to match.">
+          {/* the kind of product comes first: it fills in the category, sizes and 3D to match */}
+          <div>
+            <SelectMenu
+              label="Kind of product"
+              value={typeOptions.some((o) => o.value === p.type) ? p.type : p.type ? CUSTOM : ""}
+              onChange={(v) => (v === CUSTOM ? setCustomType(true) : (setCustomType(false), applyType(v)))}
+              options={typeOptions}
+              searchable
+            />
+            {(customType || (p.type && !typeOptions.some((o) => o.value === p.type))) && (
+              <input
+                className="input mt-2"
+                value={p.type}
+                autoFocus
+                placeholder="Type the kind of product, e.g. Photo Mug"
+                aria-label="Your own product type"
+                onChange={(e) => applyType(e.target.value, false)}
+              />
+            )}
+            {!p.type && <p className="mt-1.5 text-xs text-muted">Choosing one sets up the category, photo layout, sizes and 3D view like the same products already in your shop.</p>}
+          </div>
+
+          {init.source === "new" && <StartFrom p={p} onPick={startFrom} />}
+
           <Field label="Product name">
             <input
               className="input text-[15px]"
               value={p.name}
-              placeholder="e.g. Personalised Magic Mug"
+              placeholder={`e.g. Personalised ${p.type || "Magic Mug"}`}
+              autoFocus={init.isNew}
               onChange={(e) => setP((x) => ({ ...x, name: e.target.value, slug: slugTouched ? x.slug : slugify(e.target.value) }))}
             />
+            <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+              Web address: <span className="font-semibold text-ink">/product/{p.slug || slugify(p.name) || "…"}</span>
+              {init.isNew && (
+                <button type="button" onClick={() => setShowAddress((v) => !v)} className="font-semibold text-brand hover:underline">
+                  {showAddress ? "Done" : "Change"}
+                </button>
+              )}
+            </span>
+            {showAddress && init.isNew && (
+              <div className="mt-2 flex items-center overflow-hidden rounded-xl border border-line bg-surface/60 text-sm focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+                <span className="pl-3.5 text-muted">/product/</span>
+                <input
+                  className="min-w-0 flex-1 bg-transparent py-2.5 pr-3.5 outline-none"
+                  value={p.slug}
+                  aria-label="Web address"
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    set("slug", slugify(e.target.value));
+                  }}
+                />
+              </div>
+            )}
           </Field>
-          <Field label="Web address" hint={init.isNew ? "Made from the name. You can change it before the first save." : "Fixed once a product is saved, so links keep working."}>
-            <div className="flex items-center overflow-hidden rounded-xl border border-line bg-surface/60 text-sm focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
-              <span className="pl-3.5 text-muted">/product/</span>
-              <input
-                className="min-w-0 flex-1 bg-transparent py-2.5 pr-3.5 outline-none disabled:text-muted"
-                value={p.slug}
-                disabled={!init.isNew}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  set("slug", slugify(e.target.value));
-                }}
-              />
+
+          {/* where it shows: one line, opened only to change it */}
+          <div className="rounded-2xl ring-1 ring-line">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
+              <span className="text-muted">Shows in</span>
+              <b className="text-ink">
+                {category?.name ?? "—"}
+                {category?.subcategories.find((x) => x.slug === p.subcategory) && <span className="font-normal text-muted"> › {category.subcategories.find((x) => x.slug === p.subcategory)!.name}</span>}
+              </b>
+              <button type="button" onClick={() => setShowCategory((v) => !v)} aria-expanded={showCategory} className="ml-auto font-semibold text-brand hover:underline">
+                {showCategory ? "Done" : "Change"}
+              </button>
             </div>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="">
-              <SelectMenu
-                label="Category"
-                value={p.category}
-                onChange={(v) => setP((x) => ({ ...x, category: v, subcategory: categories.find((c) => c.slug === v)?.subcategories[0]?.slug ?? "" }))}
-                options={categories.filter((c) => c.kind === "category").map((c) => ({ value: c.slug, label: c.name }))}
-              />
-            </Field>
-            <Field label="">
-              <SelectMenu
-                label="Sub-category"
-                value={p.subcategory}
-                onChange={(v) => set("subcategory", v)}
-                options={(category?.subcategories ?? []).map((s) => ({ value: s.slug, label: s.name }))}
-              />
-            </Field>
+            {showCategory && (
+              <div className="grid gap-4 border-t border-line p-4 sm:grid-cols-2">
+                <Field label="">
+                  <SelectMenu
+                    label="Category"
+                    value={p.category}
+                    onChange={(v) => setP((x) => ({ ...x, category: v, subcategory: categories.find((c) => c.slug === v)?.subcategories[0]?.slug ?? "" }))}
+                    options={categories.filter((c) => c.kind === "category").map((c) => ({ value: c.slug, label: c.name }))}
+                  />
+                </Field>
+                <Field label="">
+                  <SelectMenu
+                    label="Sub-category"
+                    value={p.subcategory}
+                    onChange={(v) => set("subcategory", v)}
+                    options={(category?.subcategories ?? []).map((s) => ({ value: s.slug, label: s.name }))}
+                  />
+                </Field>
+              </div>
+            )}
+            {/* a gentle reminder when the category doesn't suit the kind of product */}
+            {usual && usual.category !== p.category && keptCategory !== `${p.type}|${p.category}` && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  {p.type} products usually go in <b>{usual.where}</b>. Customers looking there won&apos;t find this one.
+                </span>
+                <button type="button" onClick={() => setP((x) => ({ ...x, category: usual.category, subcategory: usual.subcategory }))} className="rounded-xl bg-amber-900 px-3 py-1.5 font-semibold text-white hover:bg-amber-800">
+                  Move it there
+                </button>
+                <button type="button" onClick={() => setKeptCategory(`${p.type}|${p.category}`)} className="font-semibold hover:underline">
+                  Keep it here
+                </button>
+              </div>
+            )}
           </div>
-          <Field label="Product type" hint="Shoppers filter by this, e.g. Mug, Photo Frame, Keychain.">
-            <input className="input" list="product-types" value={p.type} onChange={(e) => set("type", e.target.value)} placeholder="e.g. Mug" />
-            <datalist id="product-types">
-              {init.types.map((t) => (
-                <option key={t} value={t} />
-              ))}
-            </datalist>
-          </Field>
-          <Field label="Short description" hint="One line under the name.">
-            <input className="input" value={p.shortDescription} onChange={(e) => set("shortDescription", e.target.value)} placeholder="e.g. Reveals your photo when filled with hot drinks" />
-          </Field>
-          <Field label="Full description">
-            <textarea className="input min-h-28 leading-relaxed" value={p.description} onChange={(e) => set("description", e.target.value)} />
-          </Field>
-          <ListField label="Highlights" hint="Short points shown with a tick." items={p.highlights} onChange={(v) => set("highlights", v)} placeholder="e.g. Dishwasher safe" />
+
+          {threeD.on && (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-sm text-ink">
+              <Box className="size-4 text-brand" aria-hidden="true" />
+              3D preview: <b>{threeD.label}</b>
+              <button type="button" onClick={() => document.getElementById("product-preview")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="font-semibold text-brand hover:underline">
+                See it
+              </button>
+            </p>
+          )}
         </Card>
 
-        {/* ───── photos ───── */}
+        {/* ───── 2. photos ───── */}
         <PhotosCard
           images={p.images}
           slug={p.slug || slugify(p.name)}
@@ -227,28 +329,13 @@ export function ProductEditor({ init }: { init: EditorInit }) {
           }}
         />
 
-        {/* ───── 3D effect ───── */}
-        <ThreeDCard p={p} onChange={(v) => set("view3d", v)} />
+        {/* ───── 3. sizes & prices ───── */}
+        <SizesCard p={p} setP={setP} done={sizesOk} />
 
-        {/* ───── sizes & prices ───── */}
-        <SizesCard p={p} setP={setP} />
-
-        {/* ───── personalisation ───── */}
-        <Card title="Personalisation" subtitle="What customers can add to the product">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="" hint="How the live preview draws the product.">
-              <SelectMenu label="Looks like" value={p.personalisation.mockup} onChange={(v) => setPers({ mockup: v as MockupKind })} options={MOCKUPS} />
-            </Field>
-            <Field label="Photos customers add" hint="0 = a name-only product.">
-              <Stepper
-                value={p.personalisation.photoSlots.length}
-                min={0}
-                max={12}
-                onChange={(n) => setPers({ photoSlots: gridSlots(n) })}
-                suffix={(n) => (n === 1 ? "photo" : "photos")}
-              />
-            </Field>
-          </div>
+        {/* ───── 4. personalisation ───── */}
+        <Card id="step-personal" step={4} optional done title="What customers personalise" subtitle="Already set up from the kind of product. Change anything that's different about yours.">
+          <LayoutPicker slots={p.personalisation.photoSlots} onChange={(photoSlots) => setPers({ photoSlots })} wall={hasFinishes(p) || p.category === "wall-photo-frames"} />
+          <CustomerChoices p={p} onChange={(v) => set("disabledOptions", v.length ? v : undefined)} />
           <Toggle
             on={p.personalisation.allowText}
             onChange={(v) => setPers({ allowText: v })}
@@ -256,18 +343,35 @@ export function ProductEditor({ init }: { init: EditorInit }) {
             title="Customers can add text"
             text="A name, date or message on the design."
           />
+          <Field label="" hint="The shape drawn round their design in the live preview while they personalise it.">
+            <SelectMenu label="Preview shape" value={p.personalisation.mockup} onChange={(v) => setPers({ mockup: v as MockupKind })} options={MOCKUPS} />
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Most a customer can order">
+            <Field label="Most one customer can order">
               <Stepper value={p.maxQuantity} min={1} max={500} onChange={(n) => set("maxQuantity", n)} />
             </Field>
-            <Field label="Days to make before dispatch">
+            <Field label="Days you need to make it">
               <Stepper value={p.dispatchDays} min={0} max={30} onChange={(n) => set("dispatchDays", n)} suffix={(n) => (n === 1 ? "day" : "days")} />
             </Field>
           </div>
         </Card>
 
-        {/* ───── shop details ───── */}
-        <Card title="In the shop" subtitle="Helps customers find it when they browse by occasion or person">
+        {/* ───── 5. 3D ───── */}
+        <ThreeDCard p={p} onChange={(v) => set("view3d", v)} />
+
+        {/* ───── 6. description ───── */}
+        <Card id="step-desc" step={6} optional done={steps[5].done} title="Description" subtitle="Shown on the product page. A short line is enough to start.">
+          <Field label="Short description" hint="One line under the name.">
+            <input className="input" value={p.shortDescription} onChange={(e) => set("shortDescription", e.target.value)} placeholder="e.g. Reveals your photo when filled with a hot drink" />
+          </Field>
+          <Field label="Full description">
+            <textarea className="input min-h-28 leading-relaxed" value={p.description} onChange={(e) => set("description", e.target.value)} placeholder="Material, size, care and anything customers ask about." />
+          </Field>
+          <ListField label="Highlights" hint="Short points shown with a tick." items={p.highlights} onChange={(v) => set("highlights", v)} placeholder="e.g. Dishwasher safe" />
+        </Card>
+
+        {/* ───── 7. where it shows ───── */}
+        <Card id="step-shop" step={7} optional done={steps[6].done} title="Where it shows in the shop" subtitle="The occasions and people it's a gift for, so customers find it when they shop that way.">
           <ChipField label="Occasions" options={OCCASIONS} value={p.occasions} onChange={(v) => set("occasions", v)} />
           <ChipField label="Great for" options={RECIPIENTS} value={p.recipients} onChange={(v) => set("recipients", v)} />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -279,6 +383,7 @@ export function ProductEditor({ init }: { init: EditorInit }) {
 
       {/* ───── preview + publish ───── */}
       <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
+        <StepList steps={steps} />
         <PreviewCard p={p} />
         <section className="rounded-3xl bg-white p-5 ring-1 ring-line">
           <div className="flex items-center justify-between gap-3">
@@ -294,19 +399,33 @@ export function ProductEditor({ init }: { init: EditorInit }) {
             </p>
           )}
           {!init.canSave && <p className="mt-3 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">{init.saveNote}</p>}
-          <div className="mt-4 grid gap-2">
-            <button type="button" disabled={saving || !init.canSave} onClick={() => save("published")} className="btn-primary w-full py-3 text-[15px]">
-              {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
-              {status === "published" ? "Save changes" : "Save & publish"}
-            </button>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" disabled={saving || !init.canSave} onClick={() => save("draft")} className="btn-outline">
-                Save as draft
-              </button>
-              <button type="button" disabled={saving || !init.canSave} onClick={() => save("hidden")} className="btn-outline">
-                Save hidden
-              </button>
+          {missing.length > 0 && (
+            <div className="mt-3 rounded-2xl bg-surface/70 px-3.5 py-3 text-sm">
+              <p className="font-semibold text-ink">Before you can publish:</p>
+              <ul className="mt-1.5 space-y-1">
+                {missing.map((x) => (
+                  <li key={x.id}>
+                    <button type="button" onClick={() => document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="text-left text-brand hover:underline">
+                      → {x.missing}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
+          )}
+          <div className="mt-4 grid gap-2">
+            <button type="button" disabled={saving || !init.canSave || missing.length > 0} onClick={() => save("published")} className="btn-primary w-full py-3 text-[15px]">
+              {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
+              {status === "published" ? "Save changes" : "Publish to the shop"}
+            </button>
+            <button type="button" disabled={saving || !init.canSave} onClick={() => save("draft")} className="btn-outline w-full">
+              {status === "draft" ? "Save draft" : "Save as a draft (not in the shop)"}
+            </button>
+            {status !== "hidden" && !init.isNew && (
+              <button type="button" disabled={saving || !init.canSave} onClick={() => save("hidden")} className="text-sm font-semibold text-muted hover:text-ink">
+                Hide it from the shop
+              </button>
+            )}
           </div>
           {!init.isNew && (
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4 text-sm">
@@ -376,13 +495,193 @@ export function ProductEditor({ init }: { init: EditorInit }) {
   );
 }
 
+/* ───────────── photo layouts ───────────── */
+
+const G = 0.025;
+/** the photo layouts a product can start with, as photo spaces (0–1 of the print) */
+const LAYOUTS: { id: string; label: string; slots: PhotoSlot[] }[] = [
+  { id: "text", label: "Name or text only", slots: [] },
+  { id: "1", label: "One photo", slots: [{ x: 0, y: 0, w: 1, h: 1 }] },
+  { id: "2", label: "2 side by side", slots: [0, 1].map((c) => ({ x: c / 2 + G / 2, y: G / 2, w: 1 / 2 - G, h: 1 - G })) },
+  {
+    id: "3",
+    label: "1 big + 2 small",
+    slots: [
+      { x: G / 2, y: G / 2, w: 0.62 - G, h: 1 - G },
+      { x: 0.62 + G / 2, y: G / 2, w: 0.38 - G, h: 0.5 - G },
+      { x: 0.62 + G / 2, y: 0.5 + G / 2, w: 0.38 - G, h: 0.5 - G },
+    ],
+  },
+  { id: "4", label: "Collage of 4", slots: gridOf(2, 2) },
+  { id: "6", label: "Collage of 6", slots: gridOf(3, 2) },
+  { id: "9", label: "Collage of 9", slots: gridOf(3, 3) },
+  { id: "12", label: "Collage of 12", slots: gridOf(4, 3) },
+];
+
+function gridOf(cols: number, rows: number): PhotoSlot[] {
+  return Array.from({ length: cols * rows }, (_, i) => ({ x: (i % cols) / cols + G / 2, y: Math.floor(i / cols) / rows + G / 2, w: 1 / cols - G, h: 1 / rows - G }));
+}
+
+/** the layout a set of photo spaces matches (by count; 3 is the big + 2 small one) */
+const layoutOf = (slots: PhotoSlot[]) => LAYOUTS.find((l) => l.slots.length === slots.length);
+
+/** the photo layout as little pictures: single photo, collages, or a name-only product */
+function LayoutPicker({ slots, onChange, wall }: { slots: PhotoSlot[]; onChange: (s: PhotoSlot[]) => void; wall: boolean }) {
+  const current = layoutOf(slots);
+  return (
+    <div>
+      <span className="mb-1 block text-sm font-semibold text-ink">Photo layout</span>
+      <span className="mb-2 block text-xs text-muted">
+        How many photos the customer adds, and how they sit.{wall ? " On frames and wall prints customers can still switch to another layout while they design." : ""}
+      </span>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {LAYOUTS.map((l) => {
+          const on = current?.id === l.id;
+          return (
+            <button
+              key={l.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(l.slots.map((x) => ({ ...x })))}
+              className={cn("flex flex-col items-center gap-2 rounded-2xl p-3 text-center ring-1 transition-colors", on ? "bg-brand-50 ring-2 ring-brand" : "bg-white ring-line hover:bg-surface/60")}
+            >
+              <svg viewBox="0 0 40 30" className="h-12 w-16" aria-hidden="true">
+                <rect x="0.5" y="0.5" width="39" height="29" rx="2.5" className={on ? "fill-white stroke-brand" : "fill-surface stroke-line"} strokeWidth="1" />
+                {l.slots.length === 0 ? (
+                  <>
+                    <rect x="8" y="11" width="24" height="3" rx="1.5" className={on ? "fill-brand" : "fill-muted/50"} />
+                    <rect x="12" y="17" width="16" height="2.5" rx="1.25" className={on ? "fill-brand/60" : "fill-muted/30"} />
+                  </>
+                ) : (
+                  l.slots.map((s, i) => <rect key={i} x={2 + s.x * 36} y={2 + s.y * 26} width={s.w * 36} height={s.h * 26} rx="1.2" className={on ? "fill-brand/70" : "fill-muted/35"} />)
+                )}
+              </svg>
+              <span className={cn("text-xs font-semibold", on ? "text-brand" : "text-ink")}>{l.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {!current && <p className="mt-2 text-xs text-muted">This product has its own layout of {slots.length} photos. Pick one above to change it.</p>}
+    </div>
+  );
+}
+
+/* ───────────── start from / choices ───────────── */
+
+/** what a product offers, in a few words (for the "Start from" cards) */
+function offerOf(tpl: Product) {
+  const pr = profileFor(tpl);
+  const bits: string[] = [];
+  if (pr.panels) bits.push("3 designable panels");
+  const photos = tpl.personalisation.photoSlots.length;
+  bits.push(photos === 0 ? "Name or text only" : photos === 1 ? "1 photo" : `${photos} photos`);
+  for (const g of pr.options.slice(0, 2)) bits.push(`${g.choices.length} ${g.label.toLowerCase()}`);
+  const td = threeDOf(tpl);
+  if (td.on) bits.push(`3D: ${td.label}`);
+  return bits;
+}
+
+/**
+ * The shop's products of the chosen kind, as cards: pick one and the new product works exactly like
+ * it — its designer (e.g. the 3-panel mug's), its choices, sizes and 3D.
+ */
+function StartFrom({ p, onPick }: { p: Product; onPick: (tpl: Product) => void }) {
+  const list = useMemo(() => builtInProducts.filter((x) => x.type.toLowerCase() === p.type.trim().toLowerCase()), [p.type]);
+  if (list.length < 2) return null;
+  return (
+    <div>
+      <span className="mb-1 block text-sm font-bold">Start from</span>
+      <span className="mb-2 block text-xs text-muted">Your shop has {list.length} kinds of {p.type.toLowerCase()}. Pick the one yours is like — it gets the same designer, choices and 3D.</span>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {list.map((tpl) => {
+          const on = p.basedOn === tpl.slug;
+          return (
+            <button
+              key={tpl.slug}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onPick(tpl)}
+              className={cn("flex items-center gap-3 rounded-2xl p-2.5 text-left ring-1 transition-colors", on ? "bg-brand-50 ring-2 ring-brand" : "bg-white ring-line hover:bg-surface/60")}
+            >
+              <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-surface">
+                {tpl.images[0] && <Image src={tpl.images[0]} alt="" fill sizes="64px" className="object-cover" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                  {tpl.name}
+                  {on && <Check className="size-4 shrink-0 text-brand" aria-hidden="true" />}
+                </span>
+                <span className="mt-0.5 block text-xs leading-snug text-muted">{offerOf(tpl).join(" · ")}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** the choices customers make on this product (colours, finishes…), each one can be switched off */
+function CustomerChoices({ p, onChange }: { p: Product; onChange: (off: string[]) => void }) {
+  const pr = useMemo(() => profileFor({ ...p, disabledOptions: undefined }), [p]);
+  const off = p.disabledOptions ?? [];
+  if (!pr.options.length && !pr.panels) return null;
+  return (
+    <div className="space-y-2">
+      <span className="block text-sm font-semibold text-ink">Choices customers make</span>
+      {pr.panels && (
+        <p className="rounded-2xl bg-brand-50 px-3.5 py-2.5 text-sm text-ink">
+          <b>Its own designer:</b> three panels round the mug, each one a photo, collage, calendar or message.
+        </p>
+      )}
+      {pr.options.map((g) => {
+        const on = !off.includes(g.id);
+        return (
+          <div key={g.id} className={cn("rounded-2xl p-3.5 ring-1", on ? "bg-white ring-line" : "bg-surface/60 ring-line")}>
+            <div className="flex items-center justify-between gap-3">
+              <span className={cn("text-sm font-semibold", on ? "text-ink" : "text-muted")}>{g.label}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={on}
+                aria-label={`Offer ${g.label}`}
+                onClick={() => onChange(on ? [...off, g.id] : off.filter((x) => x !== g.id))}
+                className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", on ? "bg-brand" : "bg-line")}
+              >
+                <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", on ? "left-[22px]" : "left-0.5")} />
+              </button>
+            </div>
+            {on && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {g.choices.map((c) => (
+                  <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink">
+                    {c.hex && <span className="size-3 rounded-full ring-1 ring-black/10" style={{ background: c.hex }} />}
+                    {c.label}
+                    {c.priceDelta ? <span className="text-muted">+₹{c.priceDelta}</span> : null}
+                  </span>
+                ))}
+              </div>
+            )}
+            {!on && <p className="mt-1 text-xs text-muted">Not offered — customers get the standard one.</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ───────────── 3D ───────────── */
 
 function ThreeDCard({ p, onChange }: { p: Product; onChange: (v: Product["view3d"]) => void }) {
   const auto = useMemo(() => autoModelOf(p), [p]);
   const on = p.view3d ? p.view3d.enabled : auto.on;
-  // switching on a product with no automatic model starts from the closest one
-  const guess = MODEL_CHOICES.find((m) => m.id === ({ mug: "mug", phone: "phone", keychain: "keychain", canvas: "canvas", acrylic: "acrylic" } as Record<string, string>)[p.personalisation.mockup]) ?? MODEL_CHOICES.find((m) => m.id === "frame")!;
+  // switching on a product with no automatic model starts from the model that looks most like it
+  const suggestion = useMemo(() => suggestModel(p), [p]);
+  const guess =
+    (suggestion && (MODEL_CHOICES.find((m) => m.id === suggestion.model && (m.look ?? "") === (suggestion.look ?? "")) ?? MODEL_CHOICES.find((m) => m.id === suggestion.model))) ??
+    MODEL_CHOICES.find((m) => m.id === ({ mug: "mug", phone: "phone", keychain: "keychain", canvas: "canvas", acrylic: "acrylic" } as Record<string, string>)[p.personalisation.mockup]) ??
+    MODEL_CHOICES.find((m) => m.id === "frame")!;
+  const nameOnly = p.personalisation.photoSlots.length === 0;
   const turnOn = () => onChange(auto.on ? undefined : { enabled: true, model: guess.id, look: guess.look });
   const chosen = p.view3d?.model ? `${p.view3d.model}|${p.view3d.look ?? ""}` : "auto";
   const pick = (id: string) => {
@@ -393,49 +692,106 @@ function ThreeDCard({ p, onChange }: { p: Product; onChange: (v: Product["view3d
     }
   };
 
+  const [picking, setPicking] = useState(false);
+  const [q, setQ] = useState("");
+  const current = chosen === "auto" ? undefined : MODEL_CHOICES.find((m) => `${m.id}|${m.look ?? ""}` === chosen);
+  const currentLabel = chosen === "auto" ? auto.label : (current?.label ?? guess.label);
+  const recommendedId = auto.on ? "auto" : `${guess.id}|${guess.look ?? ""}`;
+  const isRecommended = chosen === recommendedId;
+
+  if (nameOnly)
+    return (
+      <Card id="step-3d" step={5} optional done={false} title="3D view" subtitle="This product has no customer photo (only a name or text), so customers see a live preview of their text instead of a 3D model." >
+        <span className="sr-only">No 3D for name-only products</span>
+      </Card>
+    );
+
+  const term = q.trim().toLowerCase();
+  const groups = MODEL_GROUPS.map((g) => ({ ...g, items: MODEL_CHOICES.filter((m) => g.models.includes(m.id) && (!term || m.label.toLowerCase().includes(term))) })).filter((g) => g.items.length);
+
   return (
-    <section className="overflow-hidden rounded-3xl bg-white ring-1 ring-line">
-      {/* the big switch */}
+    <Card id="step-3d" step={5} optional done={on} title="3D view" subtitle="Let customers turn the product around, with their own photo on it. You can see it in the preview on the right.">
+      {/* the switch */}
       <button
         type="button"
         role="switch"
         aria-checked={on}
         onClick={() => (on ? onChange({ enabled: false }) : turnOn())}
-        className={cn(
-          "flex w-full items-center gap-4 p-5 text-left transition-colors sm:p-6",
-          on ? "bg-gradient-to-br from-brand-900 to-brand-700 text-white" : "bg-white hover:bg-surface/60",
-        )}
+        className={cn("flex w-full items-center gap-4 rounded-2xl p-4 text-left ring-1 transition-colors", on ? "bg-brand-50 ring-brand/30" : "bg-white ring-line hover:bg-surface/60")}
       >
-        <span className={cn("flex size-14 shrink-0 items-center justify-center rounded-2xl", on ? "bg-white/15" : "bg-brand-50 text-brand")}>
-          <Box className={cn("size-7", on && "animate-[spin_8s_linear_infinite]")} aria-hidden="true" />
+        <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", on ? "bg-brand text-white" : "bg-brand-50 text-brand")}>
+          <Box className="size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-heading text-lg font-bold">Show this product in 3D</span>
-          <span className={cn("block text-sm", on ? "text-white/75" : "text-muted")}>
-            {on ? "Customers can turn it around with their finger or mouse, with their own photos on it." : "Customers see the product photos only."}
-          </span>
+          <span className="block font-semibold text-ink">{on ? "3D view is on" : "3D view is off"}</span>
+          <span className="block text-sm text-muted">{on ? "Customers can turn it with their finger or mouse." : "Customers see your photos only. Switch on to add a 3D view."}</span>
         </span>
-        <span className={cn("relative h-8 w-14 shrink-0 rounded-full transition-colors", on ? "bg-brand-300" : "bg-line")}>
-          <span className={cn("absolute top-1 size-6 rounded-full bg-white shadow transition-all", on ? "left-7" : "left-1")} />
+        <span className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-brand" : "bg-line")}>
+          <span className={cn("absolute top-1 size-5 rounded-full bg-white shadow transition-all", on ? "left-6" : "left-1")} />
         </span>
       </button>
 
       {on && (
-        <div className="space-y-3 p-5 sm:p-6">
-          <p className="text-sm font-semibold text-ink">Which 3D model?</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {auto.on && <ModelTile active={chosen === "auto"} onClick={() => pick("auto")} title="Automatic" text={`${auto.label} · recommended`} Icon={Wand2} highlight />}
-            {MODEL_CHOICES.map((m) => {
-              const id = `${m.id}|${m.look ?? ""}`;
-              return <ModelTile key={id} active={chosen === id} onClick={() => pick(id)} title={m.label} />;
-            })}
+        <>
+          {/* the model in use, and a way to choose another */}
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface/60 px-4 py-3">
+            <Wand2 className="size-5 shrink-0 text-brand" aria-hidden="true" />
+            <p className="min-w-0 flex-1 text-sm">
+              Shown as: <b className="text-ink">{currentLabel}</b>
+              {isRecommended && <span className="ml-2 rounded-full bg-[#E7F6F1] px-2 py-0.5 text-xs font-bold text-[#11795C]">Recommended</span>}
+            </p>
+            {!isRecommended && (
+              <button type="button" onClick={() => pick(recommendedId)} className="text-sm font-semibold text-muted hover:text-ink">
+                Use recommended
+              </button>
+            )}
+            <button type="button" onClick={() => setPicking((v) => !v)} aria-expanded={picking} className="btn-outline px-4 py-2 text-sm">
+              {picking ? "Close" : "Choose a different model"}
+            </button>
           </div>
-          {!auto.on && <p className="text-xs text-muted">This kind of product has no automatic 3D model, so pick the one that looks closest.</p>}
-        </div>
+
+          {picking && (
+            <div className="space-y-4 rounded-2xl p-1">
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search models — mug, frame, cushion…" aria-label="Search 3D models" className="input" autoFocus />
+              {groups.map((g) => (
+                <div key={g.title}>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">{g.title}</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {g.items.map((m) => {
+                      const id = `${m.id}|${m.look ?? ""}`;
+                      return (
+                        <ModelTile
+                          key={id}
+                          active={chosen === id || (chosen === "auto" && auto.label === m.label)}
+                          onClick={() => {
+                            pick(id);
+                            setPicking(false);
+                            setQ("");
+                          }}
+                          title={m.label}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {!groups.length && <p className="text-sm text-muted">No model matches “{q}”.</p>}
+            </div>
+          )}
+        </>
       )}
-    </section>
+    </Card>
   );
 }
+
+/** the 3D models, grouped like the shop, so the list is easy to scan */
+const MODEL_GROUPS: { title: string; models: string[] }[] = [
+  { title: "Mugs & bottles", models: ["mug", "bottle"] },
+  { title: "Wall & frames", models: ["frame", "acrylic", "canvas", "calendar", "clock", "gallery", "nameplate"] },
+  { title: "Desk & home", models: ["desk-calendar", "board", "woodblock", "easel", "lamp", "penstand", "cushion", "coaster", "fabric", "ornament"] },
+  { title: "Phone & accessories", models: ["phone", "wallet", "keychain", "magnet", "tag", "box", "mousepad"] },
+  { title: "Paper, books & clothing", models: ["nameslip", "book", "paper", "puzzle", "tshirt"] },
+];
 
 function ModelTile({ active, onClick, title, text, Icon = Box, highlight }: { active: boolean; onClick: () => void; title: string; text?: string; Icon?: typeof Box; highlight?: boolean }) {
   return (
@@ -466,13 +822,27 @@ function ModelTile({ active, onClick, title, text, Icon = Box, highlight }: { ac
 function PreviewCard({ p }: { p: Product }) {
   const profile = useMemo(() => profileFor(p), [p]);
   const has3d = profile.views.includes("3d") && (!!profile.model3d || hasFinishes(p));
-  const size = p.sizes[0];
+  const own = p.sizes[0];
+  // when the product's size doesn't suit the chosen model yet (a new product, or a square size on a
+  // mug), preview it at the size, photo layout and sample text of a real product with that model
+  const ref = useMemo(() => modelReference(profile.model3d, profile.look), [profile.model3d, profile.look]);
+  const fits = !ref || (!!own && sizeFits(ref, own.widthIn, own.heightIn) && (profile.model3d !== "phone" || own.id === ref.phone || !ref.phone));
+  const size = fits ? own : { ...(own ?? { id: "", label: "", price: 0 }), id: ref!.phone ?? own?.id ?? "", widthIn: ref!.w, heightIn: ref!.h };
+  const slots = fits || !ref?.slots ? p.personalisation.photoSlots : ref.slots;
+  const template = useMemo(() => (profile.startTexts ? { background: profile.startBackground, decor: profile.startDecor, texts: profile.startTexts } : fits ? undefined : ref?.template), [profile, fits, ref]);
   const ok = has3d && !!size && size.widthIn > 0 && size.heightIn > 0;
-  const art = useSampleArt(ok, (profile.startPhotos ?? 1) >= 2, ok ? size.widthIn / size.heightIn : 1, p.personalisation.photoSlots);
-  const key = `${profile.model3d}-${profile.look}-${size?.widthIn}-${size?.heightIn}-${p.personalisation.photoSlots.length}`;
+  const sample = useSampleArt(ok, (profile.startPhotos ?? 1) >= 2, ok ? size.widthIn / size.heightIn : 1, slots, template);
+  // your main product photo goes on the model as soon as there is one; the sample photos stay one click away
+  const mine = p.images[0];
+  const [useSample, setUseSample] = useState(false);
+  const showMine = !!mine && !useSample;
+  // your photos arranged in the chosen layout (2 side by side, collages…), so the preview changes with it
+  const arranged = useArrangedPhotos(showMine && ok && slots.length > 1 ? p.images : [], slots, ok ? size.widthIn / size.heightIn : 1);
+  const art = showMine ? (slots.length > 1 ? arranged : mine) : sample;
+  const key = `${profile.model3d}-${profile.look}-${size?.widthIn}-${size?.heightIn}-${slots.length}-${showMine ? (arranged ?? mine) : "sample"}`;
 
   return (
-    <section className="overflow-hidden rounded-3xl bg-white ring-1 ring-line">
+    <section id="product-preview" className="scroll-mt-6 overflow-hidden rounded-3xl bg-white ring-1 ring-line">
       <div className="relative aspect-square bg-surface">
         {!has3d ? (
           p.images[0] ? (
@@ -487,8 +857,8 @@ function PreviewCard({ p }: { p: Product }) {
             key={key}
             art={art}
             {...viewerLook(profile, defaultOptions(profile), hasFinishes(p) ? defaultFinish(p.personalisation.mockup) : undefined)}
-            slots={p.personalisation.photoSlots}
-            phone={profile.id === "phone" ? size.id : undefined}
+            slots={slots}
+            phone={profile.model3d === "phone" ? size.id : undefined}
             sides={profile.startPhotos ?? 1}
             sideButtons={false}
             w={size.widthIn}
@@ -500,10 +870,24 @@ function PreviewCard({ p }: { p: Product }) {
         <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-brand-900 shadow-soft ring-1 ring-line">
           {has3d ? "Live 3D preview · drag to turn" : "Main photo"}
         </span>
+        {has3d && ok && mine && (
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 rounded-full bg-white/90 p-1 text-xs font-semibold shadow-soft ring-1 ring-line" role="group" aria-label="Photo on the model">
+            {[
+              { on: showMine, label: p.images.length > 1 && slots.length > 1 ? "Your photos" : "Your photo", sample: false },
+              { on: !showMine, label: "Sample photos", sample: true },
+            ].map((b) => (
+              <button key={b.label} type="button" aria-pressed={b.on} onClick={() => setUseSample(b.sample)} className={cn("whitespace-nowrap rounded-full px-3 py-1 transition-colors", b.on ? "bg-brand text-white" : "text-ink hover:bg-surface")}>
+                {b.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="px-5 py-4">
         <p className="truncate font-heading font-bold text-brand-900">{p.name || "Untitled product"}</p>
-        <p className="text-sm text-muted">{has3d ? "This is how customers will see it, with sample photos." : "3D is off for this product."}</p>
+        <p className="text-sm text-muted">
+          {!has3d ? "3D is off for this product." : showMine ? (slots.length > 1 ? `Your photos arranged in the ${slots.length}-photo layout. Customers will see their own photos here.` : "Your main photo on the model. Customers will see their own photos here.") : mine ? "Shown with sample photos, as a customer's design would look." : "Shown with sample photos. Add a photo above to see it on the model."}
+        </p>
       </div>
     </section>
   );
@@ -573,7 +957,7 @@ function PhotosCard({
   };
 
   return (
-    <Card title="Photos" subtitle="The first photo is the one shown in the shop. Use clear, bright product photos.">
+    <Card id="step-photos" step={2} done={images.length > 0} title="Photos" subtitle="Clear, bright photos of the product. The first one is shown in the shop — use the arrows to reorder.">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {images.map((src, i) => (
           <figure key={src} className="group relative aspect-square overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
@@ -658,11 +1042,11 @@ function MiniButton({ label, onClick, Icon, disabled, danger }: { label: string;
 
 /* ───────────── sizes ───────────── */
 
-function SizesCard({ p, setP }: { p: Product; setP: React.Dispatch<React.SetStateAction<Product>> }) {
+function SizesCard({ p, setP, done }: { p: Product; setP: React.Dispatch<React.SetStateAction<Product>>; done: boolean }) {
   const setSize = (i: number, patch: Partial<SizeOption>) => setP((x) => ({ ...x, sizes: x.sizes.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
   const num = (v: string) => (v === "" ? 0 : Number(v));
   return (
-    <Card title="Sizes & prices" subtitle="Each size customers can choose, with its print area in inches and its price in ₹">
+    <Card id="step-sizes" step={3} done={done} title="Sizes & prices" subtitle="Each size customers can choose. Width and height are the area your print covers, in inches.">
       <div className="space-y-3">
         {p.sizes.map((s, i) => (
           <div key={i} className="grid grid-cols-2 gap-3 rounded-2xl bg-surface/60 p-3 sm:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))_auto] sm:items-end">
@@ -678,7 +1062,7 @@ function SizesCard({ p, setP }: { p: Product; setP: React.Dispatch<React.SetStat
             <Field label="Price ₹" small>
               <input className="input tabular-nums" type="number" min={0} value={s.price || ""} onChange={(e) => setSize(i, { price: num(e.target.value) })} />
             </Field>
-            <Field label="Was ₹" small>
+            <Field label="Old price ₹" small>
               <input className="input tabular-nums" type="number" min={0} placeholder="optional" value={s.mrp || ""} onChange={(e) => setSize(i, { mrp: e.target.value === "" ? undefined : num(e.target.value) })} />
             </Field>
             <button
@@ -724,14 +1108,69 @@ function SizesCard({ p, setP }: { p: Product; setP: React.Dispatch<React.SetStat
 
 /* ───────────── small building blocks ───────────── */
 
-function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+function Card({ title, subtitle, children, id, step, optional, done }: { title: string; subtitle?: string; children: React.ReactNode; id?: string; step?: number; optional?: boolean; done?: boolean }) {
   return (
-    <section className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-line sm:p-6">
-      <div>
-        <h2 className="font-heading text-lg font-bold text-brand-900">{title}</h2>
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+    <section id={id} className="scroll-mt-6 space-y-4 rounded-3xl bg-white p-5 ring-1 ring-line sm:p-6">
+      <div className="flex items-start gap-3">
+        {step !== undefined && (
+          <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold", done ? "bg-[#11795C] text-white" : "bg-brand-50 text-brand")} aria-hidden="true">
+            {done ? <Check className="size-4" /> : step}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 className="flex flex-wrap items-center gap-2 font-heading text-lg font-bold text-brand-900">
+            {title}
+            {step !== undefined && <span className={cn("rounded-full px-2 py-0.5 font-sans text-[11px] font-bold uppercase tracking-wide", optional ? "bg-surface text-muted" : "bg-amber-50 text-amber-800")}>{optional ? "Optional" : "Required"}</span>}
+          </h2>
+          {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+        </div>
       </div>
       {children}
+    </section>
+  );
+}
+
+export interface EditorStep {
+  id: string;
+  title: string;
+  optional?: boolean;
+  done: boolean;
+  /** what's still needed, in plain words */
+  missing?: string;
+}
+
+/** the steps down the page, with a tick for each one done; click one to jump to it */
+function StepList({ steps }: { steps: EditorStep[] }) {
+  const required = steps.filter((x) => !x.optional);
+  const doneCount = required.filter((x) => x.done).length;
+  return (
+    <section className="rounded-3xl bg-white p-5 ring-1 ring-line">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-heading text-lg font-bold text-brand-900">Your progress</h2>
+        <span className="text-sm font-semibold text-muted">
+          {doneCount} of {required.length} required
+        </span>
+      </div>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface">
+        <div className="h-full rounded-full bg-[#11795C] transition-all" style={{ width: `${(doneCount / required.length) * 100}%` }} />
+      </div>
+      <ol className="mt-4 space-y-1">
+        {steps.map((x, i) => (
+          <li key={x.id}>
+            <button
+              type="button"
+              onClick={() => document.getElementById(x.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm hover:bg-surface"
+            >
+              <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold", x.done ? "bg-[#11795C] text-white" : "bg-surface text-muted ring-1 ring-line")}>
+                {x.done ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
+              </span>
+              <span className={cn("min-w-0 flex-1", x.done ? "text-muted" : "font-semibold text-ink")}>{x.title}</span>
+              {x.optional && !x.done && <span className="text-xs text-muted">optional</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

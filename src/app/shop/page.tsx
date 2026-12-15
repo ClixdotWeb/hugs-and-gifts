@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { getCarouselData } from "@/data/category-carousel";
+import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Shop by Category",
@@ -10,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 /** Shareable category browser: /shop?category=<slug> opens that category directly. */
-export default function ShopPage() {
-  const carousel = getCarouselData(12);
+export default async function ShopPage() {
+  const carousel = getCarouselData(12, await getCatalog());
   return (
     <div className="container-x pb-10">
       <Breadcrumbs items={[{ name: "Shop" }]} />

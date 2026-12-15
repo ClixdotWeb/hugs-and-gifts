@@ -47,7 +47,21 @@ export type Model3D =
   | "frame"
   | "gallery"
   | "woodblock"
-  | "easel";
+  | "easel"
+  | "cushion"
+  | "coaster"
+  | "magnet"
+  | "mousepad"
+  | "book"
+  | "paper"
+  | "puzzle"
+  | "tshirt"
+  | "lamp"
+  | "ornament"
+  | "tag"
+  | "fabric"
+  | "penstand"
+  | "box";
 
 export interface ProductProfile {
   id: "name" | "wall" | "wall-set" | "mug" | "bottle" | "apparel" | "phone" | "cushion" | "keychain" | "book" | "prints" | "stationery" | "lamp" | "desk-acrylic" | "desk-canvas" | "simple";
@@ -194,8 +208,10 @@ const SIMPLE: Omit<ProductProfile, "id"> = {
  * What a product offers (views, options, 3D model…). The 3D view follows the product's kind
  * unless the dashboard turned it off or picked another model (product.view3d).
  */
-export function profileFor(p: Pick<Product, "slug" | "category" | "personalisation"> & { view3d?: Product["view3d"] }): ProductProfile {
-  const pr = baseProfile(p);
+export function profileFor(p: Pick<Product, "slug" | "category" | "personalisation"> & { view3d?: Product["view3d"]; type?: string; basedOn?: string; disabledOptions?: string[] }): ProductProfile {
+  // a product set up "like" a built-in one works exactly like it (designer, options, 3D build)
+  const base = baseProfile(p.basedOn ? { ...p, slug: p.basedOn } : p);
+  const pr = p.disabledOptions?.length ? { ...base, options: base.options.filter((g) => !p.disabledOptions!.includes(g.id)) } : base;
   const v = p.view3d;
   if (!v) return pr;
   if (!v.enabled) {
@@ -203,6 +219,9 @@ export function profileFor(p: Pick<Product, "slug" | "category" | "personalisati
     return { ...pr, views: views.length ? views : ["product"], model3d: undefined, look: undefined };
   }
   if (v.model) return { ...pr, views: ["3d", ...pr.views.filter((x) => x !== "3d" && x !== "product")], model3d: v.model as Model3D, look: v.look ?? (v.model === pr.model3d ? pr.look : undefined) };
+  if (pr.views.includes("3d") && (pr.model3d || pr.id === "wall")) return pr;
+  const guess = suggestModel(p);
+  if (guess) return { ...pr, views: ["3d", ...pr.views.filter((x) => x !== "3d" && x !== "product")], model3d: guess.model, look: guess.look };
   return pr.views.includes("3d") ? pr : { ...pr, views: ["3d", ...pr.views] };
 }
 
@@ -228,7 +247,84 @@ export const MODEL_CHOICES: { id: Model3D; look?: string; label: string }[] = [
   { id: "gallery", label: "Gallery wall" },
   { id: "woodblock", label: "Wood block" },
   { id: "easel", label: "Mini easel" },
+  { id: "cushion", look: "square", label: "Cushion" },
+  { id: "cushion", look: "neck", label: "Neck pillow" },
+  { id: "coaster", look: "round", label: "Round coasters" },
+  { id: "coaster", look: "square", label: "Square coasters" },
+  { id: "magnet", look: "flat", label: "Fridge magnet" },
+  { id: "magnet", look: "acrylic", label: "Acrylic magnet" },
+  { id: "magnet", look: "tile", label: "Photo tile" },
+  { id: "magnet", look: "grip", label: "Phone grip" },
+  { id: "magnet", look: "badge", label: "Pin badge" },
+  { id: "mousepad", label: "Mouse pad" },
+  { id: "book", look: "photobook", label: "Photo book" },
+  { id: "book", look: "notebook", label: "Notebook" },
+  { id: "paper", look: "letterhead", label: "Letterheads" },
+  { id: "paper", look: "pad", label: "Pad / bill book" },
+  { id: "paper", look: "cards", label: "Visiting cards" },
+  { id: "paper", look: "envelope", label: "Envelopes" },
+  { id: "paper", look: "stickers", label: "Stickers" },
+  { id: "puzzle", label: "Jigsaw puzzle" },
+  { id: "tshirt", look: "tee", label: "T-shirt" },
+  { id: "tshirt", look: "polo", label: "Polo T-shirt" },
+  { id: "lamp", look: "moon", label: "Moon lamp" },
+  { id: "lamp", look: "illusion", label: "LED acrylic lamp" },
+  { id: "ornament", label: "Ornament" },
+  { id: "tag", look: "luggage", label: "Luggage tag" },
+  { id: "tag", look: "charm", label: "Car hanging charm" },
+  { id: "fabric", look: "blanket", label: "Blanket / bedsheet" },
+  { id: "fabric", look: "sunshade", label: "Car sun shade" },
+  { id: "penstand", label: "Pen stand" },
+  { id: "box", look: "tiffin", label: "Tiffin box" },
+  { id: "box", look: "hamper", label: "Gift box / hamper" },
+  { id: "box", look: "earbuds", label: "Earbuds case" },
+  { id: "box", look: "holder", label: "Wall charging holder" },
 ];
+
+/**
+ * The model that looks most like a product that has no automatic 3D view (cushions, coasters,
+ * stationery…), from its type and name. Used when 3D is switched on in the dashboard, so the
+ * product is never shown as a plain flat board.
+ */
+export function suggestModel(p: Pick<Product, "slug" | "personalisation"> & { type?: string; category?: string }): { model: Model3D; look?: string } | undefined {
+  const t = `${p.type ?? ""} ${p.slug}`.toLowerCase();
+  const has = (...words: string[]) => words.some((x) => t.includes(x));
+  if (has("neck")) return { model: "cushion", look: "neck" };
+  if (has("cushion", "pillow")) return { model: "cushion", look: "square" };
+  if (has("coaster")) return { model: "coaster", look: "round" };
+  if (has("acrylic") && has("magnet")) return { model: "magnet", look: "acrylic" };
+  if (has("magnet")) return { model: "magnet", look: "flat" };
+  if (has("tile")) return { model: "magnet", look: "tile" };
+  if (has("grip", "popsocket")) return { model: "magnet", look: "grip" };
+  if (has("badge", "pin")) return { model: "magnet", look: "badge" };
+  if (has("mouse")) return { model: "mousepad" };
+  if (has("notebook", "diary", "journal")) return { model: "book", look: "notebook" };
+  if (has("photo book", "story", "book-")) return has("bill", "receipt", "voucher") ? { model: "paper", look: "pad" } : { model: "book", look: "photobook" };
+  if (has("envelope")) return { model: "paper", look: "envelope" };
+  if (has("visiting", "business card")) return { model: "paper", look: "cards" };
+  if (has("sticker", "label")) return { model: "paper", look: "stickers" };
+  if (has("pad", "bill", "receipt", "voucher")) return { model: "paper", look: "pad" };
+  if (has("letterhead", "stationery")) return { model: "paper", look: "letterhead" };
+  if (has("puzzle")) return { model: "puzzle" };
+  if (has("polo")) return { model: "tshirt", look: "polo" };
+  if (has("t-shirt", "tshirt", "tee")) return { model: "tshirt", look: "tee" };
+  if (has("moon")) return { model: "lamp", look: "moon" };
+  if (has("lamp", "illusion")) return { model: "lamp", look: "illusion" };
+  if (has("ornament", "christmas")) return { model: "ornament" };
+  if (has("luggage")) return { model: "tag", look: "luggage" };
+  if (has("car hanging", "charm", "hanging")) return { model: "tag", look: "charm" };
+  if (has("sun shade", "sun-shade", "sunshade")) return { model: "fabric", look: "sunshade" };
+  if (has("blanket", "bedsheet", "throw")) return { model: "fabric", look: "blanket" };
+  if (has("pen stand", "pen-stand", "organiser")) return { model: "penstand" };
+  if (has("tiffin", "lunch")) return { model: "box", look: "tiffin" };
+  if (has("earbuds", "airpods")) return { model: "box", look: "earbuds" };
+  if (has("charging", "holder")) return { model: "box", look: "holder" };
+  if (has("hamper", "kit", "gift box")) return { model: "box", look: "hamper" };
+  if (has("canvas")) return { model: "canvas" };
+  if (has("frame")) return { model: "frame", look: "moulding" };
+  if (has("mug")) return { model: "mug", look: "straight" };
+  return undefined;
+}
 
 function baseProfile(p: Pick<Product, "slug" | "category" | "personalisation">): ProductProfile {
   const m = p.personalisation.mockup;

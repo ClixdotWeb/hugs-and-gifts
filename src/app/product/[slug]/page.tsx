@@ -22,6 +22,7 @@ import { fromMrp, fromPrice, getProduct, products } from "@/data/products";
 import type { Product } from "@/data/types";
 import { getCatalog } from "@/lib/catalog";
 import { formatDate } from "@/lib/format";
+import { getShopReviews } from "@/lib/shop-reviews";
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -67,7 +68,8 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
   const product = getProduct(slug, catalog);
   if (!product) notFound();
   const category = getCategory(product.category)!;
-  const reviews = reviewsFor(product);
+  // reviews added in the dashboard come first
+  const reviews: (ReturnType<typeof reviewsFor>[number] & { reply?: string })[] = [...(await getShopReviews(product.slug)), ...reviewsFor(product)];
   const faqs = faqsFor(product);
   const related = catalog.filter((p) => p.id !== product.id && (p.category === product.category || p.type === product.type)).slice(0, 10);
 
@@ -173,7 +175,7 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
             <h2 id="reviews-heading" className="section-title mb-3">
               Customer reviews
             </h2>
-            {product.reviewCount > 0 ? <ReviewSummary product={product} /> : <p className="rounded-2xl bg-surface p-4 text-sm text-muted">No reviews yet. Be the first to share how yours turned out.</p>}
+            {product.reviewCount > 0 ? <ReviewSummary product={product} /> : reviews.length > 0 ? null : <p className="rounded-2xl bg-surface p-4 text-sm text-muted">No reviews yet. Be the first to share how yours turned out.</p>}
             <ul className="mt-4 space-y-4">
               {reviews.map((r, i) => (
                 <li key={i} className="border-b border-line pb-4">
@@ -185,6 +187,7 @@ async function ProductContent({ params }: Pick<PageProps<"/product/[slug]">, "pa
                   <p className="mt-1 text-xs text-muted">
                     {r.author} · Verified buyer · <time dateTime={r.date}>{formatDate(r.date)}</time>
                   </p>
+                  {r.reply && <p className="mt-2 rounded-xl bg-surface px-3 py-2 text-sm"><b>Reply from us:</b> {r.reply}</p>}
                 </li>
               ))}
             </ul>

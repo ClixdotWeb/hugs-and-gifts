@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCatalog } from "@/lib/catalog";
+import { pricingConfigOf } from "@/lib/pricing-config";
 import { priceCartOnServer, type PricingLine } from "@/lib/server-pricing";
+import { getStoreConfig } from "@/lib/store-config";
 
 /**
  * Creates a Razorpay order — TEST MODE ONLY.
@@ -24,7 +26,7 @@ export async function POST(req: NextRequest) {
 
   let totals;
   try {
-    totals = priceCartOnServer({ ...body, payment: "online", catalog: await getCatalog() });
+    totals = priceCartOnServer({ ...body, payment: "online", catalog: await getCatalog(), config: pricingConfigOf(await getStoreConfig()) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }

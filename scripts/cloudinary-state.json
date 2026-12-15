@@ -2,10 +2,25 @@
  "cloud": "slzv1rui",
  "folder": "hugs-and-gifts/site",
  "files": {
+  "/brand/logo-no-tm-white.png": {
+   "id": "hugs-and-gifts/site/brand/logo-no-tm-white",
+   "v": 1797309489,
+   "hash": "73fc7cc39aa0720613b777ee16579c9e17e7a3c7"
+  },
+  "/brand/logo-no-tm.png": {
+   "id": "hugs-and-gifts/site/brand/logo-no-tm",
+   "v": 1797309490,
+   "hash": "687b34131d959c60b6e8371d017f0cbcd8137ef6"
+  },
   "/brand/logo.png": {
    "id": "hugs-and-gifts/site/brand/logo",
    "v": 1797052039,
    "hash": "1ca4e7d34ee8a0565acb010bd7850785be7cc197"
+  },
+  "/brand/mark-white.png": {
+   "id": "hugs-and-gifts/site/brand/mark-white",
+   "v": 1797309490,
+   "hash": "ea96bb6ee9bbe20d94f0aabd54d87bdff07d35e7"
   },
   "/envelope/blue/closed-body.webp": {
    "id": "hugs-and-gifts/site/envelope/blue/closed-body",
@@ -56,6 +71,16 @@
    "id": "hugs-and-gifts/site/envelope/pocket",
    "v": 1797052041,
    "hash": "915559354953f30f0ac397b08cc2823f9c22beb5"
+  },
+  "/models/tshirt-back.png": {
+   "id": "hugs-and-gifts/site/models/tshirt-back",
+   "v": 1797309491,
+   "hash": "648e6fac2fddd5837878c15e92fe7efdced25577"
+  },
+  "/models/tshirt-front.png": {
+   "id": "hugs-and-gifts/site/models/tshirt-front",
+   "v": 1797309491,
+   "hash": "25abd71b6d8f5cb1c14e989895b18890cc861ae6"
   },
   "/pictures/canvas/back.webp": {
    "id": "hugs-and-gifts/site/pictures/canvas/back",
@@ -261,6 +286,11 @@
    "id": "hugs-and-gifts/site/pictures/samples/family-9",
    "v": 1797052046,
    "hash": "1739c25c24d16afc43a6a5567b68ec0dbbcc0560"
+  },
+  "/pictures/tshrt.jpg": {
+   "id": "hugs-and-gifts/site/pictures/tshrt",
+   "v": 1797309490,
+   "hash": "734c7570f0a0567527730ca83a12f1746e94a515"
   },
   "/placeholders/3d-illusion-name-lamp-1.webp": {
    "id": "hugs-and-gifts/site/placeholders/3d-illusion-name-lamp-1",
@@ -601,6 +631,11 @@
    "id": "hugs-and-gifts/site/placeholders/category-mobile-accessories",
    "v": 1797052054,
    "hash": "c3c9d96be65c096a0cfdd146fdec48e10d844757"
+  },
+  "/placeholders/category-mugs-drinkware.webp": {
+   "id": "hugs-and-gifts/site/placeholders/category-mugs-drinkware",
+   "v": 1797309490,
+   "hash": "6cbda06991373475e7db4f73dc6447dc513ca4d0"
   },
   "/placeholders/category-new-in.webp": {
    "id": "hugs-and-gifts/site/placeholders/category-new-in",

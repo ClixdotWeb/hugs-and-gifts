@@ -46,6 +46,7 @@ async function Products() {
       source,
       threeD: td.on,
       threeDLabel: td.label,
+      nameOnly: p.personalisation.photoSlots.length === 0,
       updatedAt,
     };
   });

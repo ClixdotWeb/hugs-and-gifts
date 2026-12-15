@@ -41,7 +41,7 @@ const TYPE_GROUPS: Record<string, { label: string; hint: string; categories: str
   wall: { label: "Wall art & frames", hint: "Canvases, frames and wall art", categories: ["wall-decoratives", "wall-photo-frames"] },
   desk: { label: "Desk & table-top", hint: "Lamps, calendars and stands", categories: ["desk-decoratives"] },
   albums: { label: "Albums & prints", hint: "Photo books and prints", categories: ["photo-albums-prints"] },
-  home: { label: "Mugs, cushions & home", hint: "Mugs, cushions and more", categories: ["home-decoratives"] },
+  home: { label: "Mugs, cushions & home", hint: "Mugs, cushions and more", categories: ["home-decoratives", "mugs-drinkware"] },
   wear: { label: "Wearables & bags", hint: "T-shirts, caps and totes", categories: ["fashion-accessories"] },
   tech: { label: "Phone & tech", hint: "Cases and accessories", categories: ["mobile-accessories"] },
   car: { label: "Car & keychains", hint: "Car charms and keychains", categories: ["car-accessories"] },

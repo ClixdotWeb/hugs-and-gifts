@@ -95,6 +95,7 @@ interface Seed {
   name: string;
   category: string;
   subcategory: string;
+  extraCategories?: string[];
   type: string;
   short: string;
   long: string;
@@ -125,6 +126,7 @@ function p(s: Seed): Product {
     name: s.name,
     category: s.category,
     subcategory: s.subcategory,
+    extraCategories: s.extraCategories,
     type: s.type,
     shortDescription: s.short,
     description: s.long,
@@ -604,8 +606,8 @@ export const products: Product[] = [
   p({
     slug: "magic-photo-cup",
     name: "Magic Photo Cup",
-    category: "home-decoratives",
-    subcategory: "mugs",
+    category: "mugs-drinkware",
+    subcategory: "magic-mugs",
     type: "Mug",
     short: "Sparkly black when it's cold — pour in something hot and your photo appears.",
     long: "A heat-sensitive sparkle coating hides your photos and message. Pour in tea or coffee and the colour melts away to reveal them, then returns as the cup cools. Finished with a heart-shaped handle and a white glazed inside. Hand-wash to keep the magic lasting.",
@@ -622,8 +624,8 @@ export const products: Product[] = [
   p({
     slug: "magic-colour-change-mug",
     name: "Colour-Reveal Photo Mug",
-    category: "home-decoratives",
-    subcategory: "mugs",
+    category: "mugs-drinkware",
+    subcategory: "magic-mugs",
     type: "Mug",
     short: "Looks like a plain coloured mug — pour in something hot and your photo appears.",
     long: "Heat-sensitive coating reveals your design as the mug warms up. A small surprise every morning. Hand-wash to keep the effect lasting.",
@@ -640,8 +642,8 @@ export const products: Product[] = [
   p({
     slug: "classic-white-photo-mug",
     name: "Classic White Photo Mug",
-    category: "home-decoratives",
-    subcategory: "mugs",
+    category: "mugs-drinkware",
+    subcategory: "photo-mugs",
     type: "Mug",
     short: "A sturdy ceramic mug printed with your photo and message.",
     long: "Dishwasher- and microwave-safe ceramic with a bright white glaze. Print on one side, both sides, or a full wrap.",
@@ -1099,6 +1101,7 @@ export const products: Product[] = [
     name: "Kids' Steel Water Bottle",
     category: "kids-zone",
     subcategory: "kids-bottles",
+    extraCategories: ["mugs-drinkware"],
     type: "Bottle",
     short: "A leak-proof 500 ml steel bottle with their photo and name.",
     long: "Double-wall insulated, so drinks stay cool through the school day. BPA-free flip-top lid with a carry loop.",
@@ -1375,6 +1378,7 @@ export const products: Product[] = [
     name: "Branded Steel Bottle",
     category: "business-needs",
     subcategory: "corporate-gifts",
+    extraCategories: ["mugs-drinkware"],
     type: "Bottle",
     short: "A 750 ml insulated bottle with your logo, ideal for teams.",
     long: "Keeps drinks cold for 24 hours or hot for 12. Your logo is printed in a durable powder-coat-safe ink.",
@@ -1689,8 +1693,8 @@ export const products: Product[] = [
   p({
     slug: "photo-phone-charging-holder",
     name: "Photo Phone Charging Holder",
-    category: "home-decoratives",
-    subcategory: "home-gifts",
+    category: "mobile-accessories",
+    subcategory: "phone-stands",
     type: "Charging Holder",
     short: "A wall pocket that holds your phone while it charges, printed with your photo.",
     long: "Sticks to the wall beside a socket, with a slot for the cable. Printed on scratch-resistant acrylic.",
@@ -1705,8 +1709,8 @@ export const products: Product[] = [
   p({
     slug: "photo-luggage-tags",
     name: "Photo Luggage Tags (Set of 2)",
-    category: "home-decoratives",
-    subcategory: "home-gifts",
+    category: "fashion-accessories",
+    subcategory: "travel-accessories",
     type: "Luggage Tag",
     short: "Spot your bag on the belt: two tags with your photo and contact details.",
     long: "Printed on tough PVC with a leatherette strap. Add your name and phone number on the back.",
@@ -1723,8 +1727,8 @@ export const products: Product[] = [
   p({
     slug: "photo-sipper-bottle",
     name: "Photo Sipper Bottle",
-    category: "home-decoratives",
-    subcategory: "home-gifts",
+    category: "mugs-drinkware",
+    subcategory: "bottles",
     type: "Sipper",
     short: "A steel sipper with your photo all the way round. Keeps drinks cold for hours.",
     long: "Double-walled steel, 600 ml, with a flip-top sipper lid. Your photo is printed around the bottle.",
@@ -2014,8 +2018,8 @@ export const products: Product[] = [
   p({
     slug: "story-panel-photo-mug",
     name: "Story Panel Photo Mug",
-    category: "home-decoratives",
-    subcategory: "mugs",
+    category: "mugs-drinkware",
+    subcategory: "photo-mugs",
     type: "Mug",
     short: "Three panels, your story: pick a photo, collage, calendar or message for each side.",
     long: "Design the whole wrap of a glossy ceramic mug, panel by panel. Choose what goes on the left side, the front and the right side — a favourite photo, a collage of up to four photos, a calendar with your special day marked by a heart, or a heartfelt message. Pick a background and an accent colour, see it turn in 3D as you go, and we print it edge to edge.",
@@ -2045,7 +2049,7 @@ export function productsInCategory(slug: string, list: Product[] = products): Pr
     case "gifting":
       return list.filter((p) => p.occasions.some((o) => o !== "corporate"));
     default:
-      return list.filter((p) => p.category === slug);
+      return list.filter((p) => p.category === slug || p.extraCategories?.includes(slug));
   }
 }
 

@@ -203,6 +203,8 @@ function useArtCanvas(url: string, aspect: number, targetLong: number) {
     if (!targetLong) return;
     let live = true;
     const img = new Image();
+    // photos uploaded in the dashboard come from Cloudinary: load them with CORS so they can be drawn into a 3D texture
+    if (/^https?:/.test(url)) img.crossOrigin = "anonymous";
     img.onload = () => {
       if (!live) return;
       // sized to the pixels the print covers on screen, so the GPU shows it about 1:1 (sharp, no blur
@@ -2145,13 +2147,1293 @@ function PlainModel({ art, w, h }: { art: HTMLCanvasElement; w: number; h: numbe
   );
 }
 
+/* ═════════════════════ everyday gifts (cushions, coasters, stationery, apparel…) ═════════════════════ */
+
+/** a U-shaped neck pillow's centre-line radius and tube radius for a print w × h (inches) */
+function neckDims(w: number, h: number) {
+  // about 12 in across with a 4 in thick tube and a 4 in opening, like a real travel pillow
+  const R = Math.max(4, w / (1.35 * Math.PI));
+  return { R, tube: Math.max(1.7, Math.min(R * 0.47, h * 0.45)) };
+}
+
+/** projects a geometry's texture straight from the front (x, y), so a photo reads flat across it */
+function frontUV(g: THREE.BufferGeometry, half: number) {
+  const p = g.attributes.position;
+  const uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * half) + 0.5, p.getY(i) / (2 * half) + 0.5);
+  uv.needsUpdate = true;
+  return g;
+}
+
+/**
+ * A printed layer over a curved soft surface: the photo is projected from the front and fades out
+ * where the surface turns away, so it never smears along the sides (vertex alpha from the normal).
+ */
+function frontDecal(g: THREE.BufferGeometry, half: number) {
+  const d = frontUV(g.clone(), half);
+  d.computeVertexNormals();
+  const n = d.attributes.normal;
+  const col = new Float32Array(n.count * 4);
+  for (let i = 0; i < n.count; i++) {
+    const a = Math.min(1, Math.max(0, (n.getZ(i) - 0.12) / 0.5));
+    col.set([1, 1, 1, a * a * (3 - 2 * a)], i * 4);
+  }
+  d.setAttribute("color", new THREE.BufferAttribute(col, 4));
+  return d;
+}
+
+/** soft fabric: a fine knit normal, velvety sheen, no plastic shine */
+function fabricMat(opts: { map?: THREE.Texture; color?: string; w: number; h: number; side?: THREE.Side }) {
+  return new THREE.MeshPhysicalMaterial({
+    map: opts.map ?? null,
+    color: opts.color ?? "#ffffff",
+    roughness: 0.88,
+    sheen: 0.8,
+    sheenRoughness: 0.55,
+    sheenColor: new THREE.Color("#ffffff"),
+    // a fine knit, about 20 threads per inch: it softens the light like cloth without drawing a grid
+    normalMap: normalTex(64, (x, y) => 0.5 * Math.sin(x * Math.PI * 8) * Math.cos(y * Math.PI * 8), 1.4, [opts.w * 2.5, opts.h * 2.5]),
+    normalScale: new THREE.Vector2(0.12, 0.12),
+    side: opts.side ?? THREE.FrontSide,
+    envMapIntensity: 0.25,
+  });
+}
+
+/** paper: matte with a faint tooth */
+const paperMat = (map?: THREE.Texture, color = "#ffffff") => new THREE.MeshStandardMaterial({ map: map ?? null, color, roughness: 0.82, envMapIntensity: 0.25 });
+
+/** the edge of a stack of paper: fine horizontal lines */
+const pageEdgeTex = (lines = 60) =>
+  canvasTex(64, 256, (c) => {
+    c.fillStyle = "#f7f5f0";
+    c.fillRect(0, 0, 64, 256);
+    for (let i = 0; i < lines; i++) {
+      c.fillStyle = i % 2 ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.6)";
+      c.fillRect(0, (i * 256) / lines, 64, 256 / lines / 2);
+    }
+  });
+
+/** cork: warm brown with dark and light granules */
+const corkTex = () =>
+  canvasTex(256, 256, (c) => {
+    c.fillStyle = "#b98a5a";
+    c.fillRect(0, 0, 256, 256);
+    let r = 31;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = rnd() > 0.5 ? "rgba(90,55,25,0.45)" : "rgba(235,200,150,0.45)";
+      c.beginPath();
+      c.arc(rnd() * 256, rnd() * 256, 0.6 + rnd() * 1.8, 0, Math.PI * 2);
+      c.fill();
+    }
+  }, true, [2, 2]);
+
+/** a mesh that lies flat on the table, face up, front edge toward the viewer */
+const FLAT: [number, number, number] = [-Math.PI / 2, 0, 0];
+
+/* ── cushion (square, or a U-shaped neck pillow) ── */
+function CushionModel({ art, w, h, variant = "square", body }: { art: HTMLCanvasElement; w: number; h: number; variant?: string; body?: string }) {
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const front = useMemo(() => fabricMat({ map, w, h }), [map, w, h]);
+  const back = useMemo(() => fabricMat({ color: body ?? "#f4f1ec", w, h }), [w, h, body]);
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(w, h, 72, 72);
+    const p = g.attributes.position;
+    const m = Math.min(w, h);
+    const T = m * 0.21;
+    const f = (u: number) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.4)), 0.55);
+    const corners = [
+      [-w / 2, -h / 2],
+      [w / 2, -h / 2],
+      [w / 2, h / 2],
+      [-w / 2, h / 2],
+    ];
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const y = p.getY(i);
+      const u = (2 * x) / w;
+      const v = (2 * y) / h;
+      // soft creases fanning in from each corner, where the cover gathers round the filling
+      let crease = 0;
+      for (const [cx, cy] of corners) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const d = Math.hypot(dx, dy);
+        crease += Math.exp(-d / (m * 0.22)) * Math.sin(Math.atan2(dy, dx) * 9) * m * 0.012;
+      }
+      // the sides pull in towards their middles and the corners stay pointed, like a filled cushion
+      p.setXYZ(i, x * (1 - 0.08 * (1 - v * v)), y * (1 - 0.08 * (1 - u * u)), T * f(u) * f(v) + crease * f(u * 0.98) * f(v * 0.98));
+    }
+    g.computeVertexNormals();
+    return g;
+  }, [w, h]);
+  const piping = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    const n = 160;
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * 4;
+      const side = Math.floor(t);
+      const s = t - side;
+      const [u, v] = side === 0 ? [-1 + 2 * s, -1] : side === 1 ? [1, -1 + 2 * s] : side === 2 ? [1 - 2 * s, 1] : [-1, 1 - 2 * s];
+      pts.push(new THREE.Vector3((u * w) / 2 * (1 - 0.07 * (1 - v * v)), (v * h) / 2 * (1 - 0.07 * (1 - u * u)), 0));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 320, Math.min(w, h) * 0.012, 10, true);
+  }, [w, h]);
+  const plush = useMemo(() => new THREE.MeshPhysicalMaterial({ color: body ?? "#f3f1ee", roughness: 0.95, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color("#ffffff"), envMapIntensity: 0.2 }), [body]);
+  const printed = useMemo(
+    () => new THREE.MeshPhysicalMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: 0.9, sheen: 0.6, sheenRoughness: 0.5, envMapIntensity: 0.2 }),
+    [map],
+  );
+  const neck = useMemo(() => {
+    if (variant !== "neck") return null;
+    // a fat U, open at the top, a little flatter front to back, with rounded ends
+    const arc = 1.35 * Math.PI;
+    const { R, tube } = neckDims(w, h);
+    const turn = -(Math.PI / 2 + arc / 2);
+    const depth = 0.8;
+    const half = R + tube;
+    const body = new THREE.TorusGeometry(R, tube, 48, 140, arc);
+    body.rotateZ(turn);
+    body.scale(1, 1, depth);
+    body.computeVertexNormals();
+    const ends = [turn, turn + arc].map((a) => {
+      const g = new THREE.SphereGeometry(tube, 40, 28);
+      g.scale(1, 1, depth);
+      g.translate(R * Math.cos(a), R * Math.sin(a), 0);
+      return g;
+    });
+    return { body, ends, decals: [body, ...ends].map((g) => frontDecal(g, half)) };
+  }, [variant, w, h]);
+  if (neck)
+    return (
+      <group>
+        <mesh geometry={neck.body} material={plush} />
+        {neck.ends.map((g, i) => (
+          <mesh key={i} geometry={g} material={plush} />
+        ))}
+        {/* the photo, printed across the front */}
+        {neck.decals.map((g, i) => (
+          <mesh key={`d${i}`} geometry={g} material={printed} />
+        ))}
+      </group>
+    );
+  return (
+    <group rotation={[-0.08, 0, 0]}>
+      <mesh geometry={geo} material={front} />
+      <mesh geometry={geo} material={back} rotation={[0, Math.PI, 0]} />
+      <mesh geometry={piping} material={back} />
+    </group>
+  );
+}
+
+/* ── coasters: a pair, printed face with a cork back ── */
+function CoasterModel({ art, w, h, variant = "round" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+  const d = Math.min(w, h);
+  const t = 0.22;
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const out = useMemo(() => outline(d, d, d * 0.12, variant === "square" ? "rectangle" : "circle"), [d, variant]);
+  const slab = useMemo(() => slabGeo(out, t, 0.03), [out]);
+  const face = useMemo(() => faceGeo(out, d, d), [out, d]);
+  const cork = useMemo(() => new THREE.MeshStandardMaterial({ map: corkTex(), roughness: 0.95 }), []);
+  const print = useMemo(() => printMat(map, 0.6), [map]);
+  const one = (key: string, pos: [number, number, number], rot: [number, number, number]) => (
+    <group key={key} position={pos} rotation={rot}>
+      <mesh geometry={slab} material={cork} />
+      <mesh geometry={face} position={[0, 0, t / 2 + 0.002]} material={print} />
+    </group>
+  );
+  return (
+    <group>
+      {one("back", [d * 0.32, 0, -0.9], [-0.12, -0.35, 0])}
+      {one("front", [-d * 0.12, 0, 0], [-0.14, 0.12, 0])}
+    </group>
+  );
+}
+
+/* ── small flat pieces: fridge magnet, acrylic magnet, photo tile, phone grip, pin badge ── */
+function MagnetModel({ art, w, h, variant = "flat" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const round = variant === "grip" || variant === "badge";
+  const W = round ? Math.min(w, h) : w;
+  const H = round ? Math.min(w, h) : h;
+  const t = variant === "tile" ? 0.55 : variant === "acrylic" ? 0.22 : variant === "grip" ? 0.2 : variant === "badge" ? 0.12 : 0.1;
+  const out = useMemo(() => outline(W, H, variant === "tile" ? 0.06 : Math.min(W, H) * 0.08, round ? "circle" : "rectangle"), [W, H, variant, round]);
+  const slab = useMemo(() => slabGeo(out, t, variant === "tile" ? 0.04 : 0.02), [out, t, variant]);
+  const face = useMemo(() => faceGeo(out, W, H), [out, W, H]);
+  const print = useMemo(() => printMat(map, variant === "tile" ? 0.2 : 0.7), [map, variant]);
+  const rubber = useMemo(() => new THREE.MeshStandardMaterial({ color: variant === "tile" ? "#151515" : "#1d1d1f", roughness: 0.85 }), [variant]);
+  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ ...glassProps, opacity: 0.18, color: "#ffffff" }), []);
+  const dome = useMemo(() => {
+    if (variant !== "badge") return null;
+    const r = W / 2;
+    const R = r * 2.2;
+    const a = Math.asin(r / R);
+    const g = new THREE.SphereGeometry(R, 64, 32, 0, Math.PI * 2, 0, a);
+    g.rotateX(Math.PI / 2);
+    g.translate(0, 0, -R * Math.cos(a));
+    const p = g.attributes.position;
+    const uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, p.getY(i) / H + 0.5);
+    return g;
+  }, [variant, W, H]);
+  const steel = useMemo(() => metal("silver"), []);
+
+  if (variant === "badge" && dome)
+    return (
+      <group>
+        <mesh geometry={dome} position={[0, 0, 0.02]} material={print} />
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.02]} material={steel}>
+          <cylinderGeometry args={[W / 2 + 0.03, W / 2 + 0.03, 0.08, 64]} />
+        </mesh>
+        {/* the pin on the back */}
+        <mesh position={[0, 0, -0.12]} rotation={[0, 0, Math.PI / 2]} material={steel}>
+          <cylinderGeometry args={[0.025, 0.025, W * 0.7, 12]} />
+        </mesh>
+      </group>
+    );
+  return (
+    <group position={variant === "grip" ? [0, -W * 0.7, 0] : undefined} rotation={variant === "grip" ? [0.15, -0.42, 0] : undefined}>
+      <mesh geometry={slab} material={variant === "acrylic" ? glass : rubber} />
+      {variant === "acrylic" ? (
+        <mesh geometry={face} position={[0, 0, -t / 2 + 0.02]} material={printMat(map, 0.2)} />
+      ) : (
+        <mesh geometry={face} position={[0, 0, t / 2 + 0.002]} material={print} />
+      )}
+      {variant === "acrylic" && <mesh geometry={face} position={[0, 0, -t / 2 + 0.015]} rotation={BACK} material={rubber} />}
+      {variant === "grip" && (
+        <>
+          {/* the disc's rim */}
+          <mesh material={rubber}>
+            <torusGeometry args={[W / 2, t / 2, 16, 64]} />
+          </mesh>
+          <GripStand W={W} t={t} />
+        </>
+      )}
+    </group>
+  );
+}
+
+/** a phone grip's pop-out stand (an accordion of rings) and the phone back it is stuck to */
+function GripStand({ W, t }: { W: number; t: number }) {
+  const rubber = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#2a2b30", roughness: 0.45, clearcoat: 0.4 }), []);
+  const phone = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#d9dde3", roughness: 0.18, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.08 }), []);
+  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#0d0e10", roughness: 0.05, clearcoat: 1, metalness: 0.3 }), []);
+  const steel = useMemo(() => metal("silver"), []);
+  const PW = W * 1.95;
+  const PH = W * 4.05;
+  const PT = 0.34;
+  const stand = W * 0.55;
+  const back = -t / 2 - stand;
+  const body = useMemo(() => slabGeo(outline(PW, PH, W * 0.28), PT, 0.08), [PW, PH, W]);
+  const bump = useMemo(() => slabGeo(outline(W * 0.82, W * 0.82, W * 0.16), 0.1, 0.03), [W]);
+  // the grip sits a little below the middle of the phone
+  const py = W * 0.7;
+  return (
+    <group>
+      {/* the accordion: rings stepping out from the phone to the disc */}
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[0, 0, back + stand / 8 + i * (stand / 4)]} rotation={[Math.PI / 2, 0, 0]} material={rubber}>
+          <cylinderGeometry args={[W * (i % 2 ? 0.3 : 0.4), W * (i % 2 ? 0.4 : 0.3), stand / 4, 48]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0, back + 0.03]} rotation={[Math.PI / 2, 0, 0]} material={rubber}>
+        <cylinderGeometry args={[W * 0.36, W * 0.36, 0.06, 48]} />
+      </mesh>
+      {/* the phone, seen from the back */}
+      <group position={[0, py, back - PT / 2]}>
+        <mesh geometry={body} material={phone} />
+        <group position={[-PW / 2 + W * 0.58, PH / 2 - W * 0.58, PT / 2 + 0.05]}>
+          <mesh geometry={bump} material={glass} />
+          {[
+            [-0.17, 0.17],
+            [0.17, 0.17],
+            [-0.17, -0.17],
+          ].map(([x, y], i) => (
+            <group key={i} position={[x * W, y * W, 0.06]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]} material={steel}>
+                <cylinderGeometry args={[W * 0.13, W * 0.13, 0.05, 32]} />
+              </mesh>
+              <mesh position={[0, 0, 0.03]} rotation={[Math.PI / 2, 0, 0]} material={glass}>
+                <cylinderGeometry args={[W * 0.1, W * 0.1, 0.02, 32]} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      </group>
+    </group>
+  );
+}
+
+/* ── mouse pad: a rubber pad with a fabric top and a stitched edge, lying on the desk ── */
+function MousepadModel({ art, w, h }: { art: HTMLCanvasElement; w: number; h: number }) {
+  const t = 0.14;
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const out = useMemo(() => outline(w, h, 0.4), [w, h]);
+  const slab = useMemo(() => slabGeo(out, t, 0.03), [out]);
+  const face = useMemo(() => faceGeo(out, w, h), [out, w, h]);
+  const top = useMemo(() => fabricMat({ map, w, h }), [map, w, h]);
+  const rubber = useMemo(() => new THREE.MeshStandardMaterial({ color: "#202022", roughness: 0.9 }), []);
+  const stitch = useMemo(() => {
+    const pts = out.getSpacedPoints(240).map((p) => new THREE.Vector3(p.x, p.y, t / 2 + 0.005));
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 480, 0.035, 8, true);
+  }, [out]);
+  return (
+    <group rotation={FLAT}>
+      <mesh geometry={slab} material={rubber} />
+      <mesh geometry={face} position={[0, 0, t / 2 + 0.002]} material={top} />
+      <mesh geometry={stitch}>
+        <meshStandardMaterial color="#2a2a2d" roughness={0.7} />
+      </mesh>
+    </group>
+  );
+}
+
+/* ── hardcover photo book or notebook, standing ── */
+function BookModel({ art, w, h, variant = "photobook" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+  const notebook = variant === "notebook";
+  const T = notebook ? 0.7 : 0.55;
+  const board = 0.1;
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const cover = useMemo(() => printMat(map, notebook ? 0.1 : 0.45), [map, notebook]);
+  const binding = useMemo(() => new THREE.MeshStandardMaterial({ color: notebook ? "#2d3a4f" : "#ece8e1", roughness: 0.6 }), [notebook]);
+  const pages = useMemo(() => {
+    const t = pageEdgeTex(90);
+    return [paperMat(t), paperMat(), paperMat(t), paperMat(t), paperMat(), paperMat()];
+  }, []);
+  return (
+    // a little turned, so the rounded spine and the page edges show like a book on a shelf
+    <group rotation={[0.05, -0.5, 0]}>
+      {/* covers */}
+      <mesh position={[0.02, 0, T / 2 - board / 2]} material={binding}>
+        <boxGeometry args={[w, h, board]} />
+      </mesh>
+      <mesh position={[0.02, 0, T / 2 + 0.002]} material={cover}>
+        <planeGeometry args={[w, h]} />
+      </mesh>
+      <mesh position={[0.02, 0, -T / 2 + board / 2]} material={binding}>
+        <boxGeometry args={[w, h, board]} />
+      </mesh>
+      {/* the page block, set in from the covers */}
+      <mesh position={[0.06, 0, 0]} material={pages}>
+        <boxGeometry args={[w - 0.16, h - 0.22, T - board * 2]} />
+      </mesh>
+      {/* rounded spine */}
+      <mesh position={[-w / 2 + 0.02, 0, 0]} rotation={[0, 0, 0]} material={binding}>
+        <cylinderGeometry args={[T / 2, T / 2, h, 32, 1, false, Math.PI, Math.PI]} />
+      </mesh>
+      {notebook && (
+        <>
+          {/* elastic band and ribbon marker */}
+          <mesh position={[w / 2 - 0.55, 0, 0]}>
+            <boxGeometry args={[0.18, h + 0.02, T + 0.04]} />
+            <meshStandardMaterial color="#1c1c1e" roughness={0.7} />
+          </mesh>
+          <mesh position={[w * 0.1, -h / 2 - 0.6, 0]}>
+            <boxGeometry args={[0.16, 1.3, 0.02]} />
+            <meshStandardMaterial color="#b3262e" roughness={0.5} />
+          </mesh>
+        </>
+      )}
+    </group>
+  );
+}
+
+/** the back of an envelope: the flap and its fold lines */
+const envelopeBackTex = (w: number, h: number) =>
+  canvasTex(512, Math.round((512 * h) / w), (c) => {
+    const W = c.canvas.width;
+    const H = c.canvas.height;
+    c.fillStyle = "#f6f3ec";
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = "rgba(0,0,0,0.18)";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(W / 2, H * 0.55);
+    c.lineTo(W, 0);
+    c.moveTo(0, H);
+    c.lineTo(W * 0.42, H * 0.48);
+    c.moveTo(W, H);
+    c.lineTo(W * 0.58, H * 0.48);
+    c.stroke();
+  });
+
+/* ── printed paper: letterheads, pads and bill books, visiting cards, envelopes, stickers ── */
+function PaperModel({ art, w, h, variant = "letterhead" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const print = useMemo(() => paperMat(map), [map]);
+  const edge = useMemo(() => paperMat(pageEdgeTex(40)), []);
+  const plain = useMemo(() => paperMat(), []);
+  const back = useMemo(() => (variant === "envelope" ? paperMat(envelopeBackTex(w, h)) : plain), [variant, w, h, plain]);
+  const stack = (T: number, mats: THREE.Material[] = [edge, edge, edge, edge, plain, plain]) => (
+    <mesh position={[0, 0, -T / 2]} material={mats}>
+      <boxGeometry args={[w, h, T]} />
+    </mesh>
+  );
+  const sheet = (key: string, pos: [number, number, number], rz: number, faceMat: THREE.Material = print) => (
+    <group key={key} position={pos} rotation={[0, 0, rz]}>
+      <mesh material={faceMat}>
+        <planeGeometry args={[w, h]} />
+      </mesh>
+    </group>
+  );
+  let body: React.ReactNode;
+  if (variant === "pad") {
+    const T = 0.45;
+    body = (
+      <>
+        {stack(T)}
+        {sheet("top", [0, 0, 0.002], 0)}
+        {/* the glued binding strip along the top */}
+        <mesh position={[0, h / 2 - 0.2, -T / 2 + 0.02]}>
+          <boxGeometry args={[w + 0.02, 0.42, T + 0.06]} />
+          <meshStandardMaterial color="#7d1f24" roughness={0.55} />
+        </mesh>
+      </>
+    );
+  } else if (variant === "cards") {
+    body = (
+      <>
+        {stack(0.35)}
+        {sheet("top", [0, 0, 0.002], 0)}
+        {sheet("a", [w * 0.55, -h * 0.25, 0.04], -0.22)}
+        {sheet("b", [-w * 0.45, h * 0.35, 0.03], 0.16)}
+      </>
+    );
+  } else if (variant === "envelope") {
+    body = (
+      <>
+        <group position={[w * 0.22, h * 0.28, -0.05]} rotation={[0, 0, 0.12]}>
+          <mesh material={back}>
+            <planeGeometry args={[w, h]} />
+          </mesh>
+        </group>
+        <mesh position={[0, 0, -0.03]} material={plain}>
+          <boxGeometry args={[w, h, 0.05]} />
+        </mesh>
+        {sheet("front", [0, 0, 0.0], 0)}
+      </>
+    );
+  } else if (variant === "stickers") {
+    const out = outline(w, h, Math.min(w, h) * 0.18);
+    const border = outline(w + 0.3, h + 0.3, Math.min(w, h) * 0.2);
+    body = (
+      <>
+        <mesh position={[0, 0, -0.03]}>
+          <boxGeometry args={[w * 2.3, h * 1.7, 0.02]} />
+          <meshStandardMaterial color="#e9eaec" roughness={0.6} />
+        </mesh>
+        {[
+          [-w * 0.55, 0, 0],
+          [w * 0.62, h * 0.1, 0.3],
+        ].map(([x, y, r], i) => (
+          <group key={i} position={[x, y, 0]} rotation={[0, 0, r]}>
+            <mesh geometry={faceGeo(border, w + 0.3, h + 0.3)} position={[0, 0, -0.005]}>
+              <meshPhysicalMaterial color="#ffffff" roughness={0.3} clearcoat={0.6} />
+            </mesh>
+            <mesh geometry={faceGeo(out, w, h)} material={printMat(map, 0.7)} />
+          </group>
+        ))}
+      </>
+    );
+  } else {
+    body = (
+      <>
+        {stack(0.22)}
+        {sheet("loose", [w * 0.05, -h * 0.03, 0.01], -0.06)}
+      </>
+    );
+  }
+  return <group rotation={FLAT}>{body}</group>;
+}
+
+/** draws one jigsaw edge from (x0,y0) to (x1,y1); the knob bulges to the left of the direction when s = 1 */
+function jigsawEdge(p: { lineTo: (x: number, y: number) => void; bezierCurveTo: (a: number, b: number, c: number, d: number, e: number, f: number) => void }, x0: number, y0: number, x1: number, y1: number, s: number) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const nx = -dy * s;
+  const ny = dx * s;
+  const at = (t: number, k: number): [number, number] => [x0 + dx * t + nx * k, y0 + dy * t + ny * k];
+  p.lineTo(...at(0.36, 0));
+  p.bezierCurveTo(...at(0.42, 0.02), ...at(0.3, 0.22), ...at(0.5, 0.24));
+  p.bezierCurveTo(...at(0.7, 0.22), ...at(0.58, 0.02), ...at(0.64, 0));
+  p.lineTo(x1, y1);
+}
+
+/* ── jigsaw puzzle: the finished picture with its cut lines, one piece lifted out ── */
+function PuzzleModel({ art, w, h }: { art: HTMLCanvasElement; w: number; h: number }) {
+  const t = 0.1;
+  const cols = Math.max(4, Math.round(w / 1.6));
+  const rows = Math.max(3, Math.round(h / 1.6));
+  const cw = w / cols;
+  const ch = h / rows;
+  const knob = (i: number, j: number, k: number) => (((i * 7 + j * 13 + k * 5) % 2) === 0 ? 1 : -1);
+  const pi = Math.floor(cols * 0.65);
+  const pj = Math.floor(rows * 0.4);
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const cuts = useMemo(
+    () =>
+      canvasTex(1024, Math.round((1024 * h) / w), (c) => {
+        const W = c.canvas.width;
+        const H = c.canvas.height;
+        const sx = W / w;
+        const sy = H / h;
+        c.clearRect(0, 0, W, H);
+        c.strokeStyle = "rgba(20,20,20,0.55)";
+        c.lineWidth = 2;
+        const P = { lineTo: (x: number, y: number) => c.lineTo(x * sx, H - y * sy), bezierCurveTo: (a: number, b: number, d: number, e: number, f: number, g: number) => c.bezierCurveTo(a * sx, H - b * sy, d * sx, H - e * sy, f * sx, H - g * sy) };
+        for (let i = 1; i < cols; i++)
+          for (let j = 0; j < rows; j++) {
+            c.beginPath();
+            c.moveTo(i * cw * sx, H - j * ch * sy);
+            jigsawEdge(P, i * cw, j * ch, i * cw, (j + 1) * ch, knob(i, j, 1));
+            c.stroke();
+          }
+        for (let j = 1; j < rows; j++)
+          for (let i = 0; i < cols; i++) {
+            c.beginPath();
+            c.moveTo(i * cw * sx, H - j * ch * sy);
+            jigsawEdge(P, i * cw, j * ch, (i + 1) * cw, j * ch, knob(i, j, 2));
+            c.stroke();
+          }
+      }),
+    [w, h, cols, rows, cw, ch],
+  );
+  // the lifted piece, cut to its knobs; its picture is the same patch of the photo
+  const piece = useMemo(() => {
+    const s = new THREE.Shape();
+    const x0 = pi * cw;
+    const y0 = pj * ch;
+    s.moveTo(x0, y0);
+    jigsawEdge(s, x0, y0, x0 + cw, y0, -knob(pi, pj, 2));
+    jigsawEdge(s, x0 + cw, y0, x0 + cw, y0 + ch, -knob(pi + 1, pj, 1));
+    jigsawEdge(s, x0 + cw, y0 + ch, x0, y0 + ch, knob(pi, pj + 1, 2));
+    jigsawEdge(s, x0, y0 + ch, x0, y0, knob(pi, pj, 1));
+    const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 24 });
+    const p = g.attributes.position;
+    const uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w, p.getY(i) / h);
+    g.translate(-x0 - cw / 2, -y0 - ch / 2, -t / 2);
+    return g;
+  }, [pi, pj, cw, ch, w, h]);
+  const card = useMemo(() => new THREE.MeshStandardMaterial({ map: boardTex("#cfc6b8", w, h), roughness: 0.9 }), [w, h]);
+  const print = useMemo(() => printMat(map, 0.2), [map]);
+  return (
+    <group rotation={FLAT}>
+      <mesh position={[0, 0, -t / 2]} material={card}>
+        <boxGeometry args={[w, h, t]} />
+      </mesh>
+      <mesh position={[0, 0, 0.002]} material={print}>
+        <planeGeometry args={[w, h]} />
+      </mesh>
+      <mesh position={[0, 0, 0.004]}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial map={cuts} transparent depthWrite={false} />
+      </mesh>
+      {/* the gap where the piece came out */}
+      <mesh position={[-w / 2 + (pi + 0.5) * cw, -h / 2 + (pj + 0.5) * ch, 0.006]}>
+        <planeGeometry args={[cw * 0.98, ch * 0.98]} />
+        <meshStandardMaterial color="#b9ad9b" roughness={0.95} />
+      </mesh>
+      <group position={[w / 2 + cw * 0.2, -h / 2 + ch * 0.2, t * 0.6]} rotation={[0, 0, -0.35]}>
+        <mesh geometry={piece} material={[print, card]} />
+      </group>
+    </group>
+  );
+}
+
+/* ── the crew-neck T-shirt, from the studio photos in public/models (front and back) ──
+ * Each photo becomes a softly rounded panel: the shirt is cut out by the photo's own outline and
+ * puffed by the distance from its edge, so it turns like a garment while keeping the photo's real
+ * folds and light. The customer's design is multiplied into the chest, so the folds shade the ink. */
+const TEE_FRONT = "/models/tshirt-front.png";
+const TEE_BACK = "/models/tshirt-back.png";
+/** height ÷ width of the cut-out photos */
+const TEE_ASPECT = 1222 / 1024;
+/** the chest is about 60% of the photo's width (the rest is sleeves) */
+const TEE_CHEST = 0.6;
+
+function useLoadedImage(url: string) {
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    let live = true;
+    const i = new Image();
+    i.onload = () => live && setImg(i);
+    i.src = url;
+    return () => {
+      live = false;
+    };
+  }, [url]);
+  return img;
+}
+
+/** a panel shaped by a cut-out photo: flat outside, rising softly from the edge inwards */
+function puffedPanel(img: HTMLImageElement, GW: number, GH: number, T: number, k: number) {
+  const NX = 170;
+  const NY = Math.round((NX * GH) / GW);
+  const c = document.createElement("canvas");
+  c.width = NX;
+  c.height = NY;
+  const x2 = c.getContext("2d")!;
+  x2.drawImage(img, 0, 0, NX, NY);
+  const a = x2.getImageData(0, 0, NX, NY).data;
+  const D = new Float32Array(NX * NY);
+  for (let i = 0; i < NX * NY; i++) D[i] = a[i * 4 + 3] > 127 ? 1e9 : 0;
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= NX || y >= NY ? 0 : D[y * NX + x]);
+  for (let y = 0; y < NY; y++)
+    for (let x = 0; x < NX; x++) {
+      const i = y * NX + x;
+      if (D[i]) D[i] = Math.min(D[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.414, at(x + 1, y - 1) + 1.414);
+    }
+  for (let y = NY - 1; y >= 0; y--)
+    for (let x = NX - 1; x >= 0; x--) {
+      const i = y * NX + x;
+      if (D[i]) D[i] = Math.min(D[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.414, at(x - 1, y + 1) + 1.414);
+    }
+  // smooth the distance steps (a few box-blur passes inside the shirt), so the surface rises without terraces
+  for (let pass = 0; pass < 4; pass++) {
+    const src = D.slice();
+    for (let y = 1; y < NY - 1; y++)
+      for (let x = 1; x < NX - 1; x++) {
+        const i = y * NX + x;
+        if (!src[i]) continue;
+        D[i] = (src[i - NX - 1] + src[i - NX] + src[i - NX + 1] + src[i - 1] + src[i] + src[i + 1] + src[i + NX - 1] + src[i + NX] + src[i + NX + 1]) / 9;
+      }
+  }
+  const cell = GW / NX;
+  const geo = new THREE.PlaneGeometry(GW, GH, 200, Math.round((200 * GH) / GW));
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const fx = (p.getX(i) / GW + 0.5) * NX - 0.5;
+    const fy = (0.5 - p.getY(i) / GH) * NY - 0.5;
+    const x0 = Math.max(0, Math.min(NX - 2, Math.floor(fx)));
+    const y0 = Math.max(0, Math.min(NY - 2, Math.floor(fy)));
+    const tx = Math.min(1, Math.max(0, fx - x0));
+    const ty = Math.min(1, Math.max(0, fy - y0));
+    const v = (q: number, r: number) => D[r * NX + q];
+    const d = ((v(x0, y0) * (1 - tx) + v(x0 + 1, y0) * tx) * (1 - ty) + (v(x0, y0 + 1) * (1 - tx) + v(x0 + 1, y0 + 1) * tx) * ty) * cell;
+    p.setZ(i, d > 0 ? T * (1 - Math.exp(-d / k)) : 0);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** the photo tinted to the shirt's colour, with the design printed on the chest (front only) */
+function teeTexture(img: HTMLImageElement, colour: string, art?: HTMLCanvasElement, print?: { x: number; y: number; w: number; h: number }) {
+  const c = document.createElement("canvas");
+  c.width = img.width;
+  c.height = img.height;
+  const x = c.getContext("2d")!;
+  x.drawImage(img, 0, 0);
+  if (colour.toLowerCase() !== "#ffffff" && colour.toLowerCase() !== "#f5f5f2") {
+    x.globalCompositeOperation = "multiply";
+    x.fillStyle = colour;
+    x.fillRect(0, 0, c.width, c.height);
+  }
+  if (art && print) {
+    // ink on cotton: multiplied in, so the photo's folds and shadows show through the design
+    x.globalCompositeOperation = "multiply";
+    x.drawImage(art, print.x, print.y, print.w, print.h);
+  }
+  // keep the shirt's outline
+  x.globalCompositeOperation = "destination-in";
+  x.drawImage(img, 0, 0);
+  x.globalCompositeOperation = "source-over";
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 16;
+  return t;
+}
+
+/**
+ * Where the shirt's body sits in a cut-out photo: across, the middle between its sides below the
+ * sleeves; down, the middle between the bottom of the collar and the hem (pixels).
+ */
+function teeBody(img: HTMLImageElement) {
+  const c = document.createElement("canvas");
+  c.width = img.width;
+  c.height = img.height;
+  const x = c.getContext("2d")!;
+  x.drawImage(img, 0, 0);
+  const a = x.getImageData(0, 0, c.width, c.height).data;
+  const solid = (px: number, py: number) => a[(py * c.width + px) * 4 + 3] > 127;
+  const W = c.width;
+  const H = c.height;
+  // the body's sides, on a row well below the sleeves
+  const row = Math.round(H * 0.75);
+  let left = 0;
+  let right = W - 1;
+  while (left < W && !solid(left, row)) left++;
+  while (right > 0 && !solid(right, row)) right--;
+  const cx = (left + right) / 2;
+  // down the middle: the collar's opening ends where the shirt turns solid again; the hem is the last solid pixel
+  let y = 0;
+  while (y < H && !solid(Math.round(cx), y)) y++;
+  while (y < H && solid(Math.round(cx), y)) y++;
+  let top = y;
+  while (top < H && !solid(Math.round(cx), top)) top++;
+  if (top >= H * 0.4) top = Math.round(H * 0.1); // no opening found: the collar sits about a tenth of the way down
+  let hem = H - 1;
+  while (hem > 0 && !solid(Math.round(cx), hem)) hem--;
+  // the eye reads the centre of a shirt a touch above its exact middle (the hem is plain fabric)
+  return { cx, cy: top + (hem - top) * 0.44 };
+}
+
+/** photo-lit cloth: mostly the photo's own light, with a little real light so it reads as it turns */
+const teeMat = (map: THREE.Texture) =>
+  new THREE.MeshStandardMaterial({ map, color: new THREE.Color(0.42, 0.42, 0.42), emissive: new THREE.Color("#ffffff"), emissiveMap: map, emissiveIntensity: 0.66, roughness: 0.95, alphaTest: 0.5, envMapIntensity: 0.15 });
+
+function PhotoTeeModel({ art, w, h, body }: { art: HTMLCanvasElement; w: number; h: number; body?: string }) {
+  const front = useLoadedImage(TEE_FRONT);
+  const back = useLoadedImage(TEE_BACK);
+  const W = Math.max(w * 2.1, 18);
+  const GW = W / TEE_CHEST;
+  const GH = GW * TEE_ASPECT;
+  const colour = body ?? "#ffffff";
+  const built = useMemo(() => {
+    if (!front || !back) return null;
+    // a body-deep shirt: about 4 in out front and back at the chest, rounding off to the seams
+    const T = W * 0.21;
+    const k = W * 0.13;
+    // the print: in the middle of the shirt's body (measured from the photo, which isn't quite symmetrical)
+    const body = teeBody(front);
+    const pw = Math.min(w, W * 0.46);
+    const ph = (pw * h) / w;
+    const s = front.width / GW;
+    const print = { x: body.cx - (pw * s) / 2, y: body.cy - (ph * s) / 2, w: pw * s, h: ph * s };
+    return {
+      frontGeo: puffedPanel(front, GW, GH, T, k),
+      backGeo: puffedPanel(back, GW, GH, T, k),
+      frontMat: teeMat(teeTexture(front, colour, art, print)),
+      backMat: teeMat(teeTexture(back, colour)),
+    };
+  }, [front, back, art, w, h, W, GW, GH, colour]);
+  if (!built) return null;
+  return (
+    <group>
+      <mesh geometry={built.frontGeo} material={built.frontMat} />
+      {/* the back photo on the far side, facing out */}
+      <mesh geometry={built.backGeo} material={built.backMat} rotation={[0, Math.PI, 0]} />
+    </group>
+  );
+}
+
+/** the moon's surface: grey with soft craters */
+const moonTex = () =>
+  canvasTex(1024, 512, (c) => {
+    c.fillStyle = "#d9d4c8";
+    c.fillRect(0, 0, 1024, 512);
+    let r = 77;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < 26; i++) {
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, "rgba(120,112,100,0.35)");
+      g.addColorStop(1, "rgba(120,112,100,0)");
+      c.save();
+      c.translate(rnd() * 1024, rnd() * 512);
+      c.scale(40 + rnd() * 140, 30 + rnd() * 90);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, 1, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    for (let i = 0; i < 380; i++) {
+      const x = rnd() * 1024;
+      const y = rnd() * 512;
+      const s = 2 + rnd() * 9;
+      c.strokeStyle = "rgba(90,84,74,0.35)";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(x, y, s, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = "rgba(255,255,255,0.18)";
+      c.beginPath();
+      c.arc(x - s * 0.25, y - s * 0.25, s * 0.6, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+
+/** the photo as an LED engraving: its edges and highlights glowing ice-blue on clear acrylic */
+function engravedArt(art: HTMLCanvasElement) {
+  const W = Math.min(art.width, 768);
+  const H = Math.round((W * art.height) / art.width);
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const x = c.getContext("2d")!;
+  x.drawImage(art, 0, 0, W, H);
+  const src = x.getImageData(0, 0, W, H);
+  const out = x.createImageData(W, H);
+  const lum = (i: number) => (src.data[i] * 0.3 + src.data[i + 1] * 0.59 + src.data[i + 2] * 0.11) / 255;
+  for (let y = 1; y < H - 1; y++)
+    for (let xx = 1; xx < W - 1; xx++) {
+      const i = (y * W + xx) * 4;
+      const gx = lum(i + 4) - lum(i - 4);
+      const gy = lum(i + W * 4) - lum(i - W * 4);
+      const v = Math.min(1, Math.hypot(gx, gy) * 3.2 + Math.pow(lum(i), 2.2) * 0.55);
+      out.data[i] = 190 * v + 40;
+      out.data[i + 1] = 228 * v + 20;
+      out.data[i + 2] = 255;
+      out.data[i + 3] = 255 * v;
+    }
+  x.putImageData(out, 0, 0);
+  return artTexFrom(c);
+}
+
+/** the photo faded out towards its edges, so it blends into the lamp */
+function fadedArt(art: HTMLCanvasElement) {
+  const c = document.createElement("canvas");
+  c.width = art.width;
+  c.height = art.height;
+  const x = c.getContext("2d")!;
+  x.drawImage(art, 0, 0);
+  x.globalCompositeOperation = "destination-in";
+  const g = x.createRadialGradient(c.width / 2, c.height / 2, Math.min(c.width, c.height) * 0.3, c.width / 2, c.height / 2, Math.min(c.width, c.height) * 0.52);
+  g.addColorStop(0, "rgba(0,0,0,1)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, c.width, c.height);
+  return artTexFrom(c);
+}
+
+/* ── lamps: a glowing moon with the photo on its face, or an LED acrylic lamp ── */
+function LampModel({ art, w, h, variant = "moon" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+  const moon = useMemo(() => moonTex(), []);
+  const photo = useMemo(() => fadedArt(art), [art]);
+  const engraved = useMemo(() => (variant === "illusion" ? engravedArt(art) : null), [art, variant]);
+  const wood = useMemo(() => new THREE.MeshStandardMaterial({ map: woodTex("#b98a5c", "#7c5431", [1, 1], 3), roughness: 0.6 }), []);
+  const R = Math.min(w, h) / 2 + 0.6;
+  const cap = useMemo(() => {
+    const a = 0.62;
+    const g = new THREE.SphereGeometry(R * 1.004, 64, 64, Math.PI / 2 - a, a * 2, Math.PI / 2 - a, a * 2);
+    const rc = R * Math.sin(a);
+    const p = g.attributes.position;
+    const uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * rc) + 0.5, p.getY(i) / (2 * rc) + 0.5);
+    return g;
+  }, [R]);
+  if (variant === "illusion")
+    return (
+      <group position={[0, 0.6, 0]}>
+        <mesh>
+          <boxGeometry args={[w, h, 0.2]} />
+          <meshPhysicalMaterial {...glassProps} opacity={0.12} color="#dfefff" />
+        </mesh>
+        {/* the engraving, lit from below */}
+        <mesh position={[0, 0, 0.11]}>
+          <planeGeometry args={[w * 0.94, h * 0.94]} />
+          <meshBasicMaterial map={engraved} transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, -h / 2 - 0.55, 0]}>
+          <boxGeometry args={[w * 0.75, 1.1, 1.7]} />
+          <meshStandardMaterial color="#111113" roughness={0.45} />
+        </mesh>
+        <mesh position={[0, -h / 2 - 0.02, 0]}>
+          <boxGeometry args={[w * 0.6, 0.06, 0.3]} />
+          <meshBasicMaterial color="#9fd4ff" />
+        </mesh>
+      </group>
+    );
+  return (
+    <group position={[0, 0.5, 0]}>
+      <mesh>
+        <sphereGeometry args={[R, 96, 64]} />
+        <meshStandardMaterial map={moon} emissive="#ffcf8a" emissiveMap={moon} emissiveIntensity={0.55} roughness={0.95} />
+      </mesh>
+      <mesh geometry={cap}>
+        <meshStandardMaterial map={photo} transparent emissive="#ffd9a0" emissiveMap={photo} emissiveIntensity={0.35} roughness={0.95} depthWrite={false} />
+      </mesh>
+      <pointLight position={[0, 0, R * 1.8]} intensity={4} distance={R * 6} color="#ffd59a" />
+      {/* the wooden stand */}
+      <mesh position={[0, -R - 0.2, 0]} material={wood}>
+        <cylinderGeometry args={[R * 0.55, R * 0.6, 0.5, 48]} />
+      </mesh>
+      <mesh position={[0, -R + 0.1, 0]} rotation={[Math.PI / 2, 0, 0]} material={wood}>
+        <torusGeometry args={[R * 0.42, 0.12, 12, 48]} />
+      </mesh>
+    </group>
+  );
+}
+
+/* ── Christmas ornament: a glazed ceramic disc on a satin ribbon ── */
+function OrnamentModel({ art, w, h }: { art: HTMLCanvasElement; w: number; h: number }) {
+  const d = Math.min(w, h);
+  const t = 0.2;
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const out = useMemo(() => outline(d, d, 0, "circle"), [d]);
+  const slab = useMemo(() => slabGeo(out, t, 0.06), [out]);
+  const face = useMemo(() => faceGeo(out, d, d), [out, d]);
+  const gold = useMemo(() => metal("gold"), []);
+  const ribbon = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#b3152b", roughness: 0.35, sheen: 1, sheenColor: new THREE.Color("#ff8090") }), []);
+  return (
+    <group position={[0, -0.9, 0]}>
+      <mesh geometry={slab}>
+        <meshPhysicalMaterial color="#ffffff" roughness={0.2} clearcoat={1} />
+      </mesh>
+      <mesh geometry={face} position={[0, 0, t / 2 + 0.002]} material={printMat(map, 0.9)} />
+      <mesh position={[0, 0, 0]} material={gold}>
+        <torusGeometry args={[d / 2, 0.05, 12, 96]} />
+      </mesh>
+      <mesh position={[0, d / 2 + 0.95, 0]} scale={[0.55, 1, 0.25]} material={ribbon}>
+        <torusGeometry args={[1, 0.12, 12, 48]} />
+      </mesh>
+    </group>
+  );
+}
+
+/* ── tags: a leather luggage tag with its strap, or an acrylic car charm on a cord ── */
+function TagModel({ art, w, h, variant = "luggage" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+  const charm = variant === "charm";
+  const t = charm ? 0.22 : 0.16;
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const out = useMemo(() => outline(w, h, Math.min(w, h) * (charm ? 0.3 : 0.12)), [w, h, charm]);
+  const inner = useMemo(() => outline(w - 0.35, h - 0.6, Math.min(w, h) * 0.08), [w, h]);
+  const slab = useMemo(() => slabGeo(out, t, 0.04), [out, t]);
+  const leather = useLeather("#5b3a24");
+  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ ...glassProps, opacity: 0.2 }), []);
+  const steel = useMemo(() => metal(charm ? "gold" : "silver"), [charm]);
+  const strap = useMemo(() => {
+    const pts = Array.from({ length: 40 }, (_, i) => {
+      const a = (i / 40) * Math.PI * 2;
+      return new THREE.Vector3(Math.sin(a) * 0.5, h / 2 + 1.6 + Math.cos(a) * 1.9 - 0.3, Math.sin(a * 2) * 0.1);
+    });
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 120, charm ? 0.05 : 0.14, 10, true);
+  }, [h, charm]);
+  return (
+    <group position={[0, -1.2, 0]}>
+      <mesh geometry={slab} material={charm ? glass : leather} />
+      {charm ? (
+        <mesh geometry={faceGeo(out, w, h)} position={[0, 0, 0]} material={printMat(map, 0.3)} />
+      ) : (
+        <mesh geometry={faceGeo(inner, w - 0.35, h - 0.6)} position={[0, -0.15, t / 2 + 0.003]} material={printMat(map, 0.35)} />
+      )}
+      <mesh position={[0, h / 2 - 0.3, 0]} rotation={[Math.PI / 2, 0, 0]} material={steel}>
+        <torusGeometry args={[0.16, 0.05, 10, 32]} />
+      </mesh>
+      <mesh geometry={strap} material={charm ? new THREE.MeshStandardMaterial({ color: "#c0392b", roughness: 0.6 }) : leather} />
+      {charm && (
+        <mesh position={[0, h / 2 + 3.6, 0]} material={steel}>
+          <sphereGeometry args={[0.28, 24, 16]} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/* ── fabric: a blanket hanging over a wooden rail, or a car sun shade ── */
+function FabricModel({ art, w, h, variant = "blanket" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const shade = variant === "sunshade";
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(w, h, 96, 96);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const y = p.getY(i);
+      if (shade) p.setZ(i, -((x * x) / (w * w)) * w * 0.18);
+      else {
+        // folds grow towards the hem; the top hangs straight from the rail
+        const down = (h / 2 - y) / h;
+        const amp = 0.08 + Math.pow(down, 1.3) * Math.min(w, h) * 0.05;
+        p.setZ(i, amp * Math.sin((x / w) * Math.PI * 7 + down * 1.5) + amp * 0.4 * Math.sin((x / w) * Math.PI * 13));
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  }, [w, h, shade]);
+  const cloth = useMemo(() => (shade ? printMat(map, 0.25) : fabricMat({ map, w, h, side: THREE.DoubleSide })), [map, w, h, shade]);
+  const binding = useMemo(() => {
+    if (!shade) return null;
+    const pts: THREE.Vector3[] = [];
+    const n = 200;
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * 4;
+      const side = Math.floor(t);
+      const s = t - side;
+      const [u, v] = side === 0 ? [-1 + 2 * s, -1] : side === 1 ? [1, -1 + 2 * s] : side === 2 ? [1 - 2 * s, 1] : [-1, 1 - 2 * s];
+      const x = (u * w) / 2;
+      pts.push(new THREE.Vector3(x, (v * h) / 2, -((x * x) / (w * w)) * w * 0.18));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 400, 0.12, 8, true);
+  }, [shade, w, h]);
+  const wood = useMemo(() => new THREE.MeshStandardMaterial({ map: woodTex("#a8794c", "#6e4a2a", [1, 1], 8), roughness: 0.55 }), []);
+  return (
+    <group>
+      <mesh geometry={geo} material={cloth} />
+      {shade && binding ? (
+        <>
+          <mesh geometry={binding}>
+            <meshStandardMaterial color="#1b1b1d" roughness={0.8} />
+          </mesh>
+          {[-1, 1].map((k) => (
+            <mesh key={k} position={[k * w * 0.32, h / 2 - 0.9, -((w * 0.32) ** 2 / (w * w)) * w * 0.18 + 0.15]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.55, 0.65, 0.25, 32]} />
+              <meshPhysicalMaterial {...glassProps} opacity={0.35} color="#e6f1ff" />
+            </mesh>
+          ))}
+        </>
+      ) : (
+        <mesh position={[0, h / 2 + 0.3, 0]} rotation={[0, 0, Math.PI / 2]} material={wood}>
+          <cylinderGeometry args={[0.45, 0.45, w + 2.5, 32]} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/* ── pen stand: a printed cup with pens in it ── */
+function PenstandModel({ art, w, h }: { art: HTMLCanvasElement; w: number; h: number }) {
+  const r = Math.max(1.4, w / (2 * Math.PI));
+  const map = useMemo(() => {
+    const t = artTexFrom(art);
+    t.wrapS = THREE.RepeatWrapping;
+    return t;
+  }, [art]);
+  const print = useMemo(() => new THREE.MeshPhysicalMaterial({ map, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 }), [map]);
+  const inside = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f2f0ec", roughness: 0.6, side: THREE.BackSide }), []);
+  const pens = ["#1f4fbf", "#c0392b", "#1b1b1d"];
+  return (
+    <group position={[0, -0.8, 0]}>
+      <mesh material={print}>
+        <cylinderGeometry args={[r, r, h, 96, 1, true, -Math.PI, Math.PI * 2]} />
+      </mesh>
+      <mesh material={inside}>
+        <cylinderGeometry args={[r * 0.95, r * 0.95, h, 64, 1, true]} />
+      </mesh>
+      <mesh position={[0, h / 2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[r * 0.975, r * 0.03, 10, 96]} />
+        <meshStandardMaterial color="#f7f5f1" roughness={0.4} />
+      </mesh>
+      <mesh position={[0, -h / 2 + 0.05, 0]}>
+        <cylinderGeometry args={[r, r, 0.1, 64]} />
+        <meshStandardMaterial color="#efece7" roughness={0.6} />
+      </mesh>
+      {pens.map((c, i) => (
+        <group key={c} position={[(i - 1) * r * 0.4, h / 2 - 0.5, (i % 2 ? -0.3 : 0.2) * r]} rotation={[0.12 * (i - 1), 0, (i - 1) * 0.22]}>
+          <mesh position={[0, 1.6, 0]}>
+            <cylinderGeometry args={[0.17, 0.17, 5.2, 16]} />
+            <meshStandardMaterial color={c} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 4.4, 0]}>
+            <cylinderGeometry args={[0.19, 0.19, 0.6, 16]} />
+            <meshStandardMaterial color="#d8dbe0" metalness={1} roughness={0.25} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* ── boxes: a kids' tiffin, a gift hamper, an earbuds case, a wall charging holder ── */
+function BoxModel({ art, w, h, variant = "hamper", body }: { art: HTMLCanvasElement; w: number; h: number; variant?: string; body?: string }) {
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const print = useMemo(() => printMat(map, 0.5), [map]);
+  const out = useMemo(() => outline(w, h, Math.min(w, h) * (variant === "earbuds" ? 0.35 : 0.12)), [w, h, variant]);
+  const face = useMemo(() => faceGeo(out, w, h), [out, w, h]);
+  if (variant === "tiffin") {
+    const D = Math.max(2.2, Math.min(w, h) * 0.45);
+    const lid = slabGeo(outline(w + 0.2, h + 0.2, Math.min(w, h) * 0.18), 0.5, 0.15);
+    const base = slabGeo(outline(w, h, Math.min(w, h) * 0.16), D, 0.15);
+    const colour = body ?? "#4f9fe0";
+    return (
+      <group rotation={FLAT}>
+        <mesh geometry={base} position={[0, 0, -D / 2 - 0.25]}>
+          <meshPhysicalMaterial color={colour} roughness={0.35} clearcoat={0.5} />
+        </mesh>
+        <mesh geometry={lid}>
+          <meshPhysicalMaterial color="#ffffff" roughness={0.3} clearcoat={0.6} />
+        </mesh>
+        <mesh geometry={face} position={[0, 0, 0.252]} scale={[0.92, 0.88, 1]} material={print} />
+        {[-1, 1].map((k) => (
+          <mesh key={k} position={[k * (w / 2 + 0.16), 0, -0.3]}>
+            <boxGeometry args={[0.2, h * 0.35, 0.9]} />
+            <meshPhysicalMaterial color={colour} roughness={0.3} clearcoat={0.5} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  if (variant === "earbuds") {
+    const D = Math.min(w, h) * 0.5;
+    const shell = slabGeo(out, D, Math.min(D * 0.22, Math.min(w, h) * 0.12));
+    return (
+      <group>
+        <mesh geometry={shell}>
+          <meshPhysicalMaterial color={body ?? "#fbfbfb"} roughness={0.25} clearcoat={0.8} />
+        </mesh>
+        <mesh geometry={face} position={[0, 0, D / 2 + 0.003]} scale={[0.95, 0.95, 1]} material={printMat(map, 0.8)} />
+        <mesh position={[0, h * 0.18, 0]}>
+          <boxGeometry args={[w * 1.002, 0.02, D * 1.002]} />
+          <meshStandardMaterial color="#b9bcc2" />
+        </mesh>
+        <mesh position={[0, -h * 0.2, D / 2 + 0.01]}>
+          <sphereGeometry args={[0.05, 12, 8]} />
+          <meshBasicMaterial color="#5be37d" />
+        </mesh>
+      </group>
+    );
+  }
+  if (variant === "holder") {
+    const D = 1.1;
+    return (
+      <group>
+        <mesh position={[0, h * 0.18, -D / 2 - 0.08]}>
+          <boxGeometry args={[w, h * 1.4, 0.16]} />
+          <meshPhysicalMaterial color="#f4f4f2" roughness={0.4} clearcoat={0.3} />
+        </mesh>
+        {/* the phone resting in the pocket */}
+        <mesh position={[0, h * 0.42, -D * 0.55]}>
+          <boxGeometry args={[w * 0.72, h * 1.1, 0.35]} />
+          <meshPhysicalMaterial color="#17181b" roughness={0.2} clearcoat={1} />
+        </mesh>
+        {/* the open pocket: front, sides and bottom */}
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[w, h, 0.1]} />
+          <meshPhysicalMaterial color="#f7f7f5" roughness={0.35} clearcoat={0.4} />
+        </mesh>
+        {[-1, 1].map((k) => (
+          <mesh key={k} position={[k * (w / 2 - 0.05), 0, -D / 2]}>
+            <boxGeometry args={[0.1, h, D]} />
+            <meshPhysicalMaterial color="#f7f7f5" roughness={0.35} clearcoat={0.4} />
+          </mesh>
+        ))}
+        <mesh position={[0, -h / 2 + 0.05, -D / 2]}>
+          <boxGeometry args={[w, 0.1, D]} />
+          <meshPhysicalMaterial color="#f7f7f5" roughness={0.35} clearcoat={0.4} />
+        </mesh>
+        <mesh geometry={face} position={[0, 0, 0.053]} material={print} />
+      </group>
+    );
+  }
+  // gift hamper: a lidded box, ribbon, bow and the printed card on the front
+  const D = Math.max(w, h) * 0.75;
+  const kraft = new THREE.MeshStandardMaterial({ map: boardTex(body ?? "#c9a27a", w, D), roughness: 0.85 });
+  const satin = new THREE.MeshPhysicalMaterial({ color: "#b5162f", roughness: 0.3, sheen: 1, sheenColor: new THREE.Color("#ff7a8a") });
+  const H = h + 1.4;
+  return (
+    <group>
+      <mesh material={kraft}>
+        <boxGeometry args={[w + 2, H, D]} />
+      </mesh>
+      <mesh position={[0, H / 2 + 0.15, 0]} material={kraft}>
+        <boxGeometry args={[w + 2.25, 0.9, D + 0.25]} />
+      </mesh>
+      <mesh position={[0, 0.2, 0]} material={satin}>
+        <boxGeometry args={[0.7, H + 1.0, D + 0.3]} />
+      </mesh>
+      <mesh position={[0, H / 2 + 0.62, 0]} material={satin}>
+        <boxGeometry args={[w + 2.3, 0.06, 0.7]} />
+      </mesh>
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 0.75, H / 2 + 1.05, 0]} rotation={[Math.PI / 2, 0, k * 0.5]} scale={[1, 1, 0.55]} material={satin}>
+          <torusGeometry args={[0.7, 0.17, 12, 40]} />
+        </mesh>
+      ))}
+      <mesh geometry={face} position={[0, -0.2, D / 2 + 0.01]} material={print} />
+    </group>
+  );
+}
+
+/**
+ * The everyday-gift models: how big they are on screen, the camera's height (degrees; a high camera
+ * for things lying on a desk) and where their floor shadow sits.
+ */
+function extraFit(model: ProductModel | undefined, w: number, h: number, variant?: string): { size: [number, number]; lift?: number; floor?: number } | undefined {
+  const m = Math.min(w, h);
+  switch (model) {
+    case "cushion": {
+      if (variant === "neck") {
+        const { R, tube } = neckDims(w, h);
+        return { size: [2 * (R + tube) + 0.4, 2 * (R + tube) + 0.4], lift: 8, floor: -(R + tube) };
+      }
+      return { size: [w + 0.6, h + 0.6], lift: 6, floor: -h / 2 };
+    }
+    case "coaster":
+      return { size: [m * 1.55, m * 1.05], lift: 9, floor: -m / 2 };
+    case "magnet":
+      if (variant === "grip") return { size: [m * 2.4 + 0.6, m * 4.05 + 0.8] };
+      return variant === "badge" ? { size: [m + 0.4, m + 0.4] } : { size: [w + 0.3, h + 0.3] };
+    case "mousepad":
+      return { size: [w + 0.5, h * 0.78], lift: 34, floor: -0.09 };
+    case "book":
+      return { size: [w + 0.8, h + (variant === "notebook" ? 1.6 : 0.4)], lift: 8, floor: -h / 2 };
+    case "paper":
+      if (variant === "cards") return { size: [w * 2.6, h * 1.7], lift: 34, floor: -0.36 };
+      if (variant === "stickers") return { size: [w * 2.4, h * 1.4], lift: 34, floor: -0.05 };
+      if (variant === "envelope") return { size: [w * 1.35, h * 1.05], lift: 34, floor: -0.08 };
+      return { size: [w * 1.15, h * 0.8], lift: 34, floor: variant === "pad" ? -0.5 : -0.24 };
+    case "puzzle":
+      return { size: [w * 1.3, h * 0.82], lift: 34, floor: -0.11 };
+    case "tshirt": {
+      const W = Math.max(w * 2.1, 18);
+      const GW = W / TEE_CHEST;
+      return { size: [GW * 1.04, GW * TEE_ASPECT * 1.04] };
+    }
+    case "lamp": {
+      if (variant === "illusion") return { size: [w + 0.6, h + 2.4], lift: 8, floor: -h / 2 - 0.5 };
+      const R = m / 2 + 0.6;
+      return { size: [2 * R + 1, 2 * R + 1.6], lift: 8, floor: 0.05 - R };
+    }
+    case "ornament":
+      return { size: [m + 0.8, m + 2.6] };
+    case "tag":
+      return { size: [w + 0.8, h + 5.4] };
+    case "fabric":
+      return variant === "sunshade" ? { size: [w + 0.6, h + 0.6] } : { size: [w + 3, h + 1.4] };
+    case "penstand": {
+      const r = Math.max(1.4, w / (2 * Math.PI));
+      return { size: [2 * r + 2.4, h + 5.2], lift: 12, floor: -0.8 - h / 2 };
+    }
+    case "box": {
+      if (variant === "tiffin") return { size: [w + 0.8, h * 0.9 + 1], lift: 34, floor: -(Math.max(2.2, m * 0.45) + 0.5) };
+      if (variant === "earbuds") return { size: [w + 0.4, h + 0.4], lift: 8, floor: -h / 2 };
+      if (variant === "holder") return { size: [w + 0.4, h * 1.75] };
+      return { size: [w + 2.6, h + 3.8], lift: 14, floor: -(h + 1.4) / 2 };
+    }
+  }
+  return undefined;
+}
+
 /** overall outer size of a finish, for fitting the camera and placing the contact shadow */
 /** the product models this viewer can build besides the wall finishes */
-export type ProductModel = "mug" | "bottle" | "phone" | "wallet" | "calendar" | "desk-calendar" | "clock" | "board" | "keychain" | "nameslip" | "nameplate" | "frame" | "gallery" | "woodblock" | "easel" | "monogram";
+export type ProductModel =
+  | "mug"
+  | "bottle"
+  | "phone"
+  | "wallet"
+  | "calendar"
+  | "desk-calendar"
+  | "clock"
+  | "board"
+  | "keychain"
+  | "nameslip"
+  | "nameplate"
+  | "frame"
+  | "gallery"
+  | "woodblock"
+  | "easel"
+  | "monogram"
+  | "cushion"
+  | "coaster"
+  | "magnet"
+  | "mousepad"
+  | "book"
+  | "paper"
+  | "puzzle"
+  | "tshirt"
+  | "lamp"
+  | "ornament"
+  | "tag"
+  | "fabric"
+  | "penstand"
+  | "box";
 /** models that stand on a table (a floor shadow and a camera a little higher) */
 const STANDING: Partial<Record<ProductModel, number>> = { mug: 13, bottle: 9, "desk-calendar": 12, wallet: 14, woodblock: 9, easel: 10 };
 
 function outerSize(finish: FinishId | undefined, w: number, h: number, model?: ProductModel, variant?: string) {
+  const extra = extraFit(model, w, h, variant);
+  if (extra) return extra.size;
   if (model === "mug") {
     const { r, H } = mugShape(w, h, variant);
     // the three-panel mug stands on a coaster wider than the mug
@@ -2300,7 +3582,8 @@ export default function Viewer3D({
 }) {
   const [ow, oh] = outerSize(finish, w, h, model, variant);
   const mug = model === "mug";
-  const standing = model ? STANDING[model] : undefined;
+  const fit = extraFit(model, w, h, variant);
+  const standing = model ? (STANDING[model] ?? fit?.lift) : undefined;
   const [side, setSide] = useState(0);
   const magic = mug && variant === "magic-heart";
   const [hot, setHot] = useState(false);
@@ -2335,14 +3618,17 @@ export default function Viewer3D({
       ref={boxRef}
       className="relative size-full cursor-grab active:cursor-grabbing"
       style={{
-        background: cool
-          ? "radial-gradient(ellipse 85% 80% at 50% 32%, #C9D1DC 0%, #B4BFCD 55%, #9FACBE 100%)"
+        // lamps are shown lit, in a dim room
+        background: model === "lamp"
+          ? "radial-gradient(ellipse 80% 75% at 50% 40%, #3a3530 0%, #1d1b19 60%, #0f0e0d 100%)"
+          : cool
+            ? "radial-gradient(ellipse 85% 80% at 50% 32%, #C9D1DC 0%, #B4BFCD 55%, #9FACBE 100%)"
           : "radial-gradient(ellipse 85% 80% at 50% 32%, #EEF0F2 0%, #DDE0E4 55%, #CDD1D7 100%)",
       }}
     >
       {/* soft drop shadow down-right, separated from the piece (a mug stands on the floor instead) */}
       <div
-        hidden={!!standing || model === "keychain" || model === "nameslip"}
+        hidden={!!standing || model === "keychain" || model === "nameslip" || model === "tag" || model === "ornament" || model === "tshirt" || (model === "magnet" && variant === "grip")}
         className="pointer-events-none absolute left-1/2 top-1/2 rounded-[18px] bg-black/25 blur-[25px] transition-opacity duration-300"
         style={{ width: "44%", height: `${Math.min(70, (44 * oh) / ow)}%`, transform: "translate(-44%, -44%)", opacity: ready ? 1 : 0 }}
         aria-hidden="true"
@@ -2400,6 +3686,20 @@ export default function Viewer3D({
               {model === "woodblock" && <WoodBlockModel art={artCanvas} w={w} h={h} shape={shape} />}
               {model === "easel" && <EaselModel art={artCanvas} w={w} h={h} />}
               {model === "monogram" && <MonogramModel w={w} h={h} label={label} tone={ids.finish} />}
+              {model === "cushion" && <CushionModel art={artCanvas} w={w} h={h} variant={variant} body={body} />}
+              {model === "coaster" && <CoasterModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "magnet" && <MagnetModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "mousepad" && <MousepadModel art={artCanvas} w={w} h={h} />}
+              {model === "book" && <BookModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "paper" && <PaperModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "puzzle" && <PuzzleModel art={artCanvas} w={w} h={h} />}
+              {model === "tshirt" && <PhotoTeeModel art={artCanvas} w={w} h={h} body={body} />}
+              {model === "lamp" && <LampModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "ornament" && <OrnamentModel art={artCanvas} w={w} h={h} />}
+              {model === "tag" && <TagModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "fabric" && <FabricModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "penstand" && <PenstandModel art={artCanvas} w={w} h={h} />}
+              {model === "box" && <BoxModel art={artCanvas} w={w} h={h} variant={variant} body={body} />}
             </Swing>
             {mug && (
               <MugTurn angle={mugAngles[Math.min(turnTo ?? side, mugAngles.length - 1)]}>
@@ -2414,7 +3714,7 @@ export default function Viewer3D({
             )}
             {panel && <MarbleCoaster r={mugShape(w, h).r} H={mugShape(w, h).H} />}
             {standing ? (
-              <ContactShadows position={[0, (model === "bottle" ? -(h + 3.6) / 2 - 0.45 : model === "desk-calendar" ? -h / 2 - 0.1 : model === "wallet" ? -(h + 1.1) / 2 : model === "woodblock" ? -h / 2 : model === "easel" ? -h / 2 - 0.3 : panel ? -oh / 2 - 0.11 : -oh / 2) - 0.005, 0]} opacity={0.75} scale={ow * 2} blur={1.8} far={1.5} resolution={512} />
+              <ContactShadows position={[0, fit?.floor !== undefined ? fit.floor - 0.005 : (model === "bottle" ? -(h + 3.6) / 2 - 0.45 : model === "desk-calendar" ? -h / 2 - 0.1 : model === "wallet" ? -(h + 1.1) / 2 : model === "woodblock" ? -h / 2 : model === "easel" ? -h / 2 - 0.3 : panel ? -oh / 2 - 0.11 : -oh / 2) - 0.005, 0]} opacity={0.75} scale={ow * 2} blur={1.8} far={1.5} resolution={512} />
             ) : (
               <ContactShadows position={[0, -oh / 2 - 0.6, 0]} opacity={0.3} scale={Math.max(ow, oh) * 2.2} blur={2.6} far={oh} />
             )}

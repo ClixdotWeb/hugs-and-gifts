@@ -16,3 +16,18 @@ create table if not exists public.catalog_products (
 alter table public.catalog_products enable row level security;
 
 create index if not exists catalog_products_status_idx on public.catalog_products (status);
+
+-- The rest of the dashboard: orders, coupons, reviews, settings and so on, one row per record.
+-- (Without Supabase the site keeps these in .data/store.json on your computer.)
+create table if not exists public.admin_records (
+  collection  text        not null,            -- e.g. 'orders', 'coupons', 'settings'
+  id          text        not null,
+  data        jsonb       not null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  primary key (collection, id)
+);
+
+alter table public.admin_records enable row level security;
+
+create index if not exists admin_records_collection_idx on public.admin_records (collection, created_at desc);

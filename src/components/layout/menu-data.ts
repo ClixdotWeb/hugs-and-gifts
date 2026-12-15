@@ -1,5 +1,6 @@
 import { categories } from "@/data/categories";
 import { fromPrice, productsInCategory } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 
 export interface MenuItem {
   slug: string;
@@ -9,9 +10,10 @@ export interface MenuItem {
 }
 
 /** Small, serialisable menu model built on the server and passed to client components. */
-export function getMenu(): MenuItem[] {
+export async function getMenu(): Promise<MenuItem[]> {
+  const catalog = await getCatalog();
   return categories.map((c) => {
-    const list = productsInCategory(c.slug);
+    const list = productsInCategory(c.slug, catalog);
     const f = list.find((p) => p.popular) ?? list[0];
     return {
       slug: c.slug,

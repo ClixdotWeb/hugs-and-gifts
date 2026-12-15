@@ -96,6 +96,15 @@ export interface Product {
     allowText: boolean;
     mockup: MockupKind;
   };
+  /**
+   * a product added in the dashboard can work exactly like a built-in one (its designer, options,
+   * 3D build…): the built-in product's web address
+   */
+  basedOn?: string;
+  /** choices this product doesn't offer (option group ids, e.g. "colour") */
+  disabledOptions?: string[];
+  /** other categories the product also shows in (its main one is `category`) */
+  extraCategories?: string[];
   occasions: Occasion[];
   recipients: Recipient[];
   popular?: boolean;

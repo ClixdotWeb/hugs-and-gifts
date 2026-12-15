@@ -497,3 +497,30 @@ body:has([data-admin-root]) .store-frame {
   overflow: visible;
   background: transparent;
 }
+
+/* the dashboard sidebar's slim scrollbar */
+.admin-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+
+/* dashboard form controls */
+.admin-input {
+  height: 2.75rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: white;
+  padding: 0 0.875rem;
+  font-size: 15px;
+}
+textarea.admin-input {
+  height: auto;
+  min-height: 5.5rem;
+  padding: 0.625rem 0.875rem;
+}
+.admin-input:focus {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 20%, transparent);
+}

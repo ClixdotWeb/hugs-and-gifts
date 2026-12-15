@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Box, Eye, EyeOff, Pencil, RotateCcw, Search, Trash2, X } from "lucide-react";
-import { deleteProduct, restoreBuiltIn, setStatus } from "@/app/admin/actions";
+import { deleteProduct, restoreBuiltIn, setStatus, setThreeD as switchThreeD } from "@/app/admin/actions";
 import { StatusPill, Thumb } from "@/components/admin/bits";
 import { SelectMenu } from "@/components/ui/SelectMenu";
 import { cn, formatINR } from "@/lib/format";
@@ -21,6 +21,8 @@ export interface ProductRowData {
   source: "built-in" | "edited" | "new";
   threeD: boolean;
   threeDLabel: string;
+  /** name-only products (no photos) show a live name preview instead of 3D */
+  nameOnly?: boolean;
   updatedAt?: string;
 }
 
@@ -145,13 +147,31 @@ export function ProductsTable({ rows, categories, canSave }: { rows: ProductRowD
                     </span>
                   </span>
                 </Link>
-                <span
-                  title={r.threeD ? `3D: ${r.threeDLabel}` : "No 3D view"}
-                  className={cn("hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold md:inline-flex", r.threeD ? "bg-brand-50 text-brand" : "bg-surface text-muted")}
-                >
-                  <Box className="size-3.5" aria-hidden="true" />
-                  {r.threeD ? r.threeDLabel : "No 3D"}
-                </span>
+                {r.nameOnly || !canSave ? (
+                  <span
+                    title={r.nameOnly ? "Name-only product: customers see a live name preview" : r.threeD ? `3D: ${r.threeDLabel}` : "No 3D view"}
+                    className={cn("hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold md:inline-flex", r.threeD ? "bg-brand-50 text-brand" : "bg-surface text-muted")}
+                  >
+                    <Box className="size-3.5" aria-hidden="true" />
+                    {r.nameOnly ? "Name preview" : r.threeD ? r.threeDLabel : "No 3D"}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={r.threeD}
+                    aria-label={`3D view for ${r.name}`}
+                    title={r.threeD ? `3D: ${r.threeDLabel} — click to turn off` : "Click to show this product in 3D"}
+                    onClick={() => run(r.slug, () => switchThreeD(r.slug, !r.threeD), r.threeD ? `3D is off for ${r.name}.` : `${r.name} now shows in 3D.`)}
+                    className={cn("hidden items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-xs font-bold ring-1 transition-colors md:inline-flex", r.threeD ? "bg-brand-50 text-brand ring-brand/30" : "bg-white text-muted ring-line hover:bg-surface")}
+                  >
+                    <span className={cn("relative h-4 w-7 rounded-full transition-colors", r.threeD ? "bg-brand" : "bg-line")}>
+                      <span className={cn("absolute top-0.5 size-3 rounded-full bg-white shadow transition-all", r.threeD ? "left-3.5" : "left-0.5")} />
+                    </span>
+                    <Box className="size-3.5" aria-hidden="true" />
+                    <span className="max-w-[130px] truncate">{r.threeD ? r.threeDLabel : "3D off"}</span>
+                  </button>
+                )}
                 <span className="w-20 text-right text-sm font-semibold tabular-nums">{formatINR(r.price)}</span>
                 <StatusPill status={r.status} />
                 <span className="flex gap-1">

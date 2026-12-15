@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/data/types";
-import { fromMrp, fromPrice } from "@/data/products";
+import { fromMrp, fromPrice, products as builtIn } from "@/data/products";
 import { formatINR } from "@/lib/format";
 
 /**
@@ -9,6 +9,8 @@ import { formatINR } from "@/lib/format";
  * type (photo, name, "From ₹X"). Every tile opens the list of that type, with its product details below.
  */
 export interface TypeGroup {
+  /** unique per tile */
+  key: string;
   type: string;
   label: string;
   href: string;
@@ -26,10 +28,27 @@ const TYPE_PAGES: Record<string, string> = { "wall-decoratives|Canvas Print": "/
 const PLURAL: Record<string, string> = { Scarf: "Scarves", Stationery: "Stationery", "Desk Organiser": "Desk Organisers", "Collage Frame": "Photo Collage Frames" };
 const plural = (t: string) => PLURAL[t] ?? (/s$/i.test(t) ? t : `${t}s`);
 
+const BUILT_IN = new Set(builtIn.map((p) => p.slug));
+
 export function groupByType(categorySlug: string, items: Product[]): TypeGroup[] {
+  // a product added in the dashboard gets a tile of its own (shown first), so it's never hidden
+  // inside another product's "N designs" tile
+  const added: TypeGroup[] = items
+    .filter((p) => !BUILT_IN.has(p.slug))
+    .map((p) => ({
+      key: `added:${p.slug}`,
+      type: p.type,
+      label: p.name,
+      href: `/product/${p.slug}`,
+      image: p.images[0],
+      price: fromPrice(p),
+      mrp: fromMrp(p),
+      single: true,
+      count: 1,
+    }));
   const map = new Map<string, Product[]>();
-  for (const p of items) map.set(p.type, [...(map.get(p.type) ?? []), p]);
-  return [...map.entries()].map(([type, list]) => {
+  for (const p of items) if (BUILT_IN.has(p.slug)) map.set(p.type, [...(map.get(p.type) ?? []), p]);
+  const grouped = [...map.entries()].map(([type, list]) => {
     const lead = [...list].sort((a, b) => b.reviewCount - a.reviewCount)[0];
     const single = list.length === 1;
     return {
@@ -42,8 +61,10 @@ export function groupByType(categorySlug: string, items: Product[]): TypeGroup[]
       mrp: single ? fromMrp(lead) : undefined,
       single,
       count: list.length,
+      key: type,
     };
   });
+  return [...added, ...grouped];
 }
 
 export function TypeTiles({ groups, title }: { groups: TypeGroup[]; title: string }) {
@@ -55,7 +76,7 @@ export function TypeTiles({ groups, title }: { groups: TypeGroup[]; title: strin
       {/* six tiles sit in one row on desktop (two rows of three on tablets); otherwise five across */}
       <ul className={`grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 sm:gap-6 ${groups.length === 6 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         {groups.map((g, i) => (
-          <li key={g.type}>
+          <li key={g.key}>
             <Link href={g.href} className="group flex flex-col items-center text-center">
               <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-white shadow-soft sm:rounded-2xl">
                 <Image src={g.image} alt="" fill sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" priority={i < 5} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
@@ -93,9 +114,12 @@ const NEW_IN_TILES: { category: string; type: string; label: string; href: strin
 
 export function curatedGroups(categorySlug: string, all: Product[]): TypeGroup[] | null {
   if (categorySlug !== "new-in") return null;
-  return NEW_IN_TILES.flatMap((t) => {
-    const g = groupByType(t.category, all.filter((p) => p.category === t.category && p.type === t.type))[0];
+  // products added in the dashboard and marked "New in" come first, each with its own tile
+  const added = groupByType("new-in", all.filter((p) => p.newIn && !BUILT_IN.has(p.slug)));
+  const curated = NEW_IN_TILES.flatMap((t) => {
+    const g = groupByType(t.category, all.filter((p) => p.category === t.category && p.type === t.type && BUILT_IN.has(p.slug)))[0];
     // each New In tile opens its own page explaining that category
     return g ? [{ ...g, label: t.label, href: t.href, image: t.image ?? g.image }] : [];
   });
+  return [...added, ...curated];
 }

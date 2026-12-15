@@ -77,9 +77,19 @@ export const categories: Category[] = [
     blurb: "Personal touches for every room in the house.",
     subcategories: [
       { slug: "cushions", name: "Cushions" },
-      { slug: "mugs", name: "Mugs" },
       { slug: "fridge-magnets", name: "Fridge Magnets" },
       { slug: "home-gifts", name: "Home Gifts" },
+    ],
+  },
+  {
+    slug: "mugs-drinkware",
+    name: "Mugs & Drinkware",
+    kind: "category",
+    blurb: "Photo mugs, magic mugs and bottles, made for every sip.",
+    subcategories: [
+      { slug: "photo-mugs", name: "Photo Mugs" },
+      { slug: "magic-mugs", name: "Magic & Colour Mugs" },
+      { slug: "bottles", name: "Bottles & Sippers" },
     ],
   },
   {
@@ -102,6 +112,7 @@ export const categories: Category[] = [
       { slug: "t-shirts", name: "T-shirts" },
       { slug: "tote-bags", name: "Tote Bags" },
       { slug: "wallets", name: "Wallets" },
+      { slug: "travel-accessories", name: "Travel Accessories" },
       { slug: "jewellery-keychains", name: "Jewellery & Keychains" },
     ],
   },

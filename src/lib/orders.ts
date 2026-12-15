@@ -51,6 +51,15 @@ export function saveOrder(o: Order) {
   ordersStore.set((s) => ({ orders: [o, ...s.orders] }));
 }
 
+/** tells the shop about a cancel or a return request (the dashboard's copy of the order) */
+export function syncOrderToShop(o: Pick<Order, "id" | "phone">, body: { action: "cancel" } | { action: "return"; returnRequest: ReturnRequest }) {
+  return fetch(`/api/orders/${encodeURIComponent(o.id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone: o.phone, ...body }),
+  }).catch(() => undefined);
+}
+
 export function updateOrder(id: string, patch: Partial<Order>) {
   ordersStore.set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) }));
 }

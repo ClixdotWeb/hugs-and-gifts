@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Lock, Mail, Phone } from "lucide-react";
 import { brand, whatsappLink } from "@/config/brand";
 import { NewsletterForm } from "./NewsletterForm";
-import { products } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 import {
   FacebookIcon,
   InstagramIcon,
@@ -11,8 +11,6 @@ import {
   WhatsAppIcon,
   YoutubeIcon,
 } from "@/components/ui/BrandIcons";
-
-const bestSellers = [...products].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 5);
 
 const columns = [
   {
@@ -43,7 +41,8 @@ const columns = [
   },
   {
     title: "Best Sellers",
-    links: bestSellers.map((p) => ({ href: `/product/${p.slug}`, label: p.name })),
+    // filled from the live catalogue below
+    links: [] as { href: string; label: string }[],
   },
   {
     title: "More Info",
@@ -62,7 +61,11 @@ const socials = [
   { href: brand.social.pinterest, label: "Pinterest", Icon: PinterestIcon },
 ];
 
-export function Footer() {
+/** the footer; its best sellers come from the live catalogue, so hidden products drop out */
+export async function Footer() {
+  const catalog = await getCatalog();
+  const bestSellers = [...catalog].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 5);
+  const cols = columns.map((c) => (c.title === "Best Sellers" ? { ...c, links: bestSellers.map((p) => ({ href: `/product/${p.slug}`, label: p.name })) } : c));
   return (
     <footer className="w-full bg-brand-50 text-ink">
       <div className="bg-brand-100">
@@ -76,7 +79,7 @@ export function Footer() {
       </div>
 
       <div className="container-x grid grid-cols-2 grid-gap py-10 sm:grid-cols-3 sm:py-14 lg:grid-cols-5">
-        {columns.map((col) => (
+        {cols.map((col) => (
           <nav key={col.title} aria-label={col.title}>
             <h2 className="mb-4 font-sans text-xs font-bold uppercase tracking-[0.16em] text-brand">{col.title}</h2>
             <ul className="space-y-3 text-sm text-muted">

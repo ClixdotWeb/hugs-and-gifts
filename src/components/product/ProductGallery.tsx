@@ -11,6 +11,11 @@ import { defaultOptions, profileFor } from "@/data/product-profiles";
 import type { Product } from "@/data/types";
 import { cn } from "@/lib/format";
 import { useProductView } from "@/lib/product-view";
+import { samplePhotos } from "@/data/sample-photos";
+import { products as builtInProducts } from "@/data/products";
+import { useArrangedPhotos } from "./arranged-photos";
+
+const BUILT_IN = new Set(builtInProducts.map((p) => p.slug));
 
 const Viewer3D = dynamic(() => import("@/components/editor/Viewer3D"), {
   ssr: false,
@@ -36,10 +41,10 @@ export function useSampleArt(
     // several photo spaces, or one that sits beside printed text (a name slip)
     const multi = slots && (slots.length > 1 || (slots.length === 1 && (slots[0].w < 0.99 || slots[0].h < 0.99))) ? slots : undefined;
     const srcs = multi
-      ? multi.map((_, i) => `/pictures/samples/family-${[3, 7, 9, 2, 5, 11][i % 6]}.webp`)
+      ? samplePhotos(multi.length)
       : two
-        ? ["/pictures/samples/family-3.webp", "/pictures/samples/family-7.webp"]
-        : ["/pictures/samples/family-3.webp"];
+        ? samplePhotos(2)
+        : samplePhotos(1);
     Promise.all(
       srcs.map(
         (src) =>
@@ -147,7 +152,10 @@ export function ProductGallery({ images, name, product }: { images: string[]; na
   const has3d = !!profile && profile.views.includes("3d");
   const view = useProductView(product?.slug ?? "");
   const size = product?.sizes.find((x) => x.id === view.sizeId) ?? product?.sizes[0];
-  const [mode, setMode] = useState<"photos" | "3d">("photos");
+  // a product added in the dashboard is shown as its design in 3D: its photos arranged in its layout
+  // (the same view the dashboard previews), with no separate photo strip
+  const ownDesign = !!product && has3d && !BUILT_IN.has(product.slug) && images.length > 0;
+  const [mode, setMode] = useState<"photos" | "3d">(ownDesign ? "3d" : "photos");
   const sampleTemplate = useMemo(() => (profile?.startTexts ? { background: profile.startBackground, decor: profile.startDecor, texts: profile.startTexts } : undefined), [profile]);
   // once personalised, jump to the 3D view of the new design
   const [seenArt, setSeenArt] = useState(view.art);
@@ -163,13 +171,16 @@ export function ProductGallery({ images, name, product }: { images: string[]; na
     if (!wantPanel || !size) return;
     let live = true;
     import("@/components/editor/panel-mug")
-      .then((m) => m.panelSampleArt(size.widthIn / size.heightIn, [3, 7, 9, 2, 5].map((n) => `/pictures/samples/family-${n}.webp`)))
+      .then((m) => m.panelSampleArt(size.widthIn / size.heightIn, samplePhotos(5)))
       .then((url) => live && setPanelSample(url));
     return () => {
       live = false;
     };
   }, [wantPanel, size]);
-  const art3d = view.art ?? (profile?.panels ? panelSample : sample);
+  const slotsOf = product?.personalisation.photoSlots ?? [];
+  const arranged = useArrangedPhotos(ownDesign && slotsOf.length > 1 ? images : [], slotsOf, size ? size.widthIn / size.heightIn : 1);
+  const ownArt = ownDesign ? (slotsOf.length > 1 ? arranged : images[0]) : undefined;
+  const art3d = view.art ?? ownArt ?? (profile?.panels ? panelSample : sample);
   const show3d = has3d && mode === "3d";
 
   return (
@@ -190,7 +201,7 @@ export function ProductGallery({ images, name, product }: { images: string[]; na
             />
           )}
           <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-brand-900 shadow-soft ring-1 ring-line">
-            {view.art ? "Your design" : "Sample photos · personalise to see yours"}
+            {view.art ? "Your design" : ownDesign ? "Drag to turn · personalise to use your photos" : "Sample photos · personalise to see yours"}
           </span>
         </div>
       ) : (
@@ -233,6 +244,7 @@ export function ProductGallery({ images, name, product }: { images: string[]; na
       </div>
       )}
 
+      {!ownDesign && (
       <ul className="mt-3 flex gap-2" aria-label="Product images">
         {has3d && (
           <li>
@@ -269,6 +281,7 @@ export function ProductGallery({ images, name, product }: { images: string[]; na
           </li>
         ))}
       </ul>
+      )}
 
       {/* drawn at the top of the page (not inside the pinned gallery column), so it covers the header too */}
       {lightbox && createPortal(<Lightbox images={images} index={index} name={name} onIndex={setIndex} onClose={() => setLightbox(false)} />, document.body)}

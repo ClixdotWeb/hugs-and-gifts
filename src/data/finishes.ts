@@ -111,9 +111,13 @@ const OWN_BUILD = new Set([
   "aluminium-photo-frame",
 ]);
 
-/** single-piece wall prints get the finish choice, the wall view and the 3D view */
-export const hasFinishes = (p: Pick<Product, "category" | "slug">) =>
-  (p.category === "wall-photo-frames" || p.category === "wall-decoratives") && !OWN_BUILD.has(p.slug);
+/**
+ * single-piece wall prints get the finish choice, the wall view and the 3D view. Products added in
+ * the dashboard (id not "P001"-style) always sell at their own sizes and prices instead of the shared
+ * finish price list, so the designer, the cart and the checkout all charge what the shop owner set.
+ */
+export const hasFinishes = (p: Pick<Product, "category" | "slug"> & { basedOn?: string; id?: string }) =>
+  (p.category === "wall-photo-frames" || p.category === "wall-decoratives") && !OWN_BUILD.has(p.basedOn ?? p.slug) && !(typeof p.id === "string" && !/^Pd{3}$/.test(p.id));
 
 /** the finish a product starts on, matching how it is photographed */
 export function defaultFinish(mockup: string): FinishId {

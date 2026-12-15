@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { products as builtInProducts } from "@/data/products";
 import { defaultFinish, getFinish, hasFinishes, type Finish } from "@/data/finishes";
 import { defaultOptions, mugColours, optionsSummary, profileFor } from "@/data/product-profiles";
 import { linePrice } from "@/lib/pricing";
@@ -37,6 +38,7 @@ import { editorFonts } from "./fonts";
 import { frameSlots, largestCell, layoutsFor, titleBandHeight, TITLE_SUGGESTIONS, type BorderSize, type GapSize, type Layout } from "./layouts";
 import { LowResWarning, SizeFinishStep, type Orientation, type Quote } from "./SizeFinishStep";
 import cloudinaryLoader from "@/lib/cloudinary-loader";
+import { samplePhotos } from "@/data/sample-photos";
 import { viewerLook } from "./model-look";
 import { drawMockup, fontStr, printDims, qualityOf, renderDesign, slotDpi, slotRect, textBounds } from "./render";
 import { emptySlot, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type TextLayer } from "./types";
@@ -64,6 +66,13 @@ export interface EditorProduct {
   details?: { title: string; text: string }[];
   /** the 3D setting from the dashboard */
   view3d?: { enabled: boolean; model?: string; look?: string };
+  /** the product's number ("P001" built-in, "D…" added in the dashboard) */
+  id?: string;
+  type?: string;
+  /** a dashboard product set up to work like this built-in product */
+  basedOn?: string;
+  /** choices this product doesn't offer */
+  disabledOptions?: string[];
 }
 
 /** starting choices, e.g. from the "Try it before you upload" section */
@@ -114,9 +123,12 @@ const Viewer3D = dynamic(() => import("./Viewer3D"), {
   ),
 });
 
-const SAMPLE_PHOTOS = ["gifting", "kids-zone", "photo-albums-prints", "desk-decoratives", "popular-products", "wall-decoratives", "mobile-accessories", "car-accessories"].map(
+/** the built-in products: anything else was added in the dashboard */
+const BUILT_IN = new Set(builtInProducts.map((p) => p.slug));
+
+const SAMPLE_PHOTOS = samplePhotos(8).map(
   // through the site's image loader: the Cloudinary copy (resized), or the file in public/ when not synced
-  (s) => cloudinaryLoader({ src: `/placeholders/category-${s}.webp`, width: 640, quality: 70 }),
+  (src) => cloudinaryLoader({ src, width: 640, quality: 70 }),
 );
 
 const BACKGROUNDS = [
@@ -152,7 +164,8 @@ function withStartTexts(d: DesignState, fresh: DesignState): DesignState {
   return { ...d, texts: [...start, ...d.texts], background: d.background ?? fresh.background, decor: d.decor ?? fresh.decor };
 }
 
-const profileOf = (p: EditorProduct) => profileFor({ slug: p.slug, category: p.category, personalisation: { photoSlots: p.slots, allowText: p.allowText, mockup: p.mockup }, view3d: p.view3d });
+const profileOf = (p: EditorProduct) =>
+  profileFor({ slug: p.slug, category: p.category, personalisation: { photoSlots: p.slots, allowText: p.allowText, mockup: p.mockup }, view3d: p.view3d, type: p.type, basedOn: p.basedOn, disabledOptions: p.disabledOptions });
 
 export default function Editor({
   product,
@@ -310,6 +323,8 @@ export default function Editor({
 
   const [photos, setPhotos] = useState<Map<string, EditorPhoto>>(new Map());
   const [samples, setSamples] = useState<HTMLImageElement[]>([]);
+  // products added in the dashboard show their own photos (each in its own space) before the shopper adds theirs
+  const ownSamples = useMemo(() => (!BUILT_IN.has(product.slug) && product.images?.length ? product.images : null), [product]);
   const [activeSlot, setActiveSlot] = useState(0);
   const [activeText, setActiveText] = useState<string | undefined>();
   const [step, setStep] = useState<"design" | "review">("design");
@@ -385,13 +400,14 @@ export default function Editor({
   useEffect(() => {
     if (initial) return;
     let live = true;
-    Promise.allSettled(SAMPLE_PHOTOS.map(loadImage)).then((r) => {
+    // a product added in the dashboard opens with its own photos, in its own layout
+    Promise.allSettled((ownSamples ?? SAMPLE_PHOTOS).map(loadImage)).then((r) => {
       if (live) setSamples(r.flatMap((x) => (x.status === "fulfilled" ? [x.value] : [])));
     });
     return () => {
       live = false;
     };
-  }, [initial]);
+  }, [initial, ownSamples]);
 
   /* ── unfinished design: autosaved below, offered back next time ("Resume design?") ── */
   const draftId = `draft:${product.slug}`;
@@ -488,10 +504,10 @@ export default function Editor({
       const c = document.createElement("canvas");
       c.width = aspect >= 1 ? longSide : Math.round(longSide * aspect);
       c.height = aspect >= 1 ? Math.round(longSide / aspect) : longSide;
-      renderDesign(c.getContext("2d")!, c.width, c.height, spec, design, photos, { fonts: editorFonts, samples: withSamples ? samples : undefined });
+      renderDesign(c.getContext("2d")!, c.width, c.height, spec, design, photos, { fonts: editorFonts, samples: withSamples ? samples : undefined, samplesInOrder: !!ownSamples });
       return c;
     },
-    [aspect, spec, design, photos, samples],
+    [aspect, spec, design, photos, samples, ownSamples],
   );
 
   /* ── mugs: the design wrapped on a 3D mug while you edit (sample photos until you add yours) ── */
@@ -522,8 +538,9 @@ export default function Editor({
       activeText,
       fonts: editorFonts,
       samples: showSamples ? samples : undefined,
+      samplesInOrder: !!ownSamples,
     });
-  }, [stage, spec, design, photos, activeSlot, activeText, step, fontsReady, showSamples, samples]);
+  }, [stage, spec, design, photos, activeSlot, activeText, step, fontsReady, showSamples, samples, ownSamples]);
 
   useEffect(() => {
     const c = previewRef.current;

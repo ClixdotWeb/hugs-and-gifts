@@ -535,6 +535,10 @@ export function ProductConfigurator({ product }: { product: Product }) {
       {editorOpen && !profile.panels && (
         <Editor
           product={{
+            id: product.id,
+            type: product.type,
+            basedOn: product.basedOn,
+            disabledOptions: product.disabledOptions,
             slug: product.slug,
             name: product.name,
             category: product.category,

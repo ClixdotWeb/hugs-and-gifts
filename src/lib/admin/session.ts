@@ -1,6 +1,6 @@
 /**
  * The admin session: a cookie holding an expiry time and an HMAC signature of it, keyed by the
- * admin password (ADMIN_PASSWORD) — so changing the password signs everyone out. Uses Web Crypto,
+ * admin email and password (ADMIN_EMAIL, ADMIN_PASSWORD) — so changing either signs everyone out. Uses Web Crypto,
  * so it works in proxy.ts as well as in server actions.
  */
 export const ADMIN_COOKIE = "hg_admin";
@@ -9,7 +9,7 @@ export const SESSION_HOURS = 12;
 const enc = new TextEncoder();
 
 async function hmac(message: string) {
-  const secret = `${process.env.ADMIN_PASSWORD ?? ""}::${process.env.ADMIN_SESSION_SECRET ?? "hugs-and-gifts-admin"}`;
+  const secret = `${(process.env.ADMIN_EMAIL ?? "").trim().toLowerCase()}::${process.env.ADMIN_PASSWORD ?? ""}::${process.env.ADMIN_SESSION_SECRET ?? "hugs-and-gifts-admin"}`;
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message));
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -21,7 +21,7 @@ export async function createSession() {
 }
 
 export async function verifySession(token?: string) {
-  if (!token || !process.env.ADMIN_PASSWORD) return false;
+  if (!token || !process.env.ADMIN_PASSWORD || !process.env.ADMIN_EMAIL) return false;
   const [exp, sig] = token.split(".");
   if (!exp || !sig || Number(exp) < Date.now()) return false;
   const expected = await hmac(`admin.${exp}`);

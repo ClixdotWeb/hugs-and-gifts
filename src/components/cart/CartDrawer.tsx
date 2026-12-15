@@ -13,6 +13,7 @@ import { closeCart, useCartDrawerOpen } from "@/lib/cart-drawer";
 import { deleteDesign } from "@/lib/design-db";
 import { formatINR } from "@/lib/format";
 import { computeTotals, linePrice } from "@/lib/pricing";
+import { useStoreConfig } from "@/lib/store-config-client";
 import { PriceBreakdown } from "./PriceBreakdown";
 
 /**
@@ -27,6 +28,7 @@ export function CartDrawer() {
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const { pricing } = useStoreConfig();
   const balance = user ? creditBalance(credits) : 0;
   const sums = cartSums(cart.items);
   const totals = computeTotals({
@@ -36,6 +38,7 @@ export function CartDrawer() {
     creditsToUse: cart.useCredits ? balance : 0,
     creditsAvailable: balance,
     delivery: "standard",
+    config: pricing,
   });
 
   // close when navigating to another page

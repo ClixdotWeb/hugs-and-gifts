@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ProductFinder } from "@/components/finder/finders";
 import { FinderBanner } from "@/components/finder/FinderBanner";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { products } from "@/data/products";
+import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Product Finder",
@@ -24,8 +24,13 @@ export default function ProductFinderPage() {
         className="mb-6 sm:mb-8"
       />
       <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface" />}>
-        <ProductFinder products={products} />
+        <LiveProductFinder />
       </Suspense>
     </div>
   );
+}
+
+/** the finder over the live catalogue, so products added in the dashboard are suggested too */
+async function LiveProductFinder() {
+  return <ProductFinder products={await getCatalog()} />;
 }
