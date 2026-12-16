@@ -1,14 +1,15 @@
 /**
  * The shop's records (orders, coupons, reviews, settings…): one small document store.
- * - With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set, rows live in the `admin_records` table
- *   (supabase/schema.sql).
- * - Without them, everything is kept in a local file, .data/store.json, so the dashboard works on
- *   your computer straight away. That file is not for production: most hosts (Vercel, Netlify)
- *   can't write to disk, so connect Supabase before going live.
- * Server only: the Supabase key must never reach the browser.
+ * - With DATABASE_URL set, rows live in the Postgres table `admin_records` (created automatically,
+ *   see db/schema.sql).
+ * - Without it, everything is kept in a local file, .data/store.json, so the dashboard works on
+ *   your computer straight away. That file is not for production: it is lost whenever the server
+ *   is rebuilt, so connect Postgres before going live.
+ * Server only.
  */
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { databaseUrl, iso, sql } from "./pg";
 
 export interface StoredRecord<T> {
   id: string;
@@ -17,34 +18,11 @@ export interface StoredRecord<T> {
   updated_at: string;
 }
 
-const sbUrl = () => process.env.SUPABASE_URL?.replace(/\/+$/, "");
-const sbKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
-export const supabaseConfigured = () => !!sbUrl() && !!sbKey();
-export const storageMode = (): "supabase" | "file" => (supabaseConfigured() ? "supabase" : "file");
+export const dbConnected = () => !!databaseUrl();
+export const storageMode = (): "postgres" | "file" => (dbConnected() ? "postgres" : "file");
 
-/* ───────────── Supabase ───────────── */
-
-async function rest(pathAndQuery: string, init: RequestInit = {}) {
-  const res = await fetch(`${sbUrl()}/rest/v1/${pathAndQuery}`, {
-    ...init,
-    cache: "no-store",
-    headers: { apikey: sbKey()!, Authorization: `Bearer ${sbKey()}`, "Content-Type": "application/json", ...(init.headers ?? {}) },
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    let msg = body;
-    try {
-      msg = JSON.parse(body).message ?? body;
-    } catch {}
-    if (res.status === 404 || /relation .* does not exist|Could not find the table/i.test(msg)) {
-      throw new Error("A database table is missing. Run supabase/schema.sql in your Supabase SQL editor.");
-    }
-    throw new Error(`Database error: ${msg}`);
-  }
-  return res;
-}
-
-const q = encodeURIComponent;
+type Row = { id: string; data: unknown; created_at: unknown; updated_at: unknown };
+const toRecord = <T,>(r: Row): StoredRecord<T> => ({ id: r.id, data: r.data as T, created_at: iso(r.created_at), updated_at: iso(r.updated_at) });
 
 /* ───────────── local file ───────────── */
 
@@ -74,7 +52,7 @@ function mutateFile<R>(fn: (all: FileShape) => R): Promise<R> {
   });
   chain = run.catch(() => {});
   return run.catch((e: Error) => {
-    throw new Error(/EROFS|EACCES|EPERM/.test(String((e as NodeJS.ErrnoException).code)) ? "This server can't save files. Connect Supabase (see Overview) to save." : e.message);
+    throw new Error(/EROFS|EACCES|EPERM/.test(String((e as NodeJS.ErrnoException).code)) ? "This server can't save files. Connect Postgres (DATABASE_URL) to save." : e.message);
   });
 }
 
@@ -82,18 +60,18 @@ function mutateFile<R>(fn: (all: FileShape) => R): Promise<R> {
 
 /** every record in a collection, newest first */
 export async function listRecords<T>(collection: string): Promise<StoredRecord<T>[]> {
-  if (supabaseConfigured()) {
-    const res = await rest(`admin_records?select=id,data,created_at,updated_at&collection=eq.${q(collection)}&order=created_at.desc`);
-    return res.json();
+  if (dbConnected()) {
+    const rows = await sql<Row>("select id, data, created_at, updated_at from admin_records where collection = $1 order by created_at desc", [collection]);
+    return rows.map(toRecord<T>);
   }
   const all = await readFile();
   return Object.values((all[collection] ?? {}) as Record<string, StoredRecord<T>>).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export async function getRecord<T>(collection: string, id: string): Promise<StoredRecord<T> | undefined> {
-  if (supabaseConfigured()) {
-    const res = await rest(`admin_records?select=id,data,created_at,updated_at&collection=eq.${q(collection)}&id=eq.${q(id)}`);
-    return ((await res.json()) as StoredRecord<T>[])[0];
+  if (dbConnected()) {
+    const [row] = await sql<Row>("select id, data, created_at, updated_at from admin_records where collection = $1 and id = $2", [collection, id]);
+    return row && toRecord<T>(row);
   }
   return (await readFile())[collection]?.[id] as StoredRecord<T> | undefined;
 }
@@ -101,15 +79,15 @@ export async function getRecord<T>(collection: string, id: string): Promise<Stor
 /** creates or replaces a record (its created time is kept) */
 export async function putRecord<T>(collection: string, id: string, data: T, createdAt?: string): Promise<StoredRecord<T>> {
   const now = new Date().toISOString();
-  if (supabaseConfigured()) {
-    const existing = createdAt ? undefined : await getRecord<T>(collection, id);
-    const row = { collection, id, data, created_at: createdAt ?? existing?.created_at ?? now, updated_at: now };
-    await rest("admin_records?on_conflict=collection,id", {
-      method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify([row]),
-    });
-    return { id, data, created_at: row.created_at, updated_at: now };
+  if (dbConnected()) {
+    const [row] = await sql<Row>(
+      `insert into admin_records (collection, id, data, created_at, updated_at) values ($1, $2, $3::jsonb, coalesce($4::timestamptz, now()), now())
+       on conflict (collection, id) do update set data = excluded.data, updated_at = excluded.updated_at,
+         created_at = coalesce($4::timestamptz, admin_records.created_at)
+       returning id, data, created_at, updated_at`,
+      [collection, id, JSON.stringify(data), createdAt ?? null],
+    );
+    return toRecord<T>(row);
   }
   return mutateFile((all) => {
     const col = (all[collection] ??= {});
@@ -127,8 +105,8 @@ export async function updateRecord<T>(collection: string, id: string, change: (d
 }
 
 export async function deleteRecord(collection: string, id: string) {
-  if (supabaseConfigured()) {
-    await rest(`admin_records?collection=eq.${q(collection)}&id=eq.${q(id)}`, { method: "DELETE" });
+  if (dbConnected()) {
+    await sql("delete from admin_records where collection = $1 and id = $2", [collection, id]);
     return;
   }
   await mutateFile((all) => {

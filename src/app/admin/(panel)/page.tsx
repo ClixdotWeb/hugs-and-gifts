@@ -221,17 +221,14 @@ function DatabaseNotice({ error }: { error?: string }) {
           {error ? (
             <p className="mt-1 text-sm text-white/80">{error}</p>
           ) : (
-            <p className="mt-1 text-sm text-white/80">Everything you save is kept in <code className="rounded bg-white/10 px-1">.data/store.json</code> in the project folder. That works on your computer, but most web hosts can&apos;t save files, so connect a free Supabase database before the site goes live:</p>
+            <p className="mt-1 text-sm text-white/80">Everything you save is kept in <code className="rounded bg-white/10 px-1">.data/store.json</code> in the project folder. That works on your computer, but on a server it is lost whenever the site is rebuilt, so connect Postgres before the site goes live:</p>
           )}
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-white/90">
-            <li>Create a free project at supabase.com.</li>
+            <li>Create a PostgreSQL database (for example in Coolify, next to this site).</li>
             <li>
-              Open <b>SQL Editor → New query</b>, paste <code className="rounded bg-white/10 px-1">supabase/schema.sql</code> from this project and press <b>Run</b>.
+              Set <code className="rounded bg-white/10 px-1">DATABASE_URL</code> to its connection URL in <code className="rounded bg-white/10 px-1">.env.local</code> and in your host&apos;s settings.
             </li>
-            <li>
-              In <b>Project Settings → API</b>, copy the <b>Project URL</b> and the <b>service_role</b> key into <code className="rounded bg-white/10 px-1">.env.local</code> as <code className="rounded bg-white/10 px-1">SUPABASE_URL</code> and{" "}
-              <code className="rounded bg-white/10 px-1">SUPABASE_SERVICE_ROLE_KEY</code>, then restart the site.
-            </li>
+            <li>Restart the site. The tables are created automatically.</li>
           </ol>
         </div>
       </div>
