@@ -15,6 +15,8 @@ export interface SlotState {
   saturation?: number;
   /** show the whole photo inside the slot (background fills the rest) instead of covering it */
   fit?: boolean;
+  /** not adjusted yet: tall photos show their top part, so heads aren't cut off */
+  auto?: boolean;
 }
 
 /** CSS / canvas filter for a slot's photo adjustments ("none" when untouched) */
@@ -45,6 +47,16 @@ export interface DesignTitle {
   place: "top" | "bottom";
 }
 
+/** a printed month calendar beside the photos (photo frames, acrylic prints, photo lamps) */
+export interface DesignCalendar {
+  /** 0 = January */
+  month: number;
+  year: number;
+  /** a day of that month printed inside a heart (birthday, anniversary…) */
+  markDay?: number;
+  place: "top" | "bottom";
+}
+
 export interface DesignState {
   shape: PrintShape;
   /** rectangle prints only: swap to landscape */
@@ -63,6 +75,10 @@ export interface DesignState {
   /** a printed finish around the design: "slip" = rounded photo and a dashed border (name slips) */
   decor?: "slip";
   title?: DesignTitle;
+  calendar?: DesignCalendar;
+  /** "message": words only, no photos (the photos stay, hidden, if they switch back) */
+  kind?: "message";
+  message?: import("./panel-mug").MessageArt;
   /** product options chosen in step 2 (mug colour, pages…), see data/product-profiles.ts */
   options?: Record<string, string>;
   /** the three-panel mug's design (see panel-mug.ts); its photos are kept with the design like any other */
@@ -87,4 +103,4 @@ export interface PrintSpec {
   mockup: MockupKind;
 }
 
-export const emptySlot = (): SlotState => ({ zoom: 1, rotation: 0, offsetX: 0, offsetY: 0 });
+export const emptySlot = (): SlotState => ({ zoom: 1, rotation: 0, offsetX: 0, offsetY: 0, auto: true });

@@ -29,6 +29,23 @@ export interface PanelState {
   markDay: number;
   /** message: the font of the words */
   font: string;
+  /** how each photo sits in its space (zoom and position), by photo index; empty = the automatic crop */
+  crops?: (PhotoCrop | undefined)[];
+}
+
+/** a photo's crop in its space: zoom (1 = just fills it), where it sits (0–1 across and down), or the whole photo */
+export interface PhotoCrop {
+  zoom: number;
+  px: number;
+  py: number;
+  /** show the whole photo, with the space's colour around it */
+  fit?: boolean;
+}
+
+/** the automatic crop: centred, and for tall photos the top part (so heads aren't cut off) */
+export function autoCrop(img: { naturalWidth?: number; naturalHeight?: number; width: number; height: number }): PhotoCrop {
+  const tall = (img.naturalHeight || img.height) > (img.naturalWidth || img.width) * 1.1;
+  return { zoom: 1, px: 0.5, py: tall ? 0.12 : 0.4 };
 }
 
 export interface PanelDesign {
@@ -178,18 +195,33 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
 }
 
 /** a photo cover-cropped into a box (faces usually sit in the upper half, so it leans up a little) */
-function drawCover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { naturalWidth?: number; naturalHeight?: number; width: number; height: number }, x: number, y: number, w: number, h: number) {
+/** draws a photo into a space using its crop (zoom and position), or the whole photo when it's set to fit */
+export function drawCover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { naturalWidth?: number; naturalHeight?: number; width: number; height: number }, x: number, y: number, w: number, h: number, crop?: PhotoCrop) {
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
-  const s = Math.max(w / iw, h / ih);
+  const c = crop ?? autoCrop(img);
+  const s = (c.fit ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih)) * (c.fit ? 1 : Math.max(1, c.zoom));
   const dw = iw * s;
   const dh = ih * s;
-  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) * 0.4, dw, dh);
+  // px / py choose which part shows when the photo is bigger than its space (centred when it's smaller)
+  const ox = dw > w ? (w - dw) * c.px : (w - dw) / 2;
+  const oy = dh > h ? (h - dh) * c.py : (h - dh) / 2;
+  ctx.drawImage(img, x + ox, y + oy, dw, dh);
+}
+
+/** the shape (width ÷ height) of a photo's space on the mug, for the adjust preview */
+export function slotAspect(p: PanelState, k: number, artAspect: number) {
+  const W = 1000;
+  const R = panelRects(W, W / artAspect)[0];
+  if (p.kind !== "collage") return R.w / R.h;
+  const cells = p.collage === 2 ? [[1, 0.5], [1, 0.5]] : p.collage === 3 ? [[1, 0.5], [0.5, 0.5], [0.5, 0.5]] : [[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]];
+  const [cw, ch] = cells[k] ?? [1, 1];
+  return (cw * R.w) / (ch * R.h);
 }
 
 type Img = HTMLImageElement | undefined;
 
-function photoBox(ctx: CanvasRenderingContext2D, d: PanelDesign, x: number, y: number, w: number, h: number, H: number, img: Img, empty: string) {
+function photoBox(ctx: CanvasRenderingContext2D, d: PanelDesign, x: number, y: number, w: number, h: number, H: number, img: Img, empty: string, crop?: PhotoCrop) {
   const r = d.rounded ? Math.min(w, h) * 0.07 : 0;
   const edge = d.rounded ? H * 0.012 : 0;
   ctx.save();
@@ -205,8 +237,13 @@ function photoBox(ctx: CanvasRenderingContext2D, d: PanelDesign, x: number, y: n
   }
   roundRect(ctx, x + edge, y + edge, w - 2 * edge, h - 2 * edge, Math.max(0, r - edge));
   ctx.clip();
-  if (img) drawCover(ctx, img, x + edge, y + edge, w - 2 * edge, h - 2 * edge);
-  else {
+  if (img) {
+    if (crop?.fit) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x, y, w, h);
+    }
+    drawCover(ctx, img, x + edge, y + edge, w - 2 * edge, h - 2 * edge, crop);
+  } else {
     ctx.fillStyle = empty;
     ctx.fillRect(x, y, w, h);
   }
@@ -264,7 +301,7 @@ function drawCollage(ctx: CanvasRenderingContext2D, d: PanelDesign, p: PanelStat
     roundRect(ctx, x, y, w, h, d.rounded ? H * 0.012 : 0);
     ctx.clip();
     const img = imgs[i];
-    if (img) drawCover(ctx, img, x, y, w, h);
+    if (img) drawCover(ctx, img, x, y, w, h, p.crops?.[i]);
     else {
       ctx.fillStyle = "#E7ECF2";
       ctx.fillRect(x, y, w, h);
@@ -381,10 +418,12 @@ function drawMessage(ctx: CanvasRenderingContext2D, d: PanelDesign, p: PanelStat
   const room = R.h * 0.92 - headPx * 1.6 - signPx * 1.8;
   let px = R.h * 0.072;
   let lines: string[] = [];
-  for (; px > 8; px *= 0.94) {
+  for (; px > Math.max(3, R.h * 0.018); px *= 0.94) {
     ctx.font = fontStr(body, px);
     lines = wrap(ctx, p.message || " ", R.w * 0.9);
-    if (lines.length * px * 1.3 <= room) break;
+    // shrink a little further rather than break the customer's own lines mid-way
+    const ownLines = (p.message || " ").split(/\r?\n/).length;
+    if (lines.length * px * 1.3 <= room && (lines.length <= ownLines || px < R.h * 0.042)) break;
   }
   const total = headPx * 1.6 + lines.length * px * 1.3 + signPx * 1.8;
   let y = R.y + (R.h - total) / 2;
@@ -433,7 +472,7 @@ export function renderPanelArt(canvas: HTMLCanvasElement, W: number, aspect: num
       const s = n++;
       return id ? photo(id) : sample?.(s);
     });
-    if (p.kind === "photo") photoBox(ctx, d, R.x, R.y, R.w, R.h, H, imgs[0], "#E7ECF2");
+    if (p.kind === "photo") photoBox(ctx, d, R.x, R.y, R.w, R.h, H, imgs[0], "#E7ECF2", p.crops?.[0]);
     else if (p.kind === "collage") drawCollage(ctx, d, p, R, H, imgs);
     else if (p.kind === "calendar") drawCalendar(ctx, d, p, R);
     else drawMessage(ctx, d, p, R);
@@ -479,4 +518,28 @@ export async function panelSampleArt(aspect: number, srcs: string[]) {
   const d = startPanelDesign();
   d.panels[1] = { ...d.panels[1], name: "Ammu", markDay: 14 };
   return renderPanelArt(document.createElement("canvas"), 1600, aspect, d, () => undefined, (i) => imgs[i % imgs.length]).toDataURL("image/jpeg", 0.9);
+}
+
+/* ───────────── the message design on any product ───────────── */
+
+/** words only, as on the mug's message panel: a heading, the words and who they're from */
+export interface MessageArt {
+  heading: string;
+  message: string;
+  signoff: string;
+  font: string;
+  accent: string;
+}
+
+export function startMessage(): MessageArt {
+  return { heading: PANEL_QUOTES[0].heading, message: PANEL_QUOTES[0].message, signoff: "", font: "elegant", accent: PANEL_ACCENTS[0].value };
+}
+
+/** draws a message design into a box of the print (used by every product's designer) */
+export function drawMessageArt(ctx: CanvasRenderingContext2D, R: { x: number; y: number; w: number; h: number }, m: MessageArt) {
+  const d: PanelDesign = { ...startPanelDesign(), accent: m.accent };
+  const p: PanelState = { ...emptyPanel("message"), heading: m.heading, message: m.message, signoff: m.signoff, font: m.font };
+  ctx.save();
+  drawMessage(ctx, d, p, R);
+  ctx.restore();
 }

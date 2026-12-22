@@ -30,7 +30,6 @@ export const metadata: Metadata = {
   applicationName: brand.name,
   openGraph: { type: "website", siteName: brand.name, locale: "en_IN" },
   twitter: { card: "summary_large_image" },
-  icons: { icon: "/favicon.ico" },
 };
 
 export const viewport: Viewport = {

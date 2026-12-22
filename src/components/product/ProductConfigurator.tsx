@@ -1,5 +1,6 @@
 "use client";
 
+import { designsFor } from "@/data/design-kinds";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Minus, Palette, Plus, ShoppingBag, ShoppingCart, X } from "lucide-react";
@@ -539,6 +540,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
             type: product.type,
             basedOn: product.basedOn,
             disabledOptions: product.disabledOptions,
+            designs: designsFor(product),
             slug: product.slug,
             name: product.name,
             category: product.category,

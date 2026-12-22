@@ -10,6 +10,9 @@ import { getAdminProduct, isBuiltIn } from "@/lib/admin/products";
 import { ADMIN_COOKIE, SESSION_HOURS, createSession, verifySession } from "@/lib/admin/session";
 import { CATALOG_TAG } from "@/lib/catalog";
 import { suggestModel } from "@/data/product-profiles";
+import { DESIGN_KINDS } from "@/data/design-kinds";
+
+const DESIGN_IDS = DESIGN_KINDS.map((k) => k.id);
 import { autoModelOf } from "@/lib/admin/three-d";
 import { baseFolder, cloudinaryConfigured, destroyFolder, destroyImages, publicIdFromUrl, signedUpload } from "@/lib/cloudinary-server";
 
@@ -86,6 +89,10 @@ export async function saveProduct(input: { product: Product; status: ProductStat
     if (p.basedOn && !isBuiltIn(p.basedOn)) delete p.basedOn;
     p.disabledOptions = (p.disabledOptions ?? []).filter((x) => typeof x === "string").slice(0, 20);
     if (!p.disabledOptions.length) delete p.disabledOptions;
+    // what customers can make: known kinds only, each once (none = the defaults for its kind of product)
+    const designs = (p.personalisation.designs ?? []).filter((k, i, all) => (DESIGN_IDS as string[]).includes(k) && all.indexOf(k) === i);
+    p.personalisation = { ...p.personalisation, designs: designs.length ? designs : undefined };
+    if (!p.personalisation.designs) delete p.personalisation.designs;
     p.name = p.name.trim();
     p.slug = input.originalSlug ?? (slugify(p.slug || p.name) || `product-${Date.now().toString(36)}`);
     p.id = p.id || `D${Date.now().toString(36).toUpperCase()}`;

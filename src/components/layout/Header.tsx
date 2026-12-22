@@ -99,7 +99,7 @@ export function Header({ menu }: { menu: MenuItem[] }) {
             </button>
 
             <Link href="/" className="shrink-0 lg:justify-self-start" aria-label={`${brand.name} — home`}>
-              <Image src={brand.logo} alt={brand.name} width={1112} height={461} preload className="h-9 w-auto sm:h-11" />
+              <Image src={brand.logo} alt={brand.name} width={1100} height={449} preload className="h-9 w-auto sm:h-11" />
             </Link>
 
             <nav aria-label="Main" className="hidden items-center justify-center gap-1 lg:flex xl:gap-2">

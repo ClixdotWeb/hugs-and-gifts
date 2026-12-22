@@ -2997,8 +2997,91 @@ function fadedArt(art: HTMLCanvasElement) {
   return artTexFrom(c);
 }
 
-/* ── lamps: a glowing moon with the photo on its face, or an LED acrylic lamp ── */
-function LampModel({ art, w, h, variant = "moon" }: { art: HTMLCanvasElement; w: number; h: number; variant?: string }) {
+/** a soft warm glow, brightest in the middle (drawn behind a lit lamp) */
+function haloTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d")!;
+  const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, "rgba(255,214,150,0.55)");
+  g.addColorStop(0.35, "rgba(255,190,110,0.22)");
+  g.addColorStop(1, "rgba(255,170,80,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** the printed heart (render.ts shapePath) as a 3D outline, so the panel is cut exactly round the print */
+function printHeart(w: number, h: number) {
+  const P = (x: number, y: number): [number, number] => [x * w - w / 2, h / 2 - y * h];
+  const s = new THREE.Shape();
+  s.moveTo(...P(0.5, 1));
+  s.bezierCurveTo(...P(0.1, 0.72), ...P(-0.02, 0.38), ...P(0.12, 0.16));
+  s.bezierCurveTo(...P(0.26, -0.02), ...P(0.46, 0.04), ...P(0.5, 0.28));
+  s.bezierCurveTo(...P(0.54, 0.04), ...P(0.74, -0.02), ...P(0.88, 0.16));
+  s.bezierCurveTo(...P(1.02, 0.38), ...P(0.9, 0.72), ...P(0.5, 1));
+  return s;
+}
+
+/**
+ * The photo lamp: a thick acrylic panel cut to the chosen shape (square, round or heart), the photo
+ * printed on its face and lit from the walnut base's LED strip below.
+ */
+function GlowPanelLamp({ art, w, h, shape, lit }: { art: HTMLCanvasElement; w: number; h: number; shape: string; lit: boolean }) {
+  const t = 0.32;
+  const kind = shape === "heart" ? "heart" : shape === "circle" ? "circle" : "rectangle";
+  const out = useMemo(() => (kind === "heart" ? printHeart(w, h) : outline(w, h, Math.min(w, h) * 0.05, kind)), [w, h, kind]);
+  const slab = useMemo(() => slabGeo(out, t, 0.05), [out]);
+  const face = useMemo(() => faceGeo(out, w, h), [out, w, h]);
+  const map = useMemo(() => artTexFrom(art), [art]);
+  const halo = useMemo(() => haloTex(), []);
+  const wood = useMemo(() => new THREE.MeshStandardMaterial({ map: woodTex("#6e4a2c", "#3f2816", [1, 1], 5), roughness: 0.5 }), []);
+  const bw = Math.max(w * 0.82, 3.2);
+  const bh = 1.15;
+  const bd = 2.3;
+  // the panel stands 0.35 deep in the base's slot (a heart stands on its tip)
+  const by = -h / 2 + (kind === "heart" ? 0.25 : 0.35) - bh / 2;
+  return (
+    <group position={[0, 0.6, 0]}>
+      {lit && (
+        <mesh position={[0, 0.2, -0.9]}>
+          <planeGeometry args={[Math.max(w, h) * 2.6, Math.max(w, h) * 2.6]} />
+          <meshBasicMaterial map={halo} transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        </mesh>
+      )}
+      {/* the acrylic panel, its edges catching the LED light */}
+      <mesh geometry={slab}>
+        <meshPhysicalMaterial {...glassProps} opacity={0.4} color="#fff4e2" emissive={lit ? "#ffc678" : "#000000"} emissiveIntensity={lit ? 0.45 : 0} />
+      </mesh>
+      {/* the photo, glowing when the lamp is on */}
+      <mesh geometry={face} position={[0, 0, t / 2 + 0.006]}>
+        <meshStandardMaterial map={map} transparent emissive="#ffffff" emissiveMap={map} emissiveIntensity={lit ? 0.8 : 0} roughness={0.35} />
+      </mesh>
+      {/* a frosted, warm back */}
+      <mesh geometry={face} position={[0, 0, -t / 2 - 0.006]} rotation={[0, Math.PI, 0]}>
+        <meshStandardMaterial color={lit ? "#ffe3b6" : "#e9e5dd"} emissive="#ffc27a" emissiveIntensity={lit ? 0.55 : 0} roughness={0.8} />
+      </mesh>
+      {/* the walnut base with its LED slot and a small switch */}
+      <mesh position={[0, by, 0]} material={wood}>
+        <boxGeometry args={[bw, bh, bd]} />
+      </mesh>
+      <mesh position={[0, by + bh / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[bw * 0.88, t + 0.14]} />
+        <meshBasicMaterial color={lit ? "#ffd697" : "#241c16"} toneMapped={false} />
+      </mesh>
+      <mesh position={[bw / 2 - 0.55, by - 0.1, bd / 2 + 0.03]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.13, 0.13, 0.08, 24]} />
+        <meshStandardMaterial color={lit ? "#9fe0ff" : "#555"} emissive={lit ? "#58c4ff" : "#000"} emissiveIntensity={lit ? 1.2 : 0} />
+      </mesh>
+      {lit && <pointLight position={[0, by + bh, 3.2]} intensity={3.2} distance={Math.max(w, h) * 3.5} color="#ffd59a" />}
+    </group>
+  );
+}
+
+/* ── lamps: a glowing moon with the photo on its face, the photo panel lamp, or an LED acrylic lamp ── */
+function LampModel({ art, w, h, variant = "moon", shape = "square", lit = true }: { art: HTMLCanvasElement; w: number; h: number; variant?: string; shape?: string; lit?: boolean }) {
   const moon = useMemo(() => moonTex(), []);
   const photo = useMemo(() => fadedArt(art), [art]);
   const engraved = useMemo(() => (variant === "illusion" ? engravedArt(art) : null), [art, variant]);
@@ -3013,6 +3096,8 @@ function LampModel({ art, w, h, variant = "moon" }: { art: HTMLCanvasElement; w:
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * rc) + 0.5, p.getY(i) / (2 * rc) + 0.5);
     return g;
   }, [R]);
+  // a round moon lamp is the moon; square and heart lamps are a lit photo panel on a wooden base
+  if (variant === "panel" || (variant === "moon" && shape !== "circle")) return <GlowPanelLamp art={art} w={w} h={h} shape={shape} lit={lit} />;
   if (variant === "illusion")
     return (
       <group position={[0, 0.6, 0]}>
@@ -3023,7 +3108,7 @@ function LampModel({ art, w, h, variant = "moon" }: { art: HTMLCanvasElement; w:
         {/* the engraving, lit from below */}
         <mesh position={[0, 0, 0.11]}>
           <planeGeometry args={[w * 0.94, h * 0.94]} />
-          <meshBasicMaterial map={engraved} transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          <meshBasicMaterial map={engraved} transparent opacity={lit ? 1 : 0.18} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
         </mesh>
         <mesh position={[0, -h / 2 - 0.55, 0]}>
           <boxGeometry args={[w * 0.75, 1.1, 1.7]} />
@@ -3039,12 +3124,12 @@ function LampModel({ art, w, h, variant = "moon" }: { art: HTMLCanvasElement; w:
     <group position={[0, 0.5, 0]}>
       <mesh>
         <sphereGeometry args={[R, 96, 64]} />
-        <meshStandardMaterial map={moon} emissive="#ffcf8a" emissiveMap={moon} emissiveIntensity={0.55} roughness={0.95} />
+        <meshStandardMaterial map={moon} emissive="#ffcf8a" emissiveMap={moon} emissiveIntensity={lit ? 0.55 : 0} roughness={0.95} />
       </mesh>
       <mesh geometry={cap}>
-        <meshStandardMaterial map={photo} transparent emissive="#ffd9a0" emissiveMap={photo} emissiveIntensity={0.35} roughness={0.95} depthWrite={false} />
+        <meshStandardMaterial map={photo} transparent emissive="#ffd9a0" emissiveMap={photo} emissiveIntensity={lit ? 0.35 : 0} roughness={0.95} depthWrite={false} />
       </mesh>
-      <pointLight position={[0, 0, R * 1.8]} intensity={4} distance={R * 6} color="#ffd59a" />
+      {lit && <pointLight position={[0, 0, R * 1.8]} intensity={4} distance={R * 6} color="#ffd59a" />}
       {/* the wooden stand */}
       <mesh position={[0, -R - 0.2, 0]} material={wood}>
         <cylinderGeometry args={[R * 0.55, R * 0.6, 0.5, 48]} />
@@ -3372,6 +3457,7 @@ function extraFit(model: ProductModel | undefined, w: number, h: number, variant
     }
     case "lamp": {
       if (variant === "illusion") return { size: [w + 0.6, h + 2.4], lift: 8, floor: -h / 2 - 0.5 };
+      if (variant === "panel") return { size: [Math.max(w * 0.82, 3.2) + 1.6, h + 2.6], lift: 7, floor: 0.6 - h / 2 + 0.35 - 1.15 };
       const R = m / 2 + 0.6;
       return { size: [2 * R + 1, 2 * R + 1.6], lift: 8, floor: 0.05 - R };
     }
@@ -3543,7 +3629,7 @@ export default function Viewer3D({
   model,
   tint = "#FFFFFF",
   body,
-  variant,
+  variant: variantIn,
   ids = {},
   shape,
   phone,
@@ -3580,6 +3666,9 @@ export default function Viewer3D({
   /** show the Photo 1 / Photo 2 buttons (off on the product page) */
   sideButtons?: boolean;
 }) {
+  // a round moon lamp is the moon; a square or heart one is the lit photo panel lamp
+  const variant = model === "lamp" && variantIn === "moon" && shape && shape !== "circle" ? "panel" : variantIn;
+  const [lampOn, setLampOn] = useState(true);
   const [ow, oh] = outerSize(finish, w, h, model, variant);
   const mug = model === "mug";
   const fit = extraFit(model, w, h, variant);
@@ -3620,7 +3709,9 @@ export default function Viewer3D({
       style={{
         // lamps are shown lit, in a dim room
         background: model === "lamp"
-          ? "radial-gradient(ellipse 80% 75% at 50% 40%, #3a3530 0%, #1d1b19 60%, #0f0e0d 100%)"
+          ? lampOn
+            ? "radial-gradient(ellipse 80% 75% at 50% 40%, #3a3530 0%, #1d1b19 60%, #0f0e0d 100%)"
+            : "radial-gradient(ellipse 85% 80% at 50% 32%, #E7E4DF 0%, #D3CFC8 55%, #BEB9B1 100%)"
           : cool
             ? "radial-gradient(ellipse 85% 80% at 50% 32%, #C9D1DC 0%, #B4BFCD 55%, #9FACBE 100%)"
           : "radial-gradient(ellipse 85% 80% at 50% 32%, #EEF0F2 0%, #DDE0E4 55%, #CDD1D7 100%)",
@@ -3694,7 +3785,7 @@ export default function Viewer3D({
               {model === "paper" && <PaperModel art={artCanvas} w={w} h={h} variant={variant} />}
               {model === "puzzle" && <PuzzleModel art={artCanvas} w={w} h={h} />}
               {model === "tshirt" && <PhotoTeeModel art={artCanvas} w={w} h={h} body={body} />}
-              {model === "lamp" && <LampModel art={artCanvas} w={w} h={h} variant={variant} />}
+              {model === "lamp" && <LampModel art={artCanvas} w={w} h={h} variant={variant} shape={shape} lit={lampOn} />}
               {model === "ornament" && <OrnamentModel art={artCanvas} w={w} h={h} />}
               {model === "tag" && <TagModel art={artCanvas} w={w} h={h} variant={variant} />}
               {model === "fabric" && <FabricModel art={artCanvas} w={w} h={h} variant={variant} />}
@@ -3762,6 +3853,27 @@ export default function Viewer3D({
                 className={`h-8 rounded-full px-4 text-[13px] font-semibold transition-colors ${side === i ? "bg-brand text-white" : "text-ink hover:bg-black/5"}`}
               >
                 {sideLabels[i]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {model === "lamp" && ready && (
+        <div className="absolute inset-x-0 bottom-3 flex justify-center">
+          <div className="flex rounded-full bg-white/90 p-1 shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)] ring-1 ring-black/5 backdrop-blur" role="group" aria-label="Lamp light">
+            {[
+              { on: true, label: "Light on" },
+              { on: false, label: "Light off" },
+            ].map((b) => (
+              <button
+                key={b.label}
+                type="button"
+                aria-pressed={lampOn === b.on}
+                onClick={() => setLampOn(b.on)}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${lampOn === b.on ? (b.on ? "bg-amber-400 text-[#2a1d08]" : "bg-[#1d2327] text-white") : "text-ink hover:bg-black/5"}`}
+              >
+                <span className={`size-2 rounded-full ${b.on ? "bg-amber-300 shadow-[0_0_8px_2px_rgba(251,191,36,0.8)]" : "bg-gray-400"}`} aria-hidden="true" />
+                {b.label}
               </button>
             ))}
           </div>

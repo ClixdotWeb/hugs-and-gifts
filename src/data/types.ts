@@ -21,6 +21,9 @@ export type Recipient =
   | "family"
   | "client";
 
+/** what a customer can make on a product: one photo, a collage, a calendar or a message */
+export type DesignKind = "photo" | "collage" | "calendar" | "message";
+
 export type PrintShape = "rectangle" | "square" | "circle" | "heart";
 
 /** How the live preview draws the product around the print area. */
@@ -95,6 +98,8 @@ export interface Product {
     photoSlots: PhotoSlot[];
     allowText: boolean;
     mockup: MockupKind;
+    /** what customers can make on it (photo, collage, calendar, message); first = where the designer opens. Absent = the defaults in data/design-kinds.ts */
+    designs?: DesignKind[];
   };
   /**
    * a product added in the dashboard can work exactly like a built-in one (its designer, options,

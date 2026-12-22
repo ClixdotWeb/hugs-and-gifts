@@ -267,7 +267,8 @@ export const MODEL_CHOICES: { id: Model3D; look?: string; label: string }[] = [
   { id: "puzzle", label: "Jigsaw puzzle" },
   { id: "tshirt", look: "tee", label: "T-shirt" },
   { id: "tshirt", look: "polo", label: "Polo T-shirt" },
-  { id: "lamp", look: "moon", label: "Moon lamp" },
+  { id: "lamp", look: "moon", label: "Photo lamp (moon when round)" },
+  { id: "lamp", look: "panel", label: "Photo panel lamp" },
   { id: "lamp", look: "illusion", label: "LED acrylic lamp" },
   { id: "ornament", label: "Ornament" },
   { id: "tag", look: "luggage", label: "Luggage tag" },
@@ -585,6 +586,11 @@ function baseProfile(p: Pick<Product, "slug" | "category" | "personalisation">):
       return {
         ...SIMPLE,
         id: "lamp",
+        stepTitle: "Size & shape",
+        // shown lit in 3D while it's designed: a round lamp is the moon, square and heart ones a lit photo panel
+        views: ["3d"],
+        model3d: "lamp",
+        look: /illusion|3d-|led-acrylic/.test(p.slug) ? "illusion" : "moon",
         features: [
           { icon: "diamond", text: "Warm white LED" },
           { icon: "strip", text: "USB powered" },

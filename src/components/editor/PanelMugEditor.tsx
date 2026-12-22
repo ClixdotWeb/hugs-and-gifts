@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   MessageSquareQuote,
   Palette,
+  Move,
   RefreshCw,
   RectangleHorizontal,
   Trash2,
@@ -46,12 +47,14 @@ import {
   panelSummary,
   photoCountOf,
   renderPanelArt,
+  slotAspect,
   startPanelDesign,
   type PanelDesign,
   type PanelKind,
   type PanelState,
 } from "./panel-mug";
 import { drawMockup, fontStr } from "./render";
+import { PhotoAdjust } from "./PhotoAdjust";
 import { LowResWarning, SizeFinishStep, type Quote } from "./SizeFinishStep";
 import type { EditorPhoto } from "./types";
 
@@ -202,6 +205,11 @@ export default function PanelMugEditor({
 
   /* ── editing ── */
   const panel = design.panels[active];
+  // which photo of the current panel is being adjusted (zoom / position)
+  // (remembered with its panel, so switching to another panel closes it)
+  const [adjustAt, setAdjustAt] = useState<{ panel: number; slot: number } | null>(null);
+  const adjusting = adjustAt?.panel === active ? adjustAt.slot : null;
+  const setAdjusting = (slot: number | null) => setAdjustAt(slot === null ? null : { panel: active, slot });
   const setPanel = (i: number, patch: Partial<PanelState>) =>
     setDesign((d) => {
       const panels = [...d.panels] as PanelDesign["panels"];
@@ -248,16 +256,23 @@ export default function PanelMugEditor({
       const next = Array.from({ length: n }, (_, k) => p.photos[k]);
       // the chosen space first, then any empty ones after it
       const order = [slot, ...next.map((_, k) => k).filter((k) => k !== slot && !next[k])];
-      order.slice(0, added.length).forEach((k, j) => (next[k] = added[j].id));
+      const crops = [...(p.crops ?? [])];
+      order.slice(0, added.length).forEach((k, j) => {
+        next[k] = added[j].id;
+        crops[k] = undefined;
+      });
       const panels = [...d.panels] as PanelDesign["panels"];
-      panels[pi] = { ...p, photos: next };
+      panels[pi] = { ...p, photos: next, crops };
       return { ...d, panels };
     });
   };
   const removePhoto = (slot: number) => {
     const next = [...panel.photos];
     next[slot] = undefined;
-    setPanel(active, { photos: next });
+    const crops = [...(panel.crops ?? [])];
+    crops[slot] = undefined;
+    setPanel(active, { photos: next, crops });
+    if (adjusting === slot) setAdjusting(null);
   };
 
   /* ── checks and saving ── */
@@ -510,10 +525,19 @@ export default function PanelMugEditor({
                               {ph ? (
                                 <>
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={ph.url} alt={`Photo ${k + 1}`} className="size-full object-cover" />
-                                  <div className="absolute inset-x-1 bottom-1 flex justify-between">
+                                  <img src={ph.url} alt={`Photo ${k + 1}`} className="size-full object-cover object-top" />
+                                  <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
                                     <button type="button" onClick={() => pickPhoto(k)} aria-label="Replace photo" className="flex size-7 items-center justify-center rounded-full bg-white/95 text-ink shadow-soft">
                                       <RefreshCw className="size-3.5" aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setAdjusting(adjusting === k ? null : k)}
+                                      aria-label="Adjust photo"
+                                      aria-pressed={adjusting === k}
+                                      className={cn("flex size-7 items-center justify-center rounded-full shadow-soft", adjusting === k ? "bg-brand text-white" : "bg-white/95 text-ink")}
+                                    >
+                                      <Move className="size-3.5" aria-hidden="true" />
                                     </button>
                                     <button type="button" onClick={() => removePhoto(k)} aria-label="Remove photo" className="flex size-7 items-center justify-center rounded-full bg-white/95 text-red-600 shadow-soft">
                                       <Trash2 className="size-3.5" aria-hidden="true" />
@@ -530,6 +554,22 @@ export default function PanelMugEditor({
                           );
                         })}
                       </div>
+                      {adjusting !== null && panel.photos[adjusting] && photos.get(panel.photos[adjusting]!) && (
+                        <div className="mt-3">
+                          <PhotoAdjust
+                            img={photos.get(panel.photos[adjusting]!)!.img}
+                            aspect={slotAspect(panel, adjusting, aspect)}
+                            crop={panel.crops?.[adjusting]}
+                            onChange={(c) => {
+                              const crops = [...(panel.crops ?? [])];
+                              crops[adjusting] = c;
+                              setPanel(active, { crops });
+                            }}
+                            onClose={() => setAdjusting(null)}
+                          />
+                        </div>
+                      )}
+                      {adjusting === null && panel.photos.some(Boolean) && <p className="mt-2 text-xs text-muted">Tap the move button on a photo to zoom or reposition it.</p>}
                     </Group>
                   </div>
                 )}

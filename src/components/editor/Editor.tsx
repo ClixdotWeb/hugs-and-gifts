@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   Box,
   ArrowRight,
+  CalendarDays,
+  Quote as QuoteIcon,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -31,17 +33,19 @@ import { products as builtInProducts } from "@/data/products";
 import { defaultFinish, getFinish, hasFinishes, type Finish } from "@/data/finishes";
 import { defaultOptions, mugColours, optionsSummary, profileFor } from "@/data/product-profiles";
 import { linePrice } from "@/lib/pricing";
-import type { MockupKind, PhotoSlot, PrintShape, SizeOption } from "@/data/types";
+import type { DesignKind, MockupKind, PhotoSlot, PrintShape, SizeOption } from "@/data/types";
+import { DESIGN_KINDS } from "@/data/design-kinds";
+import { MESSAGE_FONTS, PANEL_ACCENTS, PANEL_QUOTES, startMessage, type MessageArt } from "./panel-mug";
 import { deleteDesign, loadDesign, saveDesign, type StoredDesign } from "@/lib/design-db";
 import { cn, formatINR } from "@/lib/format";
 import { editorFonts } from "./fonts";
-import { frameSlots, largestCell, layoutsFor, titleBandHeight, TITLE_SUGGESTIONS, type BorderSize, type GapSize, type Layout } from "./layouts";
+import { calendarBandHeight, calendarShape, frameSlots, largestCell, layoutsFor, titleBandHeight, TITLE_SUGGESTIONS, type BorderSize, type GapSize, type Layout } from "./layouts";
 import { LowResWarning, SizeFinishStep, type Orientation, type Quote } from "./SizeFinishStep";
 import cloudinaryLoader from "@/lib/cloudinary-loader";
 import { samplePhotos } from "@/data/sample-photos";
 import { viewerLook } from "./model-look";
-import { drawMockup, fontStr, printDims, qualityOf, renderDesign, slotDpi, slotRect, textBounds } from "./render";
-import { emptySlot, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type TextLayer } from "./types";
+import { autoOffsetY, drawMockup, fontStr, monthLabel, printDims, qualityOf, renderDesign, slotDpi, slotRect, textBounds } from "./render";
+import { emptySlot, type DesignCalendar, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type TextLayer } from "./types";
 
 export interface EditorProduct {
   slug: string;
@@ -73,6 +77,8 @@ export interface EditorProduct {
   basedOn?: string;
   /** choices this product doesn't offer */
   disabledOptions?: string[];
+  /** what customers can make on it (data/design-kinds.ts); first = where the designer opens */
+  designs?: DesignKind[];
 }
 
 /** starting choices, e.g. from the "Try it before you upload" section */
@@ -105,7 +111,9 @@ export interface EditorResult {
   shape?: string;
 }
 
-type Panel = "photos" | "layout" | "style" | "text";
+const KIND_ICONS: Record<DesignKind, React.ComponentType<{ className?: string }>> = { photo: ImageIcon, collage: LayoutGrid, calendar: CalendarDays, message: QuoteIcon };
+
+type Panel = "photos" | "layout" | "style" | "text" | "calendar" | "message";
 
 const MAX_ZOOM = 4;
 const HISTORY_LIMIT = 60;
@@ -153,8 +161,11 @@ function loadImage(url: string) {
 /** how many photos a product can take: its own count, or a small collage for single-photo products */
 function photoRange(product: EditorProduct) {
   const n = product.slots.length;
-  if (n > 1) return { min: 2, max: Math.max(n, 16) };
-  return { min: 1, max: profileOf(product).maxPhotos };
+  const kinds = product.designs ?? [];
+  // a single photo (or a calendar's photo) can be chosen even on a collage product, when it's offered
+  const single = kinds.includes("photo") || kinds.includes("calendar");
+  const max = n > 1 ? Math.max(n, 16) : profileOf(product).maxPhotos;
+  return { min: n > 1 && !single ? 2 : 1, max: kinds.includes("collage") ? Math.max(max, 4) : max };
 }
 
 /** keep a product's ready-made text (a name slip's name, class…) when an older saved design has none */
@@ -265,7 +276,17 @@ export default function Editor({
         landscape: o === "landscape" ? !naturalLandscape : o === "portrait" ? naturalLandscape : false,
       };
     }
-    if (!initial) return base;
+    if (!initial) {
+      // the designer opens on the product's first design kind (collage: 4 photos, message: words)
+      const first = product.designs?.[0];
+      if (first === "collage" && startCount < 2) return { ...base, slots: Array.from({ length: Math.min(4, photoRange(product).max) }, emptySlot) };
+      if (first === "message") return { ...base, kind: "message", message: startMessage() };
+      if (first === "calendar") {
+        const now = new Date();
+        return { ...base, slots: [emptySlot()], calendar: { month: now.getMonth(), year: now.getFullYear(), place: "bottom" } };
+      }
+      return base;
+    }
     return withStartTexts({ ...base, ...initial.design, shape, slots: initial.design.slots.length ? initial.design.slots : base.slots }, base);
   });
   const hist = useRef({ past: [] as DesignState[], future: [] as DesignState[], stable: design, skip: false, timer: 0 });
@@ -357,9 +378,28 @@ export default function Editor({
   const gap: GapSize = design.gap ?? (count > 1 ? "thin" : "none");
   const border: BorderSize = design.border ?? "none";
   const band = product.allowText ? titleBandHeight(design.title) : 0;
+  // what the customer can make here (photo, collage, calendar, message) and what they're making now
+  const kinds: DesignKind[] = product.designs?.length ? product.designs : ["photo"];
+  const isMessage = design.kind === "message";
+  // "one photo" is one per side on products that start that way (a mug's left and right side)
+  const singleCount = product.slots.length <= 1 && (profile.startPhotos ?? 1) > 1 ? profile.startPhotos! : 1;
+  const kind: DesignKind = isMessage ? "message" : design.calendar && kinds.includes("calendar") ? "calendar" : count > singleCount ? "collage" : "photo";
+  const calendarOffered = kinds.includes("calendar");
+  const calendarFits = calendarShape(design.shape);
+  const calOn = calendarOffered && calendarFits && design.calendar && !isMessage ? design.calendar : undefined;
+  const calBand = calendarBandHeight(calOn, aspect);
   const slots = useMemo(
-    () => frameSlots(layout.cells, aspect, { gap, border, band, bandAt: design.title?.place ?? "bottom" }),
-    [layout, aspect, gap, border, band, design.title?.place],
+    () =>
+      isMessage
+        ? []
+        : frameSlots(layout.cells, aspect, {
+        gap,
+        border,
+        band,
+        bandAt: design.title?.place ?? "bottom",
+        calendar: calBand && calOn ? { h: calBand, at: calOn.place } : undefined,
+      }),
+    [isMessage, layout, aspect, gap, border, band, design.title?.place, calBand, calOn],
   );
   const spec: PrintSpec = useMemo(
     () => ({ widthIn, heightIn, shape: design.shape, slots, mockup: product.mockup }),
@@ -370,7 +410,7 @@ export default function Editor({
   // products with a 3D model (or a wall finish) get the live 3D preview while you design
   const has3d = profile.views.includes("3d");
   const [view3d, setView3d] = useState(false);
-  const showSamples = photos.size === 0 && samples.length > 0 && !isMug;
+  const showSamples = photos.size === 0 && samples.length > 0 && !isMug && !isMessage;
   // orientation choices only where the print can be hung or stood either way
   // products with a fixed build (wallets, calendars, clocks, bottles…) have no orientation to choose
   const fixedBuild = !!profile.model3d && !["frame", "acrylic", "canvas"].includes(profile.model3d);
@@ -485,7 +525,7 @@ export default function Editor({
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const maxW = Math.min(640, entry.contentRect.width);
-      const maxH = Math.min(640, Math.max(160, entry.contentRect.height));
+      const maxH = Math.min(640, Math.max(80, entry.contentRect.height));
       let w = maxW;
       let h = w / aspect;
       if (h > maxH) {
@@ -568,11 +608,63 @@ export default function Editor({
 
   /* ── design edits ── */
   const updateSlot = (i: number, patch: Partial<DesignState["slots"][number]>) =>
-    setDesign((d) => ({ ...d, slots: d.slots.map((s, j) => (j === i ? { ...s, ...patch } : s)) }));
+    setDesign((d) => ({
+      ...d,
+      slots: d.slots.map((s, j) => {
+        if (j !== i) return s;
+        // the customer moved, zoomed or changed fill/fit: their choice replaces the automatic start,
+        // which carries over as their starting position (so the photo doesn't jump)
+        const adjusted = "offsetX" in patch || "offsetY" in patch || "zoom" in patch || "fit" in patch;
+        if (!adjusted || "auto" in patch || !s.auto) return { ...s, ...patch };
+        const start = "offsetY" in patch ? {} : { offsetY: s.offsetY + startOffsetY(i, s) };
+        return { ...s, ...start, ...patch, auto: false };
+      }),
+    }));
+  /** the automatic start of a not-yet-adjusted photo, as an offset (see autoOffsetY) */
+  const startOffsetY = (i: number, s: DesignState["slots"][number]) => {
+    const ph = s.photoId ? photos.get(s.photoId) : undefined;
+    const sl = spec.slots[i];
+    return ph && sl ? autoOffsetY(ph, s, slotRect(sl, aspect * 1000, 1000)) : 0;
+  };
   const updateText = (id: string, patch: Partial<TextLayer>) =>
     setDesign((d) => ({ ...d, texts: d.texts.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
   const setTitle = (patch: Partial<DesignTitle>) =>
     setDesign((d) => ({ ...d, title: { text: "", sub: "", fontId: "elegant", place: "bottom", ...d.title, ...patch } }));
+  /** turns the printed calendar on (this month), changes it, or takes it off (null) */
+  const setCalendar = (patch: Partial<DesignCalendar> | null) =>
+    setDesign((d) => {
+      if (!patch) {
+        const { calendar: _off, ...rest } = d;
+        void _off;
+        return rest;
+      }
+      const now = new Date();
+      const next: DesignCalendar = { month: now.getMonth(), year: now.getFullYear(), place: "bottom", ...d.calendar, ...patch };
+      // a marked 31st can't stay on a 30-day month
+      const days = new Date(next.year, next.month + 1, 0).getDate();
+      if (next.markDay && next.markDay > days) delete next.markDay;
+      return { ...d, calendar: next };
+    });
+
+  /** switch what they're making: one photo, a collage, a calendar or a message (photos already added stay) */
+  const chooseKind = (k: DesignKind) => {
+    setDesign((d) => {
+      const { kind: _k, calendar: _c, ...rest } = d;
+      void _k;
+      void _c;
+      if (k === "message") return { ...d, kind: "message", message: d.message ?? startMessage() };
+      if (k === "collage") return setCount(d.slots.length > singleCount ? d.slots.length : Math.min(4, range.max), rest);
+      if (k === "photo") return setCount(singleCount, rest);
+      const one = setCount(1, rest);
+      const now = new Date();
+      return { ...one, calendar: d.calendar ?? { month: now.getMonth(), year: now.getFullYear(), place: "bottom" } };
+    });
+    setActiveSlot(0);
+    setActiveText(undefined);
+    setView3d(false);
+    setPanel(k === "message" ? "message" : k === "calendar" ? "calendar" : k === "collage" ? "layout" : "photos");
+  };
+  const setMessage = (patch: Partial<MessageArt>) => setDesign((d) => ({ ...d, message: { ...startMessage(), ...d.message, ...patch } }));
 
   /** change the number of photos, keeping the photos already placed */
   const setCount = (n: number, d = design): DesignState => {
@@ -693,6 +785,11 @@ export default function Editor({
         return;
       }
     }
+    // a message design has no photos: a tap opens its words
+    if (isMessage) {
+      setPanel("message");
+      return;
+    }
     const idx = slots.findIndex((s) => {
       const r = slotRect(s, stage.w, stage.h);
       return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
@@ -707,7 +804,7 @@ export default function Editor({
         return;
       }
       // the Photos panel opens on release if this was a click (opening it now would resize the stage mid-drag)
-      drag.current = { kind: "slot", id: idx, startX: p.x, startY: p.y, ox: st.offsetX, oy: st.offsetY };
+      drag.current = { kind: "slot", id: idx, startX: p.x, startY: p.y, ox: st.offsetX, oy: st.offsetY + startOffsetY(idx, st) };
     }
   };
 
@@ -783,7 +880,7 @@ export default function Editor({
         if (t) updateText(t.id, { x: clamp(t.x + dx, 0, 1), y: clamp(t.y + dy, 0, 1) });
       } else {
         const s = design.slots[activeSlot];
-        updateSlot(activeSlot, { offsetX: clamp(s.offsetX + dx * 2, -1.5, 1.5), offsetY: clamp(s.offsetY + dy * 2, -1.5, 1.5) });
+        updateSlot(activeSlot, { offsetX: clamp(s.offsetX + dx * 2, -1.5, 1.5), offsetY: clamp(s.offsetY + startOffsetY(activeSlot, s) + dy * 2, -1.5, 1.5) });
       }
     } else if ((e.key === "+" || e.key === "=") && !activeText) {
       updateSlot(activeSlot, { zoom: clamp(design.slots[activeSlot].zoom * 1.1, 1, MAX_ZOOM) });
@@ -799,11 +896,12 @@ export default function Editor({
   };
 
   /* ── quality ── */
-  const dpis = design.slots.map((s, i) => slotDpi(s.photoId ? photos.get(s.photoId) : undefined, slots[i], s, dims.w, dims.h));
+  const dpis = isMessage ? [] : design.slots.map((s, i) => slotDpi(s.photoId ? photos.get(s.photoId) : undefined, slots[i], s, dims.w, dims.h));
   const qualities = dpis.map(qualityOf);
   const anyLow = qualities.includes("low");
-  const emptyCount = design.slots.filter((s) => !s.photoId).length;
-  const hasAnyPhoto = emptyCount < count;
+  const emptyCount = isMessage ? 0 : design.slots.filter((s) => !s.photoId).length;
+  // ready to move on: a photo placed, or (message designs) some words written
+  const hasAnyPhoto = isMessage ? !!(design.message?.message.trim() || design.message?.heading.trim()) : emptyCount < count;
   const placedCount = count - emptyCount;
   const allSharp = placedCount > 0 && qualities.every((q, i) => !design.slots[i].photoId || q === "good");
   const slot = design.slots[activeSlot];
@@ -814,7 +912,7 @@ export default function Editor({
   const handleSave = async () => {
     setError(undefined);
     if (!hasAnyPhoto) {
-      setError("Add at least one photo to continue.");
+      setError(isMessage ? "Write your message to continue." : "Add at least one photo to continue.");
       return;
     }
     if (emptyCount > 0 && !confirmEmpty) {
@@ -828,7 +926,7 @@ export default function Editor({
       thumbCanvas.width = thumbCanvas.height = 240;
       drawMockup(thumbCanvas.getContext("2d")!, 240, product.mockup, art, design.shape, frameColour, mugView);
       const thumbnail = thumbCanvas.toDataURL("image/jpeg", 0.8);
-      const used = new Set(design.slots.map((s) => s.photoId).filter(Boolean) as string[]);
+      const used = new Set(isMessage ? [] : (design.slots.map((s) => s.photoId).filter(Boolean) as string[]));
       const id = initial?.id ?? uid("ds");
       await saveDesign({
         id,
@@ -852,7 +950,7 @@ export default function Editor({
         quantity: qty,
         options: opts,
         art: renderArt(1600).toDataURL("image/jpeg", 0.92),
-        photoCount: count,
+        photoCount: isMessage ? 0 : count,
         shape: design.shape,
       });
     } catch (e) {
@@ -928,6 +1026,7 @@ export default function Editor({
   const primary = () => {
     if (step === "review") return void handleSave();
     if (!hasAnyPhoto) {
+      if (isMessage) return void setPanel("message");
       setPanel("photos");
       fileRef.current?.click();
       return;
@@ -936,14 +1035,21 @@ export default function Editor({
     setStep("review");
   };
 
-  const tools: { id: Panel; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: "photos", label: "Photos", Icon: ImageIcon },
-    ...(profile.tools.layout ? [{ id: "layout" as Panel, label: "Layout", Icon: LayoutGrid }] : []),
-    ...(profile.tools.style ? [{ id: "style" as Panel, label: "Style", Icon: SlidersHorizontal }] : []),
-    ...(product.allowText ? [{ id: "text" as Panel, label: "Text", Icon: Type }] : []),
-  ];
+  // the tools follow what they're making: a message has its words instead of photos and layouts
+  const tools: { id: Panel; label: string; Icon: React.ComponentType<{ className?: string }> }[] = isMessage
+    ? [
+        { id: "message", label: "Message", Icon: QuoteIcon },
+        ...(profile.tools.style || kinds.length > 1 ? [{ id: "style" as Panel, label: "Style", Icon: SlidersHorizontal }] : []),
+      ]
+    : [
+        { id: "photos", label: "Photos", Icon: ImageIcon },
+        ...(profile.tools.layout || kinds.includes("collage") ? [{ id: "layout" as Panel, label: "Layout", Icon: LayoutGrid }] : []),
+        ...(profile.tools.style || kinds.length > 1 ? [{ id: "style" as Panel, label: "Style", Icon: SlidersHorizontal }] : []),
+        ...(kind === "calendar" ? [{ id: "calendar" as Panel, label: "Calendar", Icon: CalendarDays }] : []),
+        ...(product.allowText ? [{ id: "text" as Panel, label: "Text", Icon: Type }] : []),
+      ];
 
-  const ctaLabel = step === "review" ? (saving ? "Saving…" : initial ? "Update cart" : "Add to cart") : hasAnyPhoto ? `Next: ${profile.stepTitle}` : "Add your photos";
+  const ctaLabel = step === "review" ? (saving ? "Saving…" : initial ? "Update cart" : "Add to cart") : hasAnyPhoto ? `Next: ${profile.stepTitle}` : isMessage ? "Write your message" : "Add your photos";
   const segBtn = (on: boolean) =>
     cn("px-3 py-1.5 text-sm font-semibold transition-colors first:rounded-l-lg last:rounded-r-lg", on ? "bg-brand-100 text-brand-900 ring-1 ring-inset ring-brand-300" : "text-ink hover:bg-surface");
 
@@ -1067,6 +1173,7 @@ export default function Editor({
               />
               {/* mugs: a dashed "Add photo" box over every empty photo space, one per side of the mug */}
               {isMug &&
+                !isMessage &&
                 slots.map((sl, i) => {
                   if (design.slots[i]?.photoId) return null;
                   const r = slotRect(sl, stage.w, stage.h);
@@ -1123,7 +1230,7 @@ export default function Editor({
                 <Viewer3D art={art3d} {...viewerLook(profile, opts, finishes ? finishId : undefined)} shape={design.shape} slots={slots} phone={profile.id === "phone" ? sizeId : undefined} sides={count} w={+dims.w.toFixed(1)} h={+dims.h.toFixed(1)} />
               </div>
             )}
-            {layouts.length > 1 && !panel && !view3d && (
+            {layouts.length > 1 && !isMessage && !panel && !view3d && (
               <>
                 <button
                   type="button"
@@ -1152,7 +1259,7 @@ export default function Editor({
             >
               {layoutFlash}
             </p>
-            {!showSamples && hasAnyPhoto && !panel && !view3d && (
+            {!showSamples && !isMessage && hasAnyPhoto && !panel && !view3d && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5">
                 {allSharp && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-900 shadow-soft ring-1 ring-line">
@@ -1172,10 +1279,10 @@ export default function Editor({
           {/* panel + dock */}
           <div className="mx-auto w-full max-w-[1000px] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
             {panel && (
-              <section aria-labelledby="panel-title" className="mb-3 max-h-[44dvh] overflow-y-auto rounded-3xl border border-line bg-white p-4 shadow-[0_18px_50px_-30px_rgba(29,53,87,0.5)] sm:p-5">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <h3 id="panel-title" className="text-lg font-bold">
-                    {panel === "photos" ? "Your photos" : panel === "layout" ? "Layout" : panel === "style" ? "Style" : profile.startTexts?.some((t) => t.field) ? "Slip details" : "Text on the frame"}
+              <section aria-labelledby="panel-title" className="mb-2 max-h-[44dvh] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-white p-3.5 shadow-[0_18px_50px_-30px_rgba(29,53,87,0.5)] sm:mb-3 sm:p-5 [@media(max-height:760px)]:max-h-[36dvh]">
+                <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3">
+                  <h3 id="panel-title" className="text-base font-bold sm:text-lg">
+                    {panel === "photos" ? "Your photos" : panel === "layout" ? "Layout" : panel === "style" ? "Style" : panel === "calendar" ? "Calendar" : panel === "message" ? "Your message" : profile.startTexts?.some((t) => t.field) ? "Slip details" : "Text on the frame"}
                   </h3>
                   <button type="button" onClick={() => setPanel(null)} className="flex size-9 items-center justify-center rounded-full border border-line hover:bg-surface" aria-label="Close panel">
                     <X className="size-4" aria-hidden="true" />
@@ -1187,13 +1294,16 @@ export default function Editor({
                     <button
                       type="button"
                       onClick={() => fileRef.current?.click()}
-                      className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/60 p-5 text-center hover:bg-brand-50"
+                      className={cn(
+                        "flex w-full rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/60 hover:bg-brand-50",
+                        photoList.length ? "items-center gap-3 p-2.5 text-left" : "flex-col items-center gap-2 p-4 text-center sm:p-5",
+                      )}
                     >
-                      <span className="flex size-11 items-center justify-center rounded-xl bg-brand-500 text-white">
+                      <span className={cn("flex shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white", photoList.length ? "size-9" : "size-11")}>
                         <Upload className="size-5" aria-hidden="true" />
                       </span>
-                      <span className="font-bold">{photoList.length ? "Add more photos" : "Add your photos"}</span>
-                      <span className="text-xs text-muted">
+                      <span className={cn("font-bold", photoList.length > 0 && "text-sm")}>{photoList.length ? "Add more photos" : "Add your photos"}</span>
+                      <span className={cn("text-xs text-muted", photoList.length > 0 && "max-sm:hidden")}>
                         {range.max > 1 ? `Choose ${range.min} to ${range.max}` : "Choose one photo"}. {showSamples ? "They replace the sample photos." : ""} JPG, PNG or WebP, or drag them onto the design.
                       </span>
                     </button>
@@ -1214,7 +1324,7 @@ export default function Editor({
                                 aria-label={`Use ${p.name} in photo ${activeSlot + 1}`}
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={p.url} alt="" className="h-full w-full object-cover" />
+                                <img src={p.url} alt="" className="h-full w-full object-cover object-top" />
                                 {inUse && (
                                   <span className="absolute bottom-0.5 right-0.5 rounded-full bg-brand p-0.5 text-white">
                                     <Check className="size-3" aria-hidden="true" />
@@ -1361,7 +1471,7 @@ export default function Editor({
                         </div>
                       </fieldset>
                     )}
-                    <fieldset>
+                    <fieldset className={cn(isMessage && "hidden")}>
                       <legend className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Border</legend>
                       <div className="flex rounded-lg border border-line">
                         {(["none", "slim", "wide"] as const).map((b) => (
@@ -1481,12 +1591,195 @@ export default function Editor({
                     <p className="text-xs text-muted lg:col-span-2">The photos make room for the title; the price stays the same.</p>
                   </div>
                 )}
+
+                {panel === "calendar" &&
+                  (!design.calendar ? (
+                    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-sm text-muted">Print a month calendar under your photos, with a heart on the day that matters: a birthday, an anniversary, the day you met.</p>
+                      <button type="button" onClick={() => setCalendar({})} className="btn-primary shrink-0 gap-1.5 px-4 py-2 text-sm">
+                        <CalendarDays className="size-4" aria-hidden="true" /> Add a calendar
+                      </button>
+                    </div>
+                  ) : (
+                    (() => {
+                      const cal = design.calendar;
+                      const first = new Date(cal.year, cal.month, 1).getDay();
+                      const days = new Date(cal.year, cal.month + 1, 0).getDate();
+                      const shift = (n: number) => {
+                        const m = cal.month + n;
+                        setCalendar({ month: ((m % 12) + 12) % 12, year: cal.year + Math.floor(m / 12) });
+                      };
+                      return (
+                        <div className="grid gap-5 sm:grid-cols-[minmax(0,280px)_1fr]">
+                          <div>
+                            <div className="mb-2 flex items-center justify-between">
+                              <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="flex size-9 items-center justify-center rounded-full border border-line hover:bg-surface">
+                                <ChevronLeft className="size-4" aria-hidden="true" />
+                              </button>
+                              <span className="text-base font-bold" aria-live="polite">
+                                {monthLabel(cal.month)} {cal.year}
+                              </span>
+                              <button type="button" onClick={() => shift(1)} aria-label="Next month" className="flex size-9 items-center justify-center rounded-full border border-line hover:bg-surface">
+                                <ChevronRight className="size-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-muted">
+                              {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+                                <span key={i}>{d}</span>
+                              ))}
+                              {Array.from({ length: first }, (_, i) => (
+                                <span key={`b${i}`} />
+                              ))}
+                              {Array.from({ length: days }, (_, i) => {
+                                const d = i + 1;
+                                const on = cal.markDay === d;
+                                return (
+                                  <button
+                                    key={d}
+                                    type="button"
+                                    aria-pressed={on}
+                                    aria-label={`${on ? "Unmark" : "Mark"} ${d} ${monthLabel(cal.month)}`}
+                                    onClick={() => setCalendar({ markDay: on ? undefined : d })}
+                                    className={cn("aspect-square rounded-lg text-sm font-semibold transition-colors", on ? "bg-[#e63946] text-white" : "text-ink hover:bg-brand-50")}
+                                  >
+                                    {d}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <div className="space-y-4">
+                            <p className="text-sm text-muted">{cal.markDay ? `${cal.markDay} ${monthLabel(cal.month)} is printed inside a heart. Tap it again to unmark.` : "Tap a date to print it inside a heart."}</p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Place</span>
+                              <div className="flex rounded-lg border border-line">
+                                {(["top", "bottom"] as const).map((pl) => (
+                                  <button key={pl} type="button" aria-pressed={cal.place === pl} onClick={() => setCalendar({ place: pl })} className={segBtn(cal.place === pl)}>
+                                    {pl === "top" ? "Top" : "Bottom"}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                            {!calendarFits && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">A calendar prints on square and rectangle shapes. Choose one of those to see it.</p>}
+                            <p className="text-xs text-muted">The photos make room for the calendar; the price stays the same.</p>
+                            <button type="button" onClick={() => setCalendar(null)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-sale hover:underline">
+                              <Trash2 className="size-4" aria-hidden="true" /> Remove calendar
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ))}
+
+                {panel === "message" && (
+                  <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+                    <div className="space-y-3">
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
+                          Heading <span className="font-normal normal-case tracking-normal">optional</span>
+                        </span>
+                        <input className="input" maxLength={32} placeholder="e.g. Happy Birthday" value={design.message?.heading ?? ""} onChange={(e) => setMessage({ heading: e.target.value })} />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Message</span>
+                        <textarea className="input min-h-[96px] py-2" maxLength={220} rows={4} placeholder="Your own words" value={design.message?.message ?? ""} onChange={(e) => setMessage({ message: e.target.value })} />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
+                          From <span className="font-normal normal-case tracking-normal">optional</span>
+                        </span>
+                        <input className="input" maxLength={32} placeholder="e.g. Love, Riya" value={design.message?.signoff ?? ""} onChange={(e) => setMessage({ signoff: e.target.value })} />
+                      </label>
+                    </div>
+                    <div className="space-y-4">
+                      <fieldset>
+                        <legend className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Ready-made words</legend>
+                        <div className="flex flex-wrap gap-1.5">
+                          {PANEL_QUOTES.map((q) => {
+                            const on = design.message?.heading === q.heading && design.message?.message === q.message;
+                            return (
+                              <button key={q.heading} type="button" aria-pressed={on} onClick={() => setMessage({ heading: q.heading, message: q.message })} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold ring-1", on ? "bg-brand-50 text-brand ring-brand" : "bg-white text-ink ring-line hover:bg-surface")}>
+                                {q.heading}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                      <fieldset>
+                        <legend className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Font</legend>
+                        <div className="grid grid-cols-6 gap-1.5">
+                          {editorFonts
+                            .filter((f) => (MESSAGE_FONTS as readonly string[]).includes(f.id))
+                            .map((f) => {
+                              const on = (design.message?.font ?? "elegant") === f.id;
+                              return (
+                                <button key={f.id} type="button" aria-pressed={on} onClick={() => setMessage({ font: f.id })} className={cn("flex flex-col items-center rounded-lg border px-1.5 py-1.5", on ? "border-brand-500 bg-brand-50" : "border-line hover:border-brand-300")}>
+                                  <span className={cn("text-xl leading-none", f.className, f.style === "italic" && "italic")}>Aa</span>
+                                  <span className="mt-1 text-[10px] text-muted">{f.label}</span>
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </fieldset>
+                      <fieldset>
+                        <legend className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Accent colour</legend>
+                        <div className="flex flex-wrap gap-2">
+                          {PANEL_ACCENTS.map((a) => {
+                            const on = (design.message?.accent ?? PANEL_ACCENTS[0].value) === a.value;
+                            return (
+                              <button key={a.value} type="button" aria-pressed={on} aria-label={a.label} onClick={() => setMessage({ accent: a.value })} className={cn("flex size-8 items-center justify-center rounded-full", on && "ring-2 ring-brand-500 ring-offset-2")} style={{ background: a.value }}>
+                                {on && <Check className="size-4 text-white" aria-hidden="true" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+                    </div>
+                  </div>
+                )}
               </section>
+            )}
+
+            {/* what they're making: the same four choices as the Story Panel mug */}
+            {kinds.length > 1 && (
+              <div
+                role="radiogroup"
+                aria-label="What goes on it"
+                // equal tiles that always fit the width: icon over name on phones, side by side from tablets, with the hint on wide screens
+                className={cn("mx-auto mb-2 grid w-full gap-1.5 p-0.5 sm:gap-2", kinds.length < 4 ? "max-w-[560px]" : "max-w-[760px]", panel && "[@media(max-height:760px)]:hidden")}
+                style={{ gridTemplateColumns: `repeat(${kinds.length}, minmax(0, 1fr))` }}
+              >
+                {kinds.map((k) => {
+                  const on = kind === k;
+                  const meta = DESIGN_KINDS.find((x) => x.id === k)!;
+                  const Icon = KIND_ICONS[k];
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      title={meta.text}
+                      onClick={() => !on && chooseKind(k)}
+                      className={cn(
+                        "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center ring-1 transition-colors sm:flex-row sm:gap-2 sm:rounded-2xl sm:px-2.5 sm:py-2 lg:justify-start lg:px-3.5 lg:text-left",
+                        on ? "bg-brand-50 ring-2 ring-brand" : "bg-white ring-line hover:bg-surface",
+                      )}
+                    >
+                      <Icon className={cn("size-[18px] shrink-0", on ? "text-brand" : "text-muted")} aria-hidden="true" />
+                      <span className="min-w-0 leading-tight">
+                        <span className={cn("block truncate text-xs font-bold sm:text-sm", on ? "text-brand-900" : "text-ink")}>{meta.label}</span>
+                        <span className="block truncate text-[11px] text-muted max-lg:hidden">{meta.text}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
 
             {/* dock: tools + price button */}
             <div className="flex flex-col gap-2 rounded-3xl border border-line bg-white p-2 shadow-[0_18px_50px_-30px_rgba(29,53,87,0.5)] sm:flex-row sm:items-center sm:gap-3 sm:p-2.5">
-              <div className="grid flex-1 grid-cols-4 sm:flex sm:justify-center sm:gap-2" role="toolbar" aria-label="Design tools">
+              <div className={cn("grid flex-1 sm:flex sm:justify-center sm:gap-2", tools.length > 4 ? "grid-cols-5" : "grid-cols-4")} role="toolbar" aria-label="Design tools">
                 {tools.map(({ id, label, Icon }) => (
                   <button
                     key={id}

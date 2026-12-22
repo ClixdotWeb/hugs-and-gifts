@@ -1,6 +1,7 @@
 import type { PhotoSlot, PrintShape } from "@/data/types";
-import { titleBandHeight } from "./layouts";
-import { slotFilter, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type SlotState } from "./types";
+import { calendarBandHeight, calendarShape, titleBandHeight } from "./layouts";
+import { drawMessageArt, startMessage } from "./panel-mug";
+import { slotFilter, type DesignCalendar, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type SlotState } from "./types";
 
 /* ───────────── geometry ───────────── */
 
@@ -75,6 +76,17 @@ export interface RenderOptions {
   samplesInOrder?: boolean;
 }
 
+/**
+ * A photo not adjusted yet that's taller than its space shows its top part (heads, not feet): the
+ * extra downward offset, as a fraction of the space's height (0 once the customer has adjusted it).
+ */
+export function autoOffsetY(photo: { width: number; height: number }, st: { auto?: boolean; fit?: boolean; offsetY: number; zoom: number; rotation: number }, r: { w: number; h: number }) {
+  if (!st.auto || st.fit || st.offsetY !== 0 || st.rotation % 180 !== 0) return 0;
+  const cover = Math.max(r.w / photo.width, r.h / photo.height) * st.zoom;
+  const spare = photo.height * cover - r.h;
+  return spare > 0 ? (spare / 2 / r.h) * 0.65 : 0;
+}
+
 /** perceived brightness 0–255 of a #rrggbb colour */
 function brightness(hex: string) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
@@ -108,6 +120,111 @@ function drawTitle(ctx: CanvasRenderingContext2D, title: DesignTitle, W: number,
     const sPx = fit(title.sub, band * 0.17, (px) => `600 ${px}px system-ui, sans-serif`);
     ctx.font = `600 ${sPx}px system-ui, sans-serif`;
     ctx.fillText(title.sub.toUpperCase().split("").join(String.fromCharCode(8202)), W / 2, top + band * 0.76);
+  }
+  ctx.restore();
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const spaced = (s: string) => s.split("").join(String.fromCharCode(8202));
+
+export const monthLabel = (m: number) => MONTH_NAMES[((m % 12) + 12) % 12];
+
+function heartPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
+  // s = the heart's width; drawn around (cx, cy)
+  const h = s * 0.92;
+  const top = cy - h * 0.42;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + h * 0.5);
+  ctx.bezierCurveTo(cx - s * 0.62, cy + h * 0.02, cx - s * 0.52, top - h * 0.36, cx, top + h * 0.12);
+  ctx.bezierCurveTo(cx + s * 0.52, top - h * 0.36, cx + s * 0.62, cy + h * 0.02, cx, cy + h * 0.5);
+  ctx.closePath();
+}
+
+/**
+ * A month calendar in its band: the month and year, weekday names and the dates, with the marked
+ * day inside a heart. Landscape prints put the month beside the grid. `offset` = room taken at the
+ * same edge by the title (the title sits at the edge, the calendar next to the photos).
+ */
+function drawCalendar(ctx: CanvasRenderingContext2D, cal: DesignCalendar, W: number, H: number, bg: string, font: FontInfo, offset: number) {
+  const bh = calendarBandHeight(cal, W / H) * H;
+  if (!bh) return;
+  const y0 = cal.place === "top" ? offset : H - offset - bh;
+  const ink = brightness(bg) > 150 ? "#1d3557" : "#ffffff";
+  const accent = "#e63946";
+  const side = W / H > 1.15;
+  const padX = W * 0.06;
+  const padY = bh * 0.05;
+  const month = monthLabel(cal.month);
+  const fitPx = (text: string, px: number, maxW: number, f: (px: number) => string) => {
+    ctx.font = f(px);
+    const w = ctx.measureText(text).width;
+    return w > maxW ? px * (maxW / w) : px;
+  };
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = ink;
+  let gx: number, gy: number, gw: number, gh: number;
+  if (side) {
+    const lw = W * 0.28;
+    const cx = padX + lw / 2;
+    const mPx = fitPx(month, bh * 0.24, lw * 0.92, (px) => fontStr(font, px));
+    ctx.font = fontStr(font, mPx);
+    ctx.fillText(month, cx, y0 + bh * 0.42);
+    ctx.globalAlpha = 0.72;
+    ctx.font = `600 ${bh * 0.09}px system-ui, sans-serif`;
+    ctx.fillText(spaced(String(cal.year)), cx, y0 + bh * 0.66);
+    ctx.globalAlpha = 0.25;
+    ctx.fillRect(padX + lw + W * 0.02, y0 + bh * 0.18, Math.max(1, W * 0.0015), bh * 0.64);
+    ctx.globalAlpha = 1;
+    gx = padX + lw + W * 0.04;
+    gw = W - padX - gx;
+    gy = y0 + padY;
+    gh = bh - 2 * padY;
+  } else {
+    const hh = bh * 0.2;
+    const head = `${month} ${cal.year}`;
+    const mPx = fitPx(head, hh * 0.78, W * 0.8, (px) => fontStr(font, px));
+    ctx.font = fontStr(font, mPx);
+    ctx.fillText(head, W / 2, y0 + padY + hh / 2);
+    gx = padX;
+    gw = W - 2 * padX;
+    gy = y0 + padY + hh;
+    gh = bh - 2 * padY - hh;
+  }
+
+  const first = new Date(cal.year, cal.month, 1).getDay();
+  const days = new Date(cal.year, cal.month + 1, 0).getDate();
+  const rows = Math.ceil((first + days) / 7) + 1;
+  const rowH = gh / Math.max(rows, 6);
+  const colW = gw / 7;
+  const top = gy + (gh - rows * rowH) / 2;
+  const px = Math.min(rowH * 0.64, colW * 0.36);
+  ctx.font = `700 ${px * 0.72}px system-ui, sans-serif`;
+  WEEKDAYS.forEach((d, c) => {
+    ctx.fillStyle = c === 0 ? accent : ink;
+    ctx.globalAlpha = c === 0 ? 0.9 : 0.6;
+    ctx.fillText(spaced(d), gx + colW * (c + 0.5), top + rowH * 0.5);
+  });
+  ctx.globalAlpha = 1;
+  for (let d = 1; d <= days; d++) {
+    const i = first + d - 1;
+    const c = i % 7;
+    const cx = gx + colW * (c + 0.5);
+    const cy = top + rowH * (1.5 + Math.floor(i / 7));
+    if (d === cal.markDay) {
+      ctx.fillStyle = accent;
+      heartPath(ctx, cx, cy, Math.min(rowH * 1.05, colW * 0.9));
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 ${px * 0.82}px system-ui, sans-serif`;
+      ctx.fillText(String(d), cx, cy - rowH * 0.04);
+    } else {
+      ctx.fillStyle = c === 0 ? accent : ink;
+      ctx.font = `600 ${px}px system-ui, sans-serif`;
+      ctx.fillText(String(d), cx, cy);
+    }
   }
   ctx.restore();
 }
@@ -146,7 +263,8 @@ export function renderDesign(
     if (photo && st) {
       const cover = (st.fit ? Math.min : Math.max)(r.w / photo.width, r.h / photo.height) * st.zoom;
       ctx.filter = slotFilter(st);
-      ctx.translate(r.x + r.w / 2 + st.offsetX * r.w, r.y + r.h / 2 + st.offsetY * r.h);
+      const autoY = autoOffsetY(photo, st, r);
+      ctx.translate(r.x + r.w / 2 + st.offsetX * r.w, r.y + r.h / 2 + (st.offsetY + autoY) * r.h);
       ctx.rotate((st.rotation * Math.PI) / 180);
       ctx.drawImage(photo.img, (-photo.width * cover) / 2, (-photo.height * cover) / 2, photo.width * cover, photo.height * cover);
     } else if (opts.samples?.length && (!opts.samplesInOrder || opts.samples[i])) {
@@ -167,6 +285,22 @@ export function renderDesign(
   });
 
   if (design.title) drawTitle(ctx, design.title, W, H, bg, opts.fonts);
+  if (design.kind === "message") {
+    // words only: they fill the print beside the title, kept inside the shape
+    const t = design.title;
+    const tb = t ? titleBandHeight(t) * H : 0;
+    const round = design.shape === "circle" || design.shape === "heart";
+    const mx = W * (round ? 0.17 : 0.08);
+    const top = (t?.place === "top" ? tb : 0) + H * (round ? 0.16 : 0.06);
+    const bottom = (t && t.place !== "top" ? tb : 0) + H * (round ? 0.2 : 0.06);
+    drawMessageArt(ctx, { x: mx, y: top, w: W - 2 * mx, h: H - top - bottom }, design.message ?? startMessage());
+  }
+  if (design.calendar && design.kind !== "message" && calendarShape(design.shape)) {
+    const t = design.title;
+    const offset = t && t.place === design.calendar.place ? titleBandHeight(t) * H : 0;
+    const font = opts.fonts.find((x) => x.id === (t?.fontId ?? "elegant")) ?? opts.fonts[0];
+    drawCalendar(ctx, design.calendar, W, H, bg, font, offset);
+  }
 
   // a name slip's printed dashed border
   if (design.decor === "slip") {

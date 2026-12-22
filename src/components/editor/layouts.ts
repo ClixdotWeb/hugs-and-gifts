@@ -109,6 +109,16 @@ export function titleBandHeight(title?: { text: string; sub?: string }) {
   return title.sub?.trim() ? 0.16 : 0.115;
 }
 
+/** Height of the printed calendar's band as a fraction of the print height (0 when there is none). */
+export function calendarBandHeight(cal: { place: "top" | "bottom" } | undefined, aspect: number) {
+  if (!cal) return 0;
+  // landscape prints put the month beside the grid; tall prints need less of their height
+  return aspect > 1.15 ? 0.36 : aspect < 0.85 ? 0.32 : 0.34;
+}
+
+/** shapes a calendar can be printed on (a round or heart print would cut it off) */
+export const calendarShape = (shape: string) => shape === "rectangle" || shape === "square";
+
 /**
  * Places the layout cells inside the print area: inside the border, beside the title band, with
  * gaps between neighbouring photos (outer edges stay flush with the border). `aspect` = W / H.
@@ -116,7 +126,7 @@ export function titleBandHeight(title?: { text: string; sub?: string }) {
 export function frameSlots(
   cells: PhotoSlot[],
   aspect: number,
-  opts: { gap: GapSize; border: BorderSize; band: number; bandAt: "top" | "bottom" },
+  opts: { gap: GapSize; border: BorderSize; band: number; bandAt: "top" | "bottom"; calendar?: { h: number; at: "top" | "bottom" } },
 ): PhotoSlot[] {
   // gap and border are measured on the shorter side so they look even in both directions
   const unitX = aspect >= 1 ? 1 / aspect : 1;
@@ -125,8 +135,9 @@ export function frameSlots(
   const by = BORDERS[opts.border] * unitY;
   const gx = GAPS[opts.gap] * unitX;
   const gy = GAPS[opts.gap] * unitY;
-  const top = by + (opts.bandAt === "top" ? opts.band : 0);
-  const bottom = by + (opts.bandAt === "bottom" ? opts.band : 0);
+  const cal = opts.calendar;
+  const top = by + (opts.bandAt === "top" ? opts.band : 0) + (cal?.at === "top" ? cal.h : 0);
+  const bottom = by + (opts.bandAt === "bottom" ? opts.band : 0) + (cal?.at === "bottom" ? cal.h : 0);
   const areaW = 1 - 2 * bx;
   const areaH = 1 - top - bottom;
   const eps = 1e-6;

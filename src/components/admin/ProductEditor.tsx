@@ -9,6 +9,10 @@ import {
   ArrowDown,
   ArrowUp,
   Box,
+  CalendarDays,
+  ImageIcon,
+  LayoutGrid,
+  Quote,
   Check,
   ExternalLink,
   ImagePlus,
@@ -34,7 +38,8 @@ import { categories } from "@/data/categories";
 import { defaultFinish, hasFinishes } from "@/data/finishes";
 import { MODEL_CHOICES, defaultOptions, profileFor, suggestModel } from "@/data/product-profiles";
 import { modelReference, sizeFits } from "@/data/model-reference";
-import type { MockupKind, Occasion, PhotoSlot, Product, Recipient, SizeOption } from "@/data/types";
+import { DESIGN_KINDS, designsFor, possibleDesigns } from "@/data/design-kinds";
+import type { DesignKind, MockupKind, Occasion, PhotoSlot, Product, Recipient, SizeOption } from "@/data/types";
 import { autoModelOf, threeDOf } from "@/lib/admin/three-d";
 import { typeCatalog, typeInfo } from "@/data/type-catalog";
 import { likeProduct } from "@/data/start-from";
@@ -334,6 +339,7 @@ export function ProductEditor({ init }: { init: EditorInit }) {
 
         {/* ───── 4. personalisation ───── */}
         <Card id="step-personal" step={4} optional done title="What customers personalise" subtitle="Already set up from the kind of product. Change anything that's different about yours.">
+          <DesignKindsPicker p={p} onChange={(designs) => setPers({ designs })} />
           <LayoutPicker slots={p.personalisation.photoSlots} onChange={(photoSlots) => setPers({ photoSlots })} wall={hasFinishes(p) || p.category === "wall-photo-frames"} />
           <CustomerChoices p={p} onChange={(v) => set("disabledOptions", v.length ? v : undefined)} />
           <Toggle
@@ -530,7 +536,7 @@ function LayoutPicker({ slots, onChange, wall }: { slots: PhotoSlot[]; onChange:
   const current = layoutOf(slots);
   return (
     <div>
-      <span className="mb-1 block text-sm font-semibold text-ink">Photo layout</span>
+      <span className="mb-1 block text-sm font-semibold text-ink">Starting photo layout</span>
       <span className="mb-2 block text-xs text-muted">
         How many photos the customer adds, and how they sit.{wall ? " On frames and wall prints customers can still switch to another layout while they design." : ""}
       </span>
@@ -562,6 +568,88 @@ function LayoutPicker({ slots, onChange, wall }: { slots: PhotoSlot[]; onChange:
         })}
       </div>
       {!current && <p className="mt-2 text-xs text-muted">This product has its own layout of {slots.length} photos. Pick one above to change it.</p>}
+    </div>
+  );
+}
+
+/* ───────────── what customers can make ───────────── */
+
+const KIND_ICONS: Record<DesignKind, typeof Box> = { photo: ImageIcon, collage: LayoutGrid, calendar: CalendarDays, message: Quote };
+
+/**
+ * The same four choices as the Story Panel mug (photo, collage, calendar, message) for any product:
+ * the shop ticks the ones it offers and picks the one the designer opens on.
+ */
+function DesignKindsPicker({ p, onChange }: { p: Product; onChange: (d: DesignKind[] | undefined) => void }) {
+  const pr = useMemo(() => profileFor(p), [p]);
+  const possible = useMemo(() => possibleDesigns(p), [p]);
+  const offered = useMemo(() => designsFor(p), [p]);
+  // the 3-panel mug already has all four on every panel; name-only products have their own name designer
+  if (pr.panels || !possible.length) return null;
+  const first = offered[0];
+  const toggle = (k: DesignKind) => {
+    const on = offered.includes(k);
+    if (on && offered.length === 1) return; // at least one
+    const next = on ? offered.filter((x) => x !== k) : [...offered, k];
+    onChange(next);
+  };
+  const makeFirst = (k: DesignKind) => onChange([k, ...offered.filter((x) => x !== k)]);
+  return (
+    <div>
+      <span className="mb-1 block text-sm font-semibold text-ink">What customers can make</span>
+      <span className="mb-2 block text-xs text-muted">Like the Story Panel mug: tick everything customers may choose. They switch between them at the bottom of the designer.</span>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {DESIGN_KINDS.map((k) => {
+          const can = possible.includes(k.id);
+          const on = can && offered.includes(k.id);
+          const Icon = KIND_ICONS[k.id];
+          return (
+            <button
+              key={k.id}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              disabled={!can}
+              onClick={() => toggle(k.id)}
+              title={can ? undefined : "This product has no room for a printed calendar"}
+              className={cn(
+                "relative flex flex-col items-start gap-1 rounded-2xl p-3 text-left ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+                on ? "bg-brand-50 ring-2 ring-brand" : "bg-white ring-line hover:bg-surface/60",
+              )}
+            >
+              <span className={cn("absolute right-2.5 top-2.5 flex size-5 items-center justify-center rounded-md ring-1", on ? "bg-brand text-white ring-brand" : "bg-white ring-line")}>
+                {on && <Check className="size-3.5" aria-hidden="true" />}
+              </span>
+              <Icon className={cn("size-5", on ? "text-brand" : "text-muted")} aria-hidden="true" />
+              <span className={cn("text-sm font-bold", on ? "text-brand-900" : "text-ink")}>{k.label}</span>
+              <span className="text-xs leading-snug text-muted">{can ? k.text : "Not on this product"}</span>
+            </button>
+          );
+        })}
+      </div>
+      {offered.length > 1 && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-muted">The designer opens on</span>
+          <div className="flex rounded-lg border border-line">
+            {DESIGN_KINDS.map((x) => x.id)
+              .filter((k) => offered.includes(k))
+              .map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={first === k}
+                onClick={() => makeFirst(k)}
+                className={cn(
+                  "px-3 py-1 text-xs font-semibold transition-colors first:rounded-l-lg last:rounded-r-lg",
+                  first === k ? "bg-brand-100 text-brand-900 ring-1 ring-inset ring-brand-300" : "text-ink hover:bg-surface",
+                )}
+              >
+                {DESIGN_KINDS.find((x) => x.id === k)!.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

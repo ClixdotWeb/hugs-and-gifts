@@ -11,7 +11,7 @@ export const brand = {
   name: "Hugs & Gifts", // TODO(brand): [BRAND]
   shortName: "H&G", // TODO(brand)
   tagline: "Your moments, beautifully made.",
-  logo: "/brand/logo.png", // your logo (trimmed, transparent copy of public/pictures/logo.png)
+  logo: "/brand/logo-no-tm.png", // your logo without the TM (trimmed, transparent copy of public/pictures/logo.png)
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   colors: {
     primary: "#3d7bbf", // TODO(brand): primary [hex] (also --color-brand in globals.css)
