@@ -194,7 +194,43 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
   return out;
 }
 
-/** a photo cover-cropped into a box (faces usually sit in the upper half, so it leans up a little) */
+type AnyImg = CanvasImageSource & { naturalWidth?: number; naturalHeight?: number; width: number; height: number };
+const blurCache = new WeakMap<object, HTMLCanvasElement>();
+
+/**
+ * Fills a box with a soft, blurred, slightly dimmed copy of the photo (cover-cropped), so a photo
+ * shown whole sits on its own colours instead of white bars. The blur comes from scaling the photo
+ * down to a few pixels and back up, so it works in every browser.
+ */
+export function drawBlurFill(ctx: CanvasRenderingContext2D, img: AnyImg, x: number, y: number, w: number, h: number) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+  let small = blurCache.get(img as object);
+  if (!small) {
+    small = document.createElement("canvas");
+    small.width = 24;
+    small.height = Math.max(1, Math.round((24 * ih) / iw));
+    const sx = small.getContext("2d")!;
+    sx.imageSmoothingQuality = "high";
+    sx.drawImage(img, 0, 0, small.width, small.height);
+    blurCache.set(img as object, small);
+  }
+  const s = Math.max(w / iw, h / ih) * 1.08;
+  const dw = iw * s;
+  const dh = ih * s;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(small, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.fillStyle = "rgba(0,0,0,0.12)";
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+
 /** draws a photo into a space using its crop (zoom and position), or the whole photo when it's set to fit */
 export function drawCover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { naturalWidth?: number; naturalHeight?: number; width: number; height: number }, x: number, y: number, w: number, h: number, crop?: PhotoCrop) {
   const iw = img.naturalWidth || img.width;
@@ -206,6 +242,8 @@ export function drawCover(ctx: CanvasRenderingContext2D, img: CanvasImageSource 
   // px / py choose which part shows when the photo is bigger than its space (centred when it's smaller)
   const ox = dw > w ? (w - dw) * c.px : (w - dw) / 2;
   const oy = dh > h ? (h - dh) * c.py : (h - dh) / 2;
+  // the whole photo: its own blurred colours fill the space around it (no white bars)
+  if (c.fit) drawBlurFill(ctx, img, x, y, w, h);
   ctx.drawImage(img, x + ox, y + oy, dw, dh);
 }
 
@@ -238,10 +276,6 @@ function photoBox(ctx: CanvasRenderingContext2D, d: PanelDesign, x: number, y: n
   roundRect(ctx, x + edge, y + edge, w - 2 * edge, h - 2 * edge, Math.max(0, r - edge));
   ctx.clip();
   if (img) {
-    if (crop?.fit) {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(x, y, w, h);
-    }
     drawCover(ctx, img, x + edge, y + edge, w - 2 * edge, h - 2 * edge, crop);
   } else {
     ctx.fillStyle = empty;

@@ -265,6 +265,8 @@ export default function PanelMugEditor({
       panels[pi] = { ...p, photos: next, crops };
       return { ...d, panels };
     });
+    // one photo added: show its Adjust box right away, so they see they can move and zoom it
+    if (added.length === 1) setAdjustAt({ panel: pi, slot });
   };
   const removePhoto = (slot: number) => {
     const next = [...panel.photos];
@@ -521,25 +523,23 @@ export default function PanelMugEditor({
                         {Array.from({ length: photoCountOf(panel) }, (_, k) => {
                           const ph = panel.photos[k] ? photos.get(panel.photos[k]!) : undefined;
                           return (
-                            <div key={k} className={cn("relative overflow-hidden rounded-2xl ring-1 ring-line", panel.kind === "photo" ? "aspect-[4/5]" : "aspect-square")}>
+                            <div key={k} className="flex flex-col gap-1.5">
+                            <div className={cn("relative overflow-hidden rounded-2xl ring-1", adjusting === k ? "ring-2 ring-brand" : "ring-line", panel.kind === "photo" ? "aspect-[4/5]" : "aspect-square")}>
                               {ph ? (
                                 <>
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={ph.url} alt={`Photo ${k + 1}`} className="size-full object-cover object-top" />
-                                  <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
-                                    <button type="button" onClick={() => pickPhoto(k)} aria-label="Replace photo" className="flex size-7 items-center justify-center rounded-full bg-white/95 text-ink shadow-soft">
+                                  {/* tapping the photo itself opens Adjust */}
+                                  <button type="button" onClick={() => setAdjusting(adjusting === k ? null : k)} aria-label={`Adjust photo ${k + 1}: move and zoom it`} className="group block size-full">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={ph.url} alt="" className="size-full object-cover object-top" />
+                                    <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
+                                      <Move className="size-6 text-white drop-shadow" aria-hidden="true" />
+                                    </span>
+                                  </button>
+                                  <div className="absolute right-1 top-1 flex gap-1">
+                                    <button type="button" onClick={() => pickPhoto(k)} aria-label="Replace photo" title="Replace" className="flex size-7 items-center justify-center rounded-full bg-white/95 text-ink shadow-soft hover:bg-white">
                                       <RefreshCw className="size-3.5" aria-hidden="true" />
                                     </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setAdjusting(adjusting === k ? null : k)}
-                                      aria-label="Adjust photo"
-                                      aria-pressed={adjusting === k}
-                                      className={cn("flex size-7 items-center justify-center rounded-full shadow-soft", adjusting === k ? "bg-brand text-white" : "bg-white/95 text-ink")}
-                                    >
-                                      <Move className="size-3.5" aria-hidden="true" />
-                                    </button>
-                                    <button type="button" onClick={() => removePhoto(k)} aria-label="Remove photo" className="flex size-7 items-center justify-center rounded-full bg-white/95 text-red-600 shadow-soft">
+                                    <button type="button" onClick={() => removePhoto(k)} aria-label="Remove photo" title="Remove" className="flex size-7 items-center justify-center rounded-full bg-white/95 text-red-600 shadow-soft hover:bg-white">
                                       <Trash2 className="size-3.5" aria-hidden="true" />
                                     </button>
                                   </div>
@@ -550,6 +550,21 @@ export default function PanelMugEditor({
                                   <span className="text-[11px] font-semibold">Add</span>
                                 </button>
                               )}
+                            </div>
+                            {ph && (
+                              <button
+                                type="button"
+                                onClick={() => setAdjusting(adjusting === k ? null : k)}
+                                aria-pressed={adjusting === k}
+                                className={cn(
+                                  "inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-colors",
+                                  adjusting === k ? "bg-brand text-white" : "bg-brand-50 text-brand ring-1 ring-brand-200 hover:bg-brand-100",
+                                )}
+                              >
+                                <Move className="size-3.5" aria-hidden="true" />
+                                {adjusting === k ? "Adjusting" : "Adjust"}
+                              </button>
+                            )}
                             </div>
                           );
                         })}
@@ -569,7 +584,14 @@ export default function PanelMugEditor({
                           />
                         </div>
                       )}
-                      {adjusting === null && panel.photos.some(Boolean) && <p className="mt-2 text-xs text-muted">Tap the move button on a photo to zoom or reposition it.</p>}
+                      {adjusting === null && panel.photos.some(Boolean) && (
+                        <p className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
+                          <Move className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            Head or face cut off? Tap <b>Adjust</b> under the photo to move or zoom it.
+                          </span>
+                        </p>
+                      )}
                     </Group>
                   </div>
                 )}

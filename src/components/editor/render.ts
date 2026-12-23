@@ -1,6 +1,6 @@
 import type { PhotoSlot, PrintShape } from "@/data/types";
 import { calendarBandHeight, calendarShape, titleBandHeight } from "./layouts";
-import { drawMessageArt, startMessage } from "./panel-mug";
+import { drawBlurFill, drawMessageArt, startMessage } from "./panel-mug";
 import { slotFilter, type DesignCalendar, type DesignState, type DesignTitle, type EditorPhoto, type PrintSpec, type SlotState } from "./types";
 
 /* ───────────── geometry ───────────── */
@@ -262,6 +262,8 @@ export function renderDesign(
     ctx.imageSmoothingQuality = "high";
     if (photo && st) {
       const cover = (st.fit ? Math.min : Math.max)(r.w / photo.width, r.h / photo.height) * st.zoom;
+      // "Fit" shows the whole photo: its own blurred colours fill the space around it
+      if (st.fit) drawBlurFill(ctx, photo.img, r.x, r.y, r.w, r.h);
       ctx.filter = slotFilter(st);
       const autoY = autoOffsetY(photo, st, r);
       ctx.translate(r.x + r.w / 2 + st.offsetX * r.w, r.y + r.h / 2 + (st.offsetY + autoY) * r.h);
